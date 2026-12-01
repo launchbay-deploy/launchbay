@@ -55,7 +55,7 @@ type FieldDefinition struct {
 	Required    bool
 	// Secret marks a field that holds a credential. Such a field must be
 	// written as {{ secrets.NAME }}; a literal is refused when the step
-	// sequence is saved. See adr/secrets/agent-side-resolution.md.
+	// sequence is saved. See adr/secrets/satellite-side-resolution.md.
 	Secret  bool
 	Minimum *float64 // for number types
 	Maximum *float64 // for number types

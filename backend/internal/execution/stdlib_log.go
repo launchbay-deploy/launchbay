@@ -33,7 +33,7 @@ func (h *LogStepHandler) Execute(ctx context.Context, config map[string]interfac
 	// The message is the step's output, which the worker writes to the deploy
 	// log. It is deliberately not printed here: after resolution it can carry
 	// a secret value, and the process log is no place for one.
-	// See adr/secrets/agent-side-resolution.md.
+	// See adr/secrets/satellite-side-resolution.md.
 	slog.Info("Deploy step log")
 
 	// Return success with the message as output

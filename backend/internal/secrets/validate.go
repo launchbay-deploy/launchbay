@@ -49,7 +49,7 @@ var (
 // ValidateStepSequence applies the rules that govern where a secret may be
 // referenced, reporting every problem it finds rather than the first.
 //
-// See adr/secrets/agent-side-resolution.md for why conditions and defaults
+// See adr/secrets/satellite-side-resolution.md for why conditions and defaults
 // are excluded, and backend/CONTEXT.md for the vocabulary.
 func ValidateStepSequence(definition map[string]interface{}, rules Rules) error {
 	problems := Problems(definition, rules)

@@ -3,7 +3,7 @@
 // the scope walk, and where a secret may be referenced.
 //
 // See backend/CONTEXT.md for the vocabulary and
-// adr/secrets/agent-side-resolution.md for where values are allowed to exist.
+// adr/secrets/satellite-side-resolution.md for where values are allowed to exist.
 package secrets
 
 import (

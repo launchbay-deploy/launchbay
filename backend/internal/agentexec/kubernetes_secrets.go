@@ -15,7 +15,7 @@ import (
 // KubernetesResolver reads values from Kubernetes Secrets in the cluster the
 // agent runs in. The control plane never sees these values: a Kubernetes
 // backend is decentralized by nature, and the pull endpoint refuses it. See
-// adr/secrets/agent-side-resolution.md.
+// adr/secrets/satellite-side-resolution.md.
 //
 // Which namespaces are readable is the cluster's decision, not Launchbay's.
 // The agent's service account carries exactly the RBAC an operator granted it,

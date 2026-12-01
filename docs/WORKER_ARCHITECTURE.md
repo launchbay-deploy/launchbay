@@ -1207,4 +1207,4 @@ the values immediately before the step and masks them in anything it logs.
 
 The worker never holds a value for longer than one step, and never writes one
 anywhere. See `docs/step-sequences.md` for the authoring rules and
-`adr/secrets/agent-side-resolution.md` for the boundary.
+`adr/secrets/satellite-side-resolution.md` for the boundary.

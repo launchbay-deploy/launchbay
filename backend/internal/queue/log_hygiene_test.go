@@ -41,7 +41,7 @@ func captureLogs(t *testing.T) *bytes.Buffer {
 // process log. The deploy carries a variable the step never reads; executing
 // the step must not print it anywhere.
 //
-// See adr/secrets/agent-side-resolution.md.
+// See adr/secrets/satellite-side-resolution.md.
 func TestExecuteStepWorker_DoesNotLogDeployVariables(t *testing.T) {
 	const secretish = "hunter2-do-not-log-this"
 

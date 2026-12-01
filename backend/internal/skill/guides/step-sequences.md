@@ -221,7 +221,7 @@ Values are resolved when a deploy is created and kept with it: editing the targe
 
 ## Secrets
 
-Secrets are not variables. They are never part of the map above, never rendered by the template engine, and their values never reach LaunchBay's own logs or database in plaintext. A step sequence names a secret and LaunchBay arranges for the value to appear only inside the process running the step. See `adr/secrets/agent-side-resolution.md` for why.
+Secrets are not variables. They are never part of the map above, never rendered by the template engine, and their values never reach LaunchBay's own logs or database in plaintext. A step sequence names a secret and LaunchBay arranges for the value to appear only inside the process running the step. See `adr/secrets/satellite-side-resolution.md` for why.
 
 One spelling, exactly:
 

@@ -18,7 +18,7 @@ import (
 // decentralized, so Launchbay holds no credentials for it and never opens a
 // client: an agent reads the store, using settings it finds under the
 // backend's own name. See backend/CONTEXT.md and
-// adr/secrets/agent-side-resolution.md.
+// adr/secrets/satellite-side-resolution.md.
 type OrganizationBackend struct {
 	ent.Schema
 }

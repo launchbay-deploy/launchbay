@@ -37,12 +37,12 @@ not through shared state.
 
 Rules, target variable entries and deployment requirements never name a
 specific open value: a reference to one branch outlives the branch and goes
-stale silently, so they are refused when saved. Agent targets are the
-exception: an agent belongs to the organization, not to a dimension
+stale silently, so they are refused when saved. Satellite targets are the
+exception: a satellite belongs to the organization, not to a dimension
 group, declares its own targets, and a dimension open in one group may be
-fixed in another. An agent may name open values and then takes only the
+fixed in another. A satellite may name open values and then takes only the
 deploys to the values it names; a value may be a glob, so `*` takes every
-value, as does leaving the dimension out. An agent pinned to one branch
+value, as does leaving the dimension out. A satellite pinned to one branch
 simply stops getting work once nothing deploys to that branch. Steps read the value as
 `target.<dimension>`.
 
@@ -93,8 +93,8 @@ pointer is a different concept with its own lifecycle. Steps switch traffic.
 - Fixed ↔ rotating is free, because the value lists are the same.
 - Fixed → open is how an existing dimension such as `branch` migrates. It is
   refused while any rule, target variable entry or deployment requirement
-  names a specific value of that dimension. Agent targets do not block it: an
-  agent may name open values and takes only the deploys to the values it
+  names a specific value of that dimension. Satellite targets do not block it: a
+  satellite may name open values and takes only the deploys to the values it
   names. Existing values become active open values as they are, even when
   they are not in DNS label form, because the format applies to new values
   only.

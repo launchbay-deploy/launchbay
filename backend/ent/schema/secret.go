@@ -17,7 +17,7 @@ import (
 // reference by name. The row never holds the value: it records where the value
 // lives (a backend and a key within it). Which deploy target gets which secret
 // is a target variable's job, not the secret's. See backend/CONTEXT.md,
-// adr/secrets/agent-side-resolution.md and
+// adr/secrets/satellite-side-resolution.md and
 // adr/target-variables/one-variable-model.md.
 //
 // The three scope columns are all present even though only application scope is

@@ -107,7 +107,7 @@ type pullRequestBody struct {
 // PullResolver fetches values for centralized backends from the control plane.
 // It authenticates as the agent and presents the job token carried in the job
 // message; the control plane serves only that job's tokens, only while the job
-// runs. See adr/secrets/agent-side-resolution.md.
+// runs. See adr/secrets/satellite-side-resolution.md.
 type PullResolver struct {
 	client  *http.Client
 	baseURL string // scheme and host, e.g. https://launchbay.example.com

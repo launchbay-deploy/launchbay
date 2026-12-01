@@ -56,7 +56,7 @@ type SecretService interface {
 
 	// PullJobSecrets serves an agent the values behind its job's placeholder
 	// tokens, from centralized backends only, while the job runs. See
-	// adr/secrets/agent-side-resolution.md.
+	// adr/secrets/satellite-side-resolution.md.
 	PullJobSecrets(ctx context.Context, orgPublicID, jobPublicID, jobToken uuid.UUID, tokens []string) (map[string]string, error)
 
 	// ValidateStepSequence applies the rules that govern where a secret may be

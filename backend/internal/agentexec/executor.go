@@ -6,7 +6,7 @@
 // turns secret placeholder tokens into values lives behind the Resolver
 // interface, so the translation in between can be tested without either.
 //
-// See adr/secrets/agent-side-resolution.md: values are resolved here, on the
+// See adr/secrets/satellite-side-resolution.md: values are resolved here, on the
 // agent, and substituted immediately before the runner is called.
 package agentexec
 

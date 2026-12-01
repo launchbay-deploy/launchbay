@@ -88,7 +88,7 @@ func (e *StepExecutor) Register(stepType string, handler StepHandler) {
 
 // RunsInWorker reports whether this executor runs a step type itself rather
 // than dispatching it to an agent. Only such a step may have its secrets
-// resolved in this process. See adr/secrets/agent-side-resolution.md.
+// resolved in this process. See adr/secrets/satellite-side-resolution.md.
 func (e *StepExecutor) RunsInWorker(stepType string) bool {
 	return e.stdlibTypes[stepType]
 }

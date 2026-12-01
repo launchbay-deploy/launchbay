@@ -114,7 +114,7 @@ From `1.0.10`, a downgrade to `1.0.9` is allowed. From `1.0.11`, a downgrade to 
 
 A refusal names the current version, the version being deployed and, when there is a compatibility key, both values (or that one is missing). Like any requirement, it can be forced. It is judged per deploy target, so in a rollout each target is judged when its turn comes, and with a rotating dimension each target is judged against the current version of the value Launchbay picked. The deploy-row redeploy action goes through the same check.
 
-Saving a rule whose compatibility key is not a required version metadata key is allowed. The settings editor shows a hint, and the skill guide tells agents to make the key required in `version_requirements`.
+Saving a rule whose compatibility key is not a required version metadata key is allowed. The settings editor shows a hint, and the skill guide tells connected apps to make the key required in `version_requirements`.
 
 ## Future Requirement Types
 

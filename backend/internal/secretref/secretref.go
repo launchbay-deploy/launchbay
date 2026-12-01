@@ -5,7 +5,7 @@
 // types and neither may import the secrets domain package (which reaches the
 // ent client through the dimension logic).
 //
-// Nothing here ever carries a value. See adr/secrets/agent-side-resolution.md.
+// Nothing here ever carries a value. See adr/secrets/satellite-side-resolution.md.
 package secretref
 
 import (

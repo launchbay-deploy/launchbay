@@ -94,7 +94,7 @@ type vaultSession struct {
 // VaultResolver reads values from HashiCorp Vault KV v2 stores that only the
 // agent can reach. A Vault backend is decentralized: the control plane holds
 // the key, never the value, and the pull endpoint refuses these tokens. See
-// adr/secrets/agent-side-resolution.md.
+// adr/secrets/satellite-side-resolution.md.
 //
 // One agent can serve several Vaults. A token says which backend it belongs
 // to, and the backend's name decides which configuration is used, so a secret

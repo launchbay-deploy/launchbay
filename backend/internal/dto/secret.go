@@ -10,7 +10,7 @@ import (
 //
 // There is deliberately no value field here or on the detail model, and no
 // endpoint that returns one: a secret is write-only through Launchbay. See
-// adr/secrets/agent-side-resolution.md.
+// adr/secrets/satellite-side-resolution.md.
 type SecretListResponseModel struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name" doc:"Reference name used as {{ secrets.NAME }} in a step sequence"`

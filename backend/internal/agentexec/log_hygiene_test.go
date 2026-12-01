@@ -34,7 +34,7 @@ func captureLogs(t *testing.T) *bytes.Buffer {
 
 // TestExecute_DoesNotLogEnvironmentValues is the agent-side half of the
 // guarantee: a value that reached a container must not also reach the agent's
-// own process log. See adr/secrets/agent-side-resolution.md.
+// own process log. See adr/secrets/satellite-side-resolution.md.
 func TestExecute_DoesNotLogEnvironmentValues(t *testing.T) {
 	const secretish = "hunter2-do-not-log-this"
 

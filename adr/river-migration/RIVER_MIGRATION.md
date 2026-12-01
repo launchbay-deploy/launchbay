@@ -6,7 +6,7 @@ This document describes the migration from NATS JetStream to River for job queue
 
 The migration adopts a **hybrid approach**:
 - **River** (Postgres-based): Handles deploy job processing (work queue pattern)
-- **NATS** (Core pub/sub): Handles agent broadcast messages (fan-out pattern)
+- **NATS** (Core pub/sub): Handles satellite broadcast messages (fan-out pattern)
 
 ## What Changed
 
@@ -17,8 +17,8 @@ The migration adopts a **hybrid approach**:
    - River workers process deploy jobs from the queue
    - Transactional job insertion ensures deploys and jobs are created atomically
 
-2. **Agent Broadcasts**: Still uses NATS
-   - Workers publish agent messages via NATS broadcast
+2. **Satellite Broadcasts**: Still uses NATS
+   - Workers publish satellite messages via NATS broadcast
    - API instances subscribe to broadcasts and forward to WebSocket connections
    - No changes to this flow
 
@@ -99,7 +99,7 @@ RIVER_DB_PASSWORD=launchbay    # Defaults to DB_PASSWORD
 RIVER_DB_NAME=launchbay_queue  # Default: launchbay_queue
 RIVER_DB_SSLMODE=disable       # Defaults to DB_SSLMODE
 
-# NATS (still required for agent broadcasts)
+# NATS (still required for satellite broadcasts)
 NATS_URL=nats://localhost:4222
 ```
 
@@ -162,7 +162,7 @@ If needed, you can rollback to NATS:
    SELECT * FROM river_job WHERE kind = 'deploy';
    ```
 3. Verify worker processes the job
-4. Confirm agent receives the broadcast message
+4. Confirm satellite receives the broadcast message
 
 ### Load Testing
 
@@ -199,7 +199,7 @@ done
 
 ### NATS broadcast not working
 
-- NATS is still required for agent broadcasts
+- NATS is still required for satellite broadcasts
 - Verify NATS server is running: `docker ps | grep nats`
 - Check NATS connection in logs
 

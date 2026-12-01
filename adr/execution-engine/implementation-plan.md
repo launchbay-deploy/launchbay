@@ -513,7 +513,7 @@ type DeployDetailResponseModel struct {
 2. **Step Retry Logic**: Retry individual failed steps
 3. **Parallel Steps**: Execute independent steps concurrently
 4. **Custom Step Registry**: Allow users to register custom step types
-5. **Agent Execution**: Delegate certain steps to agents
+5. **Satellite Execution**: Delegate certain steps to satellites
 6. **Rollback Automation**: Automatic undeploy on failure
 7. **Conditional Steps**: Skip steps based on conditions
 8. **Step Dependencies**: DAG-based execution order

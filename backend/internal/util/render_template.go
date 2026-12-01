@@ -50,7 +50,7 @@ func RenderTemplates(config map[string]interface{}, variables map[string]any) (m
 	// The variables and the rendered config are never logged. They carry
 	// whatever a secret reference resolved to, and a placeholder is only
 	// harmless for as long as nothing prints what replaced it. See
-	// adr/secrets/agent-side-resolution.md.
+	// adr/secrets/satellite-side-resolution.md.
 	rendered, err := renderer(variables).renderNode(shaped, "")
 	if err != nil {
 		return nil, err

@@ -1,6 +1,6 @@
 # Backend
 
-The Launchbay deployment platform: an API and worker (the control plane) plus agents that run deploy steps close to the target infrastructure.
+The Launchbay deployment platform: an API and worker (the control plane) plus satellites that run deploy steps close to the target infrastructure.
 
 ## Language
 
@@ -13,6 +13,10 @@ _Avoid_: instance, server, deployment (that word belongs to deploys)
 **Operator**:
 Whoever runs an installation and sets its server configuration: which features are enabled, which installation-level backends exist, which identity provider is trusted. Not a role inside any organization; an organization admin is not an operator, and cannot change what the operator configured.
 _Avoid_: admin, administrator (those are organization roles), sysadmin
+
+**Satellite**:
+A long-running process an organization runs next to the systems its deploys change: in a Kubernetes cluster, on a Docker host, or as a service with shell access directly on a host or VM. It declares the deploy targets it serves and the step types it can run, takes the deploy steps that match from the installation, and runs them there. It is the only part of Launchbay that can read a decentralized backend's secrets. It belongs to an organization, never to an application or dimension group. Distinct from the worker, which runs steps inside the control plane.
+_Avoid_: agent, runner, executor
 
 ### Deploy targets
 
@@ -35,7 +39,7 @@ How a rotating dimension picks the next value. **Cycle** (the default) takes the
 _Avoid_: version bump policy, strategy
 
 **Open Dimension**:
-A dimension with no declared values: a deploy's creator names any value, and that value comes into being for the application when the first deploy to it is created, whatever that deploy's outcome. Which values exist is a fact about one application's deploys, never about the dimension group, so two applications sharing a group each have their own. Nothing else names a specific open value: rules, target variable entries and deployment requirements can only name fixed and rotating values, and so match any open value. An agent is the exception: it declares its own targets, belongs to the organization rather than to a dimension group, and may name open values, taking only the deploys to the values it names; one that leaves the dimension out, or names `*`, takes every value. Steps read it as `target.<dimension>`. A value is lowercase letters, digits and hyphens, as in a DNS label; anything else is refused, never rewritten. A fixed dimension made open keeps the values applications had deployed to, as they are: each becomes an open value of that application, and can be deployed to again even if it is not in that form.
+A dimension with no declared values: a deploy's creator names any value, and that value comes into being for the application when the first deploy to it is created, whatever that deploy's outcome. Which values exist is a fact about one application's deploys, never about the dimension group, so two applications sharing a group each have their own. Nothing else names a specific open value: rules, target variable entries and deployment requirements can only name fixed and rotating values, and so match any open value. A satellite is the exception: it declares its own targets, belongs to the organization rather than to a dimension group, and may name open values, taking only the deploys to the values it names; one that leaves the dimension out, or names `*`, takes every value. Steps read it as `target.<dimension>`. A value is lowercase letters, digits and hyphens, as in a DNS label; anything else is refused, never rewritten. A fixed dimension made open keeps the values applications had deployed to, as they are: each becomes an open value of that application, and can be deployed to again even if it is not in that form.
 _Avoid_: ephemeral dimension (until values expire on their own), dynamic dimension
 
 **Applies (a dimension, to a deploy target)**:
@@ -50,7 +54,7 @@ Moving an open value from active to retired for one application: it no longer ha
 _Avoid_: delete, undeploy, tear down
 
 **Deploy Target**:
-One value on every dimension that applies to it, naming exactly where a deploy goes. The value on a rotating dimension may have been chosen by Launchbay rather than the deploy's creator; on an open dimension it may be one nothing else has deployed to yet. It is what a target variable's entries and an agent's targets are matched against.
+One value on every dimension that applies to it, naming exactly where a deploy goes. The value on a rotating dimension may have been chosen by Launchbay rather than the deploy's creator; on an open dimension it may be one nothing else has deployed to yet. It is what a target variable's entries and a satellite's targets are matched against.
 _Avoid_: environment (for the whole target), combination (on its own)
 
 **Valid Combination**:
@@ -58,7 +62,7 @@ A deploy target the dimension group's rules permit. The rules narrow the product
 _Avoid_: possible combination, permutation
 
 **Invalid Combination**:
-A deploy target an application's deploys were made against that its current dimension group does not permit, because a dimension, a value or a rule changed after those deploys ran, or because the application was reassigned to a different group. Reassigning back can make it valid again. A deploy keeps the dimensions it ran with, so nothing can deploy to such a target again and nothing can supersede what is already there. It stays in the deploy history until someone deletes it from the application's Settings tab, which permanently removes the application's finished deploys to invalid combinations with everything they own (steps, agent jobs, logs and current-version rows) but never a version. Anything judging whether an application is healthy leaves it out.
+A deploy target an application's deploys were made against that its current dimension group does not permit, because a dimension, a value or a rule changed after those deploys ran, or because the application was reassigned to a different group. Reassigning back can make it valid again. A deploy keeps the dimensions it ran with, so nothing can deploy to such a target again and nothing can supersede what is already there. It stays in the deploy history until someone deletes it from the application's Settings tab, which permanently removes the application's finished deploys to invalid combinations with everything they own (steps, satellite jobs, logs and current-version rows) but never a version. Anything judging whether an application is healthy leaves it out.
 _Avoid_: orphaned deploy, stale target, dead combination
 
 **Reassign (an application's dimension group)**:
@@ -160,7 +164,7 @@ A named pointer to a value held somewhere else: a scope, a name, the backend the
 _Avoid_: credential, variable, env var, key
 
 **Secret Value**:
-What reading a secret yields. It lives in the secret's backend and never in Launchbay's own records of the secret; the control plane holds one only in transit, for a worker-run step, and not at all when an agent resolves it. The built-in database backend is the single case where the store happens to be Launchbay's own database.
+What reading a secret yields. It lives in the secret's backend and never in Launchbay's own records of the secret; the control plane holds one only in transit, for a worker-run step, and not at all when a satellite resolves it. The built-in database backend is the single case where the store happens to be Launchbay's own database.
 _Avoid_: secret (for the value), plaintext, password
 
 **Secret Path**:
@@ -168,18 +172,18 @@ Where a secret's value lives inside its backend, written in that backend type's 
 _Avoid_: backend key, key (bare), location. The database column and the API field are spelled `backend_key`, which is the same thing.
 
 **Secret Backend**:
-The external or built-in store that holds a secret's value. Launchbay records which backend a secret lives in and always reads the current value from it; it never keeps versions. Its name identifies it everywhere, including to an agent, which reads that backend's [[Agent Setting]]s from variables built on the name.
+The external or built-in store that holds a secret's value. Launchbay records which backend a secret lives in and always reads the current value from it; it never keeps versions. Its name identifies it everywhere, including to a satellite, which reads that backend's [[Satellite Setting]]s from variables built on the name.
 _Avoid_: vault (as a generic term), provider, store
 
-**Agent Setting**:
-One environment variable an agent reads to reach a backend, named after that backend: `AGENT_TEAM_VAULT_VAULT_ADDR` for a backend called `team-vault`. Which settings a backend has depends only on its type, and a type may have none. Launchbay never sets them; it only says which ones a backend will need, because declaring a backend does nothing to any agent.
-_Avoid_: connection settings, credentials, agent config
+**Satellite Setting**:
+One environment variable a satellite reads to reach a backend, named after that backend: `SATELLITE_TEAM_VAULT_VAULT_ADDR` for a backend called `team-vault`. Which settings a backend has depends only on its type, and a type may have none. Launchbay never sets them; it only says which ones a backend will need, because declaring a backend does nothing to any satellite.
+_Avoid_: connection settings, credentials, satellite config, agent setting
 
 **Centralized Backend**:
 A secret backend the control plane can read from and write to. The built-in database backend is one.
 
 **Decentralized Backend**:
-A secret backend that only agents can reach. The control plane holds references into it but can never read or write values. A secret in a decentralized backend can only be registered, never created.
+A secret backend that only satellites can reach. The control plane holds references into it but can never read or write values. A secret in a decentralized backend can only be registered, never created.
 
 **Writable (backend type)**:
 A property of a backend type: Launchbay may create secrets in it, writing values at paths it derives. Vault and the built-in database are writable; Kubernetes Secret is not, by choice. A secret can be created only in a backend whose type is writable and whose instance is centralized.
@@ -213,7 +217,7 @@ _Avoid_: resolving (for this step)
 The opaque string a pinned reference becomes in a rendered step, standing in for the value until the process running the step replaces it. A token says nothing about the secret; the token map does.
 
 **Resolution**:
-Turning a placeholder token into its value at execution time. Happens on the agent for agent-run steps and in the worker for worker-run steps. A token that cannot be resolved fails the step before it executes.
+Turning a placeholder token into its value at execution time. Happens on the satellite for satellite-run steps and in the worker for worker-run steps. A token that cannot be resolved fails the step before it executes.
 
 **Masking**:
 Replacing a resolved secret value with a placeholder wherever the process holding that value emits output, so the value never appears in deploy logs or process logs.
@@ -221,7 +225,7 @@ Replacing a resolved secret value with a placeholder wherever the process holdin
 ### Sign-in
 
 **Sign-in Method**:
-How people prove who they are to an installation: Password or OIDC, exactly one per installation. Any installation people actually use signs in with OIDC; Password is for local development and tests, with users only from the seeder. Machines (agents, the CLI) never use it; they use API keys.
+How people prove who they are to an installation: Password or OIDC, exactly one per installation. Any installation people actually use signs in with OIDC; Password is for local development and tests, with users only from the seeder. Machines (satellites, the CLI) never use it; they use API keys.
 _Avoid_: auth mode, auth provider, login type
 
 **Identity Provider**:

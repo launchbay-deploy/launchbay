@@ -29,7 +29,7 @@ entry's secret is found by the same scope walk a `{{ secrets.NAME }}`
 reference uses and pinned when the deploy is created; the target variable's
 recorded value is that reference's placeholder token. Rendering inserts the
 token like any other value, and resolution and masking happen exactly as in
-[agent-side resolution](../secrets/agent-side-resolution.md): no second
+[satellite-side resolution](../secrets/satellite-side-resolution.md): no second
 resolution path exists. `{{ secrets.NAME }}` directly in a step stays, for
 secrets that are the same on every target.
 

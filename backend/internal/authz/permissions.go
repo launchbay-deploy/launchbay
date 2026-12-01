@@ -26,7 +26,7 @@ const (
 //
 // Reading a secret means reading its metadata: name, scope, and where the
 // value is stored. No action grants reading a value, because no interface
-// returns one. See adr/secrets/agent-side-resolution.md.
+// returns one. See adr/secrets/satellite-side-resolution.md.
 const (
 	ActionSecretRead   = "secret:read"
 	ActionSecretWrite  = "secret:write"

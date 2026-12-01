@@ -21,7 +21,7 @@ const settingPrefix = "setting."
 // Backend is a store of secret values the control plane can reach. Only a
 // centralized instance has one; a decentralized instance is resolved by the
 // agent and the control plane never holds its values. See
-// adr/secrets/agent-side-resolution.md.
+// adr/secrets/satellite-side-resolution.md.
 type Backend interface {
 	Write(ctx context.Context, orgID int, key, value string) error
 	Read(ctx context.Context, orgID int, key string) (string, error)

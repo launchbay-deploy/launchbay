@@ -12,7 +12,7 @@ const Redacted = "***"
 // responsible for masking it: the agent for the output it streams from a
 // container, the worker for a step it ran itself. Masking is by exact match,
 // which is what every CI system does and is imperfect for a value a process
-// transforms before printing; see adr/secrets/agent-side-resolution.md.
+// transforms before printing; see adr/secrets/satellite-side-resolution.md.
 type Masker struct {
 	values []string // distinct, non-empty, longest first
 }

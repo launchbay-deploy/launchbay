@@ -16,7 +16,7 @@ import (
 // to the deploy log. It wraps the real logger for the duration of one step,
 // because a handler writes to the logger directly: the GitHub Actions step
 // streams the workflow's own output through it, and that output can quote what
-// it was given. See adr/secrets/agent-side-resolution.md.
+// it was given. See adr/secrets/satellite-side-resolution.md.
 type maskingDeployLogger struct {
 	inner  execution.DeployLogger
 	masker *secretref.Masker

@@ -672,7 +672,7 @@ func (s *deployService) prepare(ctx context.Context, orgPublicID uuid.UUID, appG
 	// this application and target, or the deploy is rejected now rather than
 	// failing a step later. The matches are pinned on the deploy: the worker
 	// turns each into a placeholder token, and the agent turns the token into
-	// a value. See adr/secrets/agent-side-resolution.md.
+	// a value. See adr/secrets/satellite-side-resolution.md.
 	//
 	// A secret-valued target variable's entry names a secret, which is pinned
 	// the same way; the variable's recorded value becomes that reference's

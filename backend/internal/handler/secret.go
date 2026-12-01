@@ -18,7 +18,7 @@ import (
 // SecretHandler handles HTTP requests for application-scoped secrets.
 //
 // No route here returns a secret value, and none ever should: a secret is
-// write-only through Launchbay. See adr/secrets/agent-side-resolution.md.
+// write-only through Launchbay. See adr/secrets/satellite-side-resolution.md.
 type SecretHandler struct {
 	service service.SecretService
 }

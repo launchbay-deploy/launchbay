@@ -21,7 +21,7 @@ We should do the following when a deploy is created:
 If Pre is not defined, we can set it to "success". Similar logic can be used for the other hooks.
 
 For the hooks that are defined, we should parse the steps and execute them in order. This is coordinated by the Worker.
-Some steps may be handed of to the Agent, but for now let's assume everything is run on the Worker.
+Some steps may be handed of to the Satellite, but for now let's assume everything is run on the Worker.
 
 As the worker moves thru the hooks and steps, it should also store logged output in the database, and keep track of the status of each step.
 Everything should be done using River queues, so that a random worker can pick up the next step.

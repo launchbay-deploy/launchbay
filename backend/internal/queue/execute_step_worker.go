@@ -310,7 +310,7 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 	// Neither the step config nor the deploy variables are logged: after
 	// rendering they hold whatever a secret reference resolved to, and the
 	// process log is not a place for that. See
-	// adr/secrets/agent-side-resolution.md.
+	// adr/secrets/satellite-side-resolution.md.
 	slog.Info(fmt.Sprintf("[ExecStep] Executing step %s with executor: type='%s', name='%s', org=%d, isRetry=%v",
 		step.PublicID, step.StepType, stepName, orgID, isRetryAfterWait))
 
@@ -321,7 +321,7 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 
 	// Only a step this process runs may have its secrets resolved here. An
 	// agent step keeps its placeholders: the agent fetches the values, and
-	// the worker never holds them. See adr/secrets/agent-side-resolution.md.
+	// the worker never holds them. See adr/secrets/satellite-side-resolution.md.
 	masker := secretref.NewMasker(nil)
 	variables := deploy.Variables
 	if w.stepExecutor.RunsInWorker(step.StepType) {
@@ -1300,7 +1300,7 @@ func (w *ExecuteStepWorker) secretTokensFor(ctx context.Context, orgID int, refs
 // placeholder means the step sequence changed after the deploy was created,
 // or the reference is not one deploy creation could see; either way the
 // renderer must not get the chance to turn it into nothing.
-// See adr/secrets/agent-side-resolution.md.
+// See adr/secrets/satellite-side-resolution.md.
 func tokenizedStepConfig(deploy *ent.Deploy, step *ent.DeployStep) (map[string]interface{}, error) {
 	config := secrets.TokenizeConfig(step.StepConfig, secretref.TokensByName(deploy.SecretReferences))
 	if left := secrets.FindReferences(config); len(left) > 0 {

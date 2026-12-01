@@ -8,4 +8,4 @@ Launchbay gives connected apps a **skill** (see `backend/CONTEXT.md`) that teach
 - **Have launchbay build and serve a zip.** Rejected: it adds file building and temporary download URLs to the API for something the connected app can do itself.
 - **Put the full reference material in the skill.** Rejected: an installed copy goes stale when the installation upgrades. With the reference material on the server, a stale skill only means outdated advice about when to act. The skill's frontmatter records the installation version, `get_guide` returns the current one, and when they differ the model asks the user to reinstall.
 - **Serve the guides as MCP resources.** Rejected for now: not every connected app supports resources, but every one supports tools.
-- **Separate guides written for agents.** Rejected: two sources would drift. Gaps found while writing the skill get fixed in the human docs.
+- **Separate guides written for connected apps.** Rejected: two sources would drift. Gaps found while writing the skill get fixed in the human docs.

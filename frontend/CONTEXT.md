@@ -11,7 +11,7 @@ What one signed-in user has chosen for themselves, such as date format or where 
 _Avoid_: settings, user settings, my settings
 
 **Administration**:
-The area where an organization's machinery is configured: its members, its API keys, its agents, the services it is connected to, and in time the secret backends it offers. Named for the activity rather than the thing, because the organization also appears in the UI in a second role that is not administration. Agents are reached from here and also from the primary navigation, because whether an agent is online is operational state rather than configuration.
+The area where an organization's machinery is configured: its members, its API keys, its satellites, the services it is connected to, and in time the secret backends it offers. Named for the activity rather than the thing, because the organization also appears in the UI in a second role that is not administration. Satellites are reached from here and also from the primary navigation, because whether a satellite is online is operational state rather than configuration.
 _Avoid_: org settings, organization detail, admin panel
 
 **Member**:

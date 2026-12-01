@@ -5,7 +5,7 @@ date: 2026-10-24
 
 # Deleting an application deletes what it owns, and its secret values after
 
-Deleting an application used to fail as soon as the application had been deployed, on a foreign key from its live-version records. An application never deployed could be deleted, but its versions, deploys and secrets stayed behind with no application. We decided that deleting an application deletes everything it owns: its deploys with their steps, logs and agent jobs, what is live where, its versions and their artifacts, its open values and its application-scoped secrets. It happens in one transaction under the application's row lock, after the If-Match check, and is refused while a deploy of it has not finished.
+Deleting an application used to fail as soon as the application had been deployed, on a foreign key from its live-version records. An application never deployed could be deleted, but its versions, deploys and secrets stayed behind with no application. We decided that deleting an application deletes everything it owns: its deploys with their steps, logs and satellite jobs, what is live where, its versions and their artifacts, its open values and its application-scoped secrets. It happens in one transaction under the application's row lock, after the If-Match check, and is refused while a deploy of it has not finished.
 
 What it owned outside the database is removed **after** the transaction commits: the values Launchbay stored for its managed secrets, and its artifacts' objects in storage. A failure there is logged and does not undo the delete.
 

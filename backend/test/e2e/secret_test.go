@@ -300,7 +300,7 @@ func TestSecrets_CreateListGetUpdateDelete(t *testing.T) {
 
 // TestSecrets_ValueIsEncryptedAtRest reads the row directly: the plaintext must
 // not be in the database, and the writing key id must be recorded so a
-// rotation can find it. See adr/secrets/agent-side-resolution.md.
+// rotation can find it. See adr/secrets/satellite-side-resolution.md.
 func TestSecrets_ValueIsEncryptedAtRest(t *testing.T) {
 	fixture, cleanup := setupSecretFixture(t, envDimensions())
 	defer cleanup()
