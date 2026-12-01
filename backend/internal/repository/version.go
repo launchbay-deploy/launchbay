@@ -24,6 +24,7 @@ type VersionRepository interface {
 	GetAllByApplicationID(ctx context.Context, applicationID int, includeDrafts bool) ([]*ent.Version, error)
 	GetAllByApplicationIDPaginated(ctx context.Context, applicationID int, params VersionQueryParams) ([]*ent.Version, int, error)
 	GetByPublicID(ctx context.Context, publicID uuid.UUID, applicationID int) (*ent.Version, error)
+	GetByVersion(ctx context.Context, versionStr string, applicationID int) (*ent.Version, error)
 	GetByPublicIDWithEdges(ctx context.Context, publicID uuid.UUID) (*ent.Version, error)
 	Create(ctx context.Context, version string, draft bool, metadata map[string]interface{}, applicationID int) (*ent.Version, error)
 	Update(ctx context.Context, publicID uuid.UUID, version *string, metadata map[string]interface{}, applicationID int) (*ent.Version, error)
@@ -96,6 +97,17 @@ func (r *versionRepository) GetByPublicID(ctx context.Context, publicID uuid.UUI
 	return r.client.Version.Query().
 		Where(
 			version.PublicID(publicID),
+			version.HasApplicationWith(application.ID(applicationID)),
+		).
+		Only(ctx)
+}
+
+// GetByVersion retrieves a version by its version string within an
+// application. The string is unique per application, drafts included.
+func (r *versionRepository) GetByVersion(ctx context.Context, versionStr string, applicationID int) (*ent.Version, error) {
+	return r.client.Version.Query().
+		Where(
+			version.Version(versionStr),
 			version.HasApplicationWith(application.ID(applicationID)),
 		).
 		Only(ctx)

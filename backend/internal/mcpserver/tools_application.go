@@ -107,7 +107,8 @@ func getApplication(deps Dependencies) mcp.ToolHandlerFor[getApplicationInput, g
 		if err != nil {
 			return nil, out, toolError(err)
 		}
-		versions, err := deps.Versions.GetAllByApplicationPublicID(ctx, org, ref.ApplicationGroupID, ref.ID, false)
+		versions, err := deps.Versions.GetAllByApplicationPublicIDPaginated(ctx, org, ref.ApplicationGroupID, ref.ID,
+			service.VersionQueryParams{Limit: maxListedVersions})
 		if err != nil {
 			return nil, out, toolError(err)
 		}
@@ -124,9 +125,9 @@ func getApplication(deps Dependencies) mcp.ToolHandlerFor[getApplicationInput, g
 		if app.LatestVersion != nil {
 			out.LatestVersion = &versionRef{Version: app.LatestVersion.Version, ID: app.LatestVersion.VersionID.String()}
 		}
-		out.VersionCount = len(versions)
+		out.VersionCount = versions.Pagination.Total
 		out.Versions = []listedVersion{}
-		for _, v := range versions[:min(len(versions), maxListedVersions)] {
+		for _, v := range versions.Data {
 			out.Versions = append(out.Versions, listedVersion{Version: v.Version, ID: v.ID.String(), CreatedAt: formatTime(v.CreatedAt)})
 		}
 
