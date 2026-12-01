@@ -40,12 +40,27 @@ jobs:
       sha: ${{ steps.commit.outputs.sha }}
       version: ${{ steps.get_version.outputs.semverWithPrefix }}
     steps:
+      # Resolved to the full SHA, because CI runs are only found by their full
+      # head SHA: a short one would match nothing and be refused.
       - name: Choose the commit
         id: commit
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           INPUT_SHA: ${{ inputs.sha }}
           BRANCH_SHA: ${{ github.sha }}
-        run: echo "sha=${INPUT_SHA:-$BRANCH_SHA}" >> "$GITHUB_OUTPUT"
+        run: |
+          if ! sha=$(gh api "repos/$REPO/commits/${INPUT_SHA:-$BRANCH_SHA}" --jq .sha); then
+            echo "::error title=Unknown commit::No commit ${INPUT_SHA:-$BRANCH_SHA} in $REPO."
+            exit 1
+          fi
+          # The version is named after the branch, so the commit has to be on it.
+          status=$(gh api "repos/$REPO/compare/$sha...$BRANCH_SHA" --jq .status)
+          if [ "$status" != "identical" ] && [ "$status" != "ahead" ]; then
+            echo "::error title=Not on this branch::${sha:0:12} is not on ${GITHUB_REF_NAME}; choose the branch it is on."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       # A run of ci.yml for this exact commit that finished with success. A
       # pull request run reports the head commit as its head_sha, so this finds
