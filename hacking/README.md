@@ -377,8 +377,9 @@ LAUNCHBAY_VAULT_TOKEN_PATH="$(../hacking/vault.sh token)" \
 ```
 
 It skips when those variables are unset, so it costs nothing in CI.
-- GCS and the GitHub App are not configured. The API logs an error for GCS at
-  startup and continues; artifact endpoints will not work.
+- GCS and the GitHub App are not configured. With no `GCS_BUCKET_NAME`, the
+  API and worker log that artifact storage is off and start; the artifact
+  upload, complete-upload and delete endpoints answer 501.
 
 ## Known Issues
 

@@ -28,17 +28,30 @@ type artifactService struct {
 	appRepo      repository.ApplicationRepository
 	appGroupRepo repository.ApplicationGroupRepository
 	orgRepo      repository.OrganizationRepository
-	storage      *storage.GCSStorage
+	storage      ArtifactStore
 }
 
-// NewArtifactService creates a new artifact service
+// ArtifactStore is the storage artifact uploads go to.
+type ArtifactStore interface {
+	GeneratePresignedURL(ctx context.Context, objectPath string, contentType string) (string, error)
+	VerifyObject(ctx context.Context, objectPath string) (bool, error)
+	DeleteObject(ctx context.Context, objectPath string) error
+}
+
+// ErrArtifactStorageNotConfigured is what uploading, completing an upload and
+// deleting an artifact return when the installation has no artifact storage.
+var ErrArtifactStorageNotConfigured = storage.ErrNotConfigured
+
+// NewArtifactService creates a new artifact service. storage may be nil, when
+// no artifact storage is configured: artifact records can then be read, and
+// everything that needs storage returns ErrArtifactStorageNotConfigured.
 func NewArtifactService(
 	repo repository.ArtifactRepository,
 	versionRepo repository.VersionRepository,
 	appRepo repository.ApplicationRepository,
 	appGroupRepo repository.ApplicationGroupRepository,
 	orgRepo repository.OrganizationRepository,
-	storage *storage.GCSStorage,
+	storage ArtifactStore,
 ) ArtifactService {
 	return &artifactService{
 		repo:         repo,
@@ -118,6 +131,9 @@ func (s *artifactService) GetByPublicID(ctx context.Context, publicID uuid.UUID,
 
 // RequestUpload initiates an artifact upload and returns a presigned URL
 func (s *artifactService) RequestUpload(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, versionPublicID uuid.UUID, req dto.RequestArtifactUploadRequestModel) (*dto.RequestArtifactUploadResponseModel, error) {
+	if s.storage == nil {
+		return nil, ErrArtifactStorageNotConfigured
+	}
 	org, err := s.orgRepo.GetByPublicID(ctx, orgPublicID)
 	if err != nil {
 		return nil, err
@@ -168,6 +184,9 @@ func (s *artifactService) RequestUpload(ctx context.Context, orgPublicID uuid.UU
 
 // CompleteUpload marks an artifact upload as complete after verifying the upload
 func (s *artifactService) CompleteUpload(ctx context.Context, publicID uuid.UUID, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, versionPublicID uuid.UUID, req dto.CompleteArtifactUploadRequestModel) (*dto.ArtifactDetailResponseModel, error) {
+	if s.storage == nil {
+		return nil, ErrArtifactStorageNotConfigured
+	}
 	org, err := s.orgRepo.GetByPublicID(ctx, orgPublicID)
 	if err != nil {
 		return nil, err
@@ -229,6 +248,9 @@ func (s *artifactService) CompleteUpload(ctx context.Context, publicID uuid.UUID
 
 // Delete deletes an artifact and its storage
 func (s *artifactService) Delete(ctx context.Context, publicID uuid.UUID, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, versionPublicID uuid.UUID) error {
+	if s.storage == nil {
+		return ErrArtifactStorageNotConfigured
+	}
 	org, err := s.orgRepo.GetByPublicID(ctx, orgPublicID)
 	if err != nil {
 		return err

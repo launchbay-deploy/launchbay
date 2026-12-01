@@ -2,9 +2,9 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"launchbay/internal/logger"
-	"log"
 	"time"
 
 	"cloud.google.com/go/iam/credentials/apiv1"
@@ -22,8 +22,16 @@ type GCSStorage struct {
 	impersonateServiceAccount string
 }
 
-// NewGCSStorage creates a new GCS storage instance
+// ErrNotConfigured is what NewGCSStorage returns when no bucket is set:
+// artifact storage is off, and nothing else is wrong.
+var ErrNotConfigured = errors.New("artifact storage is not configured")
+
+// NewGCSStorage creates a new GCS storage instance. With no bucket it returns
+// ErrNotConfigured without looking for Google credentials.
 func NewGCSStorage(ctx context.Context, bucketName string, impersonateServiceAccount string) (*GCSStorage, error) {
+	if bucketName == "" {
+		return nil, ErrNotConfigured
+	}
 	var client *storage.Client
 
 	if impersonateServiceAccount != "" {
@@ -46,7 +54,7 @@ func NewGCSStorage(ctx context.Context, bucketName string, impersonateServiceAcc
 		// Use default credentials
 		creds, err := google.FindDefaultCredentials(ctx)
 		if err != nil {
-			log.Fatal(err)
+			return nil, fmt.Errorf("failed to find Google default credentials: %w", err)
 		}
 		logger.Debug("Using GCS default credentials", "project_id", creds.ProjectID)
 

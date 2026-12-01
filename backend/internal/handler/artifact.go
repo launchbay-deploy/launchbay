@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"launchbay/internal/dto"
 	"launchbay/internal/middleware"
 	"launchbay/internal/service"
@@ -103,6 +104,9 @@ func (h *ArtifactHandler) RequestUpload(ctx context.Context, input *RequestArtif
 	}
 
 	art, err := h.service.RequestUpload(ctx, input.OrgID, input.AppGroupID, input.AppID, input.VersionID, input.Body)
+	if errors.Is(err, service.ErrArtifactStorageNotConfigured) {
+		return nil, huma.Error501NotImplemented(err.Error())
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -133,6 +137,9 @@ func (h *ArtifactHandler) CompleteUpload(ctx context.Context, input *CompleteArt
 	}
 
 	art, err := h.service.CompleteUpload(ctx, input.ArtifactID, input.OrgID, input.AppGroupID, input.AppID, input.VersionID, input.Body)
+	if errors.Is(err, service.ErrArtifactStorageNotConfigured) {
+		return nil, huma.Error501NotImplemented(err.Error())
+	}
 	if err != nil {
 		return nil, huma.Error404NotFound("artifact not found")
 	}
@@ -162,6 +169,9 @@ func (h *ArtifactHandler) Delete(ctx context.Context, input *DeleteArtifactInput
 	}
 
 	err = h.service.Delete(ctx, input.ArtifactID, input.OrgID, input.AppGroupID, input.AppID, input.VersionID)
+	if errors.Is(err, service.ErrArtifactStorageNotConfigured) {
+		return nil, huma.Error501NotImplemented(err.Error())
+	}
 	if err != nil {
 		return nil, huma.Error404NotFound("artifact not found")
 	}

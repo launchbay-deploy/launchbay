@@ -95,8 +95,9 @@ type Config struct {
 	Auth0JWKSURL  string `envconfig:"AUTH0_JWKS_URL" default:""`
 	Auth0Audience string `envconfig:"AUTH0_AUDIENCE" default:""`
 
-	// Google Cloud Storage configuration
-	GCSBucketName                string `envconfig:"GCS_BUCKET_NAME" default:"launchbay-artifacts"`
+	// Google Cloud Storage configuration, for artifacts. Optional: without a
+	// bucket, artifact storage is off and the artifact endpoints say so.
+	GCSBucketName                string `envconfig:"GCS_BUCKET_NAME" default:""`
 	GCSProjectID                 string `envconfig:"GCS_PROJECT_ID" default:""`
 	GCSImpersonateServiceAccount string `envconfig:"GCS_IMPERSONATE_SERVICE_ACCOUNT" default:""`
 
