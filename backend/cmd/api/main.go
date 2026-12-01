@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"launchbay/ent"
 	"launchbay/ent/migrate"
 	// Registers the schema's defaults and hooks, such as an application's
@@ -196,16 +197,22 @@ func main() {
 	deployRepo := repository.NewDeployRepository(client)
 	// Initialize GCS storage, which artifacts and deleting applications need
 	gcsStorage, err := storage.NewGCSStorage(ctx, cfg.GCSBucketName, cfg.GCSImpersonateServiceAccount)
-	if err != nil {
-		logger.Error("Failed to initialize GCS storage", "error", err)
-		// Continue without GCS - artifact endpoints will fail but API will still work
+	if errors.Is(err, storage.ErrNotConfigured) {
+		logger.Info("Artifact storage is off: GCS_BUCKET_NAME is not set")
+	} else if err != nil {
+		// Continue without storage: artifact endpoints say it is not
+		// configured, and everything else works.
+		logger.Error("Failed to initialize GCS storage; continuing without artifact storage", "error", err)
+		gcsStorage = nil
 	}
 	// Held as an interface only when set: a nil *GCSStorage in an interface
 	// is not a nil interface.
 	var artifactURLs service.ArtifactURLSigner
+	var artifactStore service.ArtifactStore
 	if gcsStorage != nil {
 		defer gcsStorage.Close()
 		artifactURLs = gcsStorage
+		artifactStore = gcsStorage
 	}
 
 	// A deleted application's artifact objects go with it, where there is
@@ -229,7 +236,7 @@ func main() {
 	versionHandler := handler.NewVersionHandler(versionService)
 
 	artifactRepo := repository.NewArtifactRepository(client)
-	artifactService := service.NewArtifactService(artifactRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, gcsStorage)
+	artifactService := service.NewArtifactService(artifactRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, artifactStore)
 	artifactHandler := handler.NewArtifactHandler(artifactService)
 
 	agentRepo := repository.NewAgentRepository(client)

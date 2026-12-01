@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"launchbay/ent"
 	// Registers the schema's defaults and hooks, such as an application's
 	// name key. Every program that opens an ent client needs it.
@@ -74,9 +75,13 @@ func main() {
 	// Initialize GCS storage for artifact access
 	ctx := context.Background()
 	gcsStorage, err := storage.NewGCSStorage(ctx, cfg.GCSBucketName, cfg.GCSImpersonateServiceAccount)
-	if err != nil {
-		logger.Error("Failed to initialize GCS storage", "error", err)
-		// Continue without GCS - artifact endpoints will fail but worker will still work
+	if errors.Is(err, storage.ErrNotConfigured) {
+		logger.Info("Artifact storage is off: GCS_BUCKET_NAME is not set")
+	} else if err != nil {
+		// Continue without storage: deploys then get no artifact URLs, and
+		// everything else works.
+		logger.Error("Failed to initialize GCS storage; continuing without artifact storage", "error", err)
+		gcsStorage = nil
 	}
 	// Held as an interface only when set: a nil *GCSStorage in an interface
 	// is not a nil interface.

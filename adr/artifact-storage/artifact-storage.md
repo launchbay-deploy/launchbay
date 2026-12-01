@@ -22,6 +22,7 @@ At this point, the version should be checked for requirements etc is visible in 
 
 ## Storage implementation
 - For now we will only support Google Cloud Storage. We will add S3 (and s3-compatible) support later.
+- Storage is optional. An installation turns it on with `GCS_BUCKET_NAME` (and `GCS_IMPERSONATE_SERVICE_ACCOUNT` to sign URLs as a service account; otherwise Google's default credentials). Without a bucket, or when storage cannot be initialised, the API and worker start without it: artifact records can still be read, uploading, completing an upload and deleting an artifact answer 501, and deploys get no artifact URLs.
 
 ## Upload client
 We will add a cli tool simply called "cli" which will be used to many things. For now, add the ability to upload artifacts to a version. It should take these parameters:
