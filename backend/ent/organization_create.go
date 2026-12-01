@@ -6,9 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agent"
-	"launchbay/ent/agentjob"
-	"launchbay/ent/agenttoken"
 	"launchbay/ent/apikey"
 	"launchbay/ent/applicationgroup"
 	"launchbay/ent/authorizationrequest"
@@ -22,6 +19,9 @@ import (
 	"launchbay/ent/role"
 	"launchbay/ent/roleassignment"
 	"launchbay/ent/rollout"
+	"launchbay/ent/satellite"
+	"launchbay/ent/satellitejob"
+	"launchbay/ent/satellitetoken"
 	"launchbay/ent/secret"
 	"launchbay/ent/secretvalue"
 	"launchbay/ent/steptyperegistry"
@@ -147,19 +147,19 @@ func (_c *OrganizationCreate) AddSecretvalues(v ...*SecretValue) *OrganizationCr
 	return _c.AddSecretvalueIDs(ids...)
 }
 
-// AddAgentIDs adds the "agents" edge to the Agent entity by IDs.
-func (_c *OrganizationCreate) AddAgentIDs(ids ...int) *OrganizationCreate {
-	_c.mutation.AddAgentIDs(ids...)
+// AddSatelliteIDs adds the "satellites" edge to the Satellite entity by IDs.
+func (_c *OrganizationCreate) AddSatelliteIDs(ids ...int) *OrganizationCreate {
+	_c.mutation.AddSatelliteIDs(ids...)
 	return _c
 }
 
-// AddAgents adds the "agents" edges to the Agent entity.
-func (_c *OrganizationCreate) AddAgents(v ...*Agent) *OrganizationCreate {
+// AddSatellites adds the "satellites" edges to the Satellite entity.
+func (_c *OrganizationCreate) AddSatellites(v ...*Satellite) *OrganizationCreate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddAgentIDs(ids...)
+	return _c.AddSatelliteIDs(ids...)
 }
 
 // AddOpenValueIDs adds the "open_values" edge to the OpenValue entity by IDs.
@@ -192,19 +192,19 @@ func (_c *OrganizationCreate) AddRollouts(v ...*Rollout) *OrganizationCreate {
 	return _c.AddRolloutIDs(ids...)
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by IDs.
-func (_c *OrganizationCreate) AddAgentJobIDs(ids ...int) *OrganizationCreate {
-	_c.mutation.AddAgentJobIDs(ids...)
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (_c *OrganizationCreate) AddSatelliteJobIDs(ids ...int) *OrganizationCreate {
+	_c.mutation.AddSatelliteJobIDs(ids...)
 	return _c
 }
 
-// AddAgentJobs adds the "agent_jobs" edges to the AgentJob entity.
-func (_c *OrganizationCreate) AddAgentJobs(v ...*AgentJob) *OrganizationCreate {
+// AddSatelliteJobs adds the "satellite_jobs" edges to the SatelliteJob entity.
+func (_c *OrganizationCreate) AddSatelliteJobs(v ...*SatelliteJob) *OrganizationCreate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddAgentJobIDs(ids...)
+	return _c.AddSatelliteJobIDs(ids...)
 }
 
 // AddConnectionIDs adds the "connections" edge to the Connection entity by IDs.
@@ -297,19 +297,19 @@ func (_c *OrganizationCreate) AddRoleAssignments(v ...*RoleAssignment) *Organiza
 	return _c.AddRoleAssignmentIDs(ids...)
 }
 
-// AddAgentTokenIDs adds the "agent_tokens" edge to the AgentToken entity by IDs.
-func (_c *OrganizationCreate) AddAgentTokenIDs(ids ...int) *OrganizationCreate {
-	_c.mutation.AddAgentTokenIDs(ids...)
+// AddSatelliteTokenIDs adds the "satellite_tokens" edge to the SatelliteToken entity by IDs.
+func (_c *OrganizationCreate) AddSatelliteTokenIDs(ids ...int) *OrganizationCreate {
+	_c.mutation.AddSatelliteTokenIDs(ids...)
 	return _c
 }
 
-// AddAgentTokens adds the "agent_tokens" edges to the AgentToken entity.
-func (_c *OrganizationCreate) AddAgentTokens(v ...*AgentToken) *OrganizationCreate {
+// AddSatelliteTokens adds the "satellite_tokens" edges to the SatelliteToken entity.
+func (_c *OrganizationCreate) AddSatelliteTokens(v ...*SatelliteToken) *OrganizationCreate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddAgentTokenIDs(ids...)
+	return _c.AddSatelliteTokenIDs(ids...)
 }
 
 // AddUserSettingIDs adds the "user_settings" edge to the UserSettings entity by IDs.
@@ -558,15 +558,15 @@ func (_c *OrganizationCreate) createSpec() (*Organization, *sqlgraph.CreateSpec)
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.AgentsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.SatellitesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentsTable,
-			Columns: []string{organization.AgentsColumn},
+			Table:   organization.SatellitesTable,
+			Columns: []string{organization.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -606,15 +606,15 @@ func (_c *OrganizationCreate) createSpec() (*Organization, *sqlgraph.CreateSpec)
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.AgentJobsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.SatelliteJobsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentJobsTable,
-			Columns: []string{organization.AgentJobsColumn},
+			Table:   organization.SatelliteJobsTable,
+			Columns: []string{organization.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -718,15 +718,15 @@ func (_c *OrganizationCreate) createSpec() (*Organization, *sqlgraph.CreateSpec)
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.AgentTokensIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.SatelliteTokensIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentTokensTable,
-			Columns: []string{organization.AgentTokensColumn},
+			Table:   organization.SatelliteTokensTable,
+			Columns: []string{organization.SatelliteTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoken.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitetoken.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

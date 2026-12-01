@@ -79,8 +79,8 @@ type DeployEdges struct {
 	ConnectedApp *ConnectedApp `json:"connected_app,omitempty"`
 	// RolloutTarget holds the value of the rollout_target edge.
 	RolloutTarget *RolloutTarget `json:"rollout_target,omitempty"`
-	// AgentJobs holds the value of the agent_jobs edge.
-	AgentJobs []*AgentJob `json:"agent_jobs,omitempty"`
+	// SatelliteJobs holds the value of the satellite_jobs edge.
+	SatelliteJobs []*SatelliteJob `json:"satellite_jobs,omitempty"`
 	// Steps holds the value of the steps edge.
 	Steps []*DeployStep `json:"steps,omitempty"`
 	// CurrentForDimensions holds the value of the current_for_dimensions edge.
@@ -149,13 +149,13 @@ func (e DeployEdges) RolloutTargetOrErr() (*RolloutTarget, error) {
 	return nil, &NotLoadedError{edge: "rollout_target"}
 }
 
-// AgentJobsOrErr returns the AgentJobs value or an error if the edge
+// SatelliteJobsOrErr returns the SatelliteJobs value or an error if the edge
 // was not loaded in eager-loading.
-func (e DeployEdges) AgentJobsOrErr() ([]*AgentJob, error) {
+func (e DeployEdges) SatelliteJobsOrErr() ([]*SatelliteJob, error) {
 	if e.loadedTypes[5] {
-		return e.AgentJobs, nil
+		return e.SatelliteJobs, nil
 	}
-	return nil, &NotLoadedError{edge: "agent_jobs"}
+	return nil, &NotLoadedError{edge: "satellite_jobs"}
 }
 
 // StepsOrErr returns the Steps value or an error if the edge
@@ -402,9 +402,9 @@ func (_m *Deploy) QueryRolloutTarget() *RolloutTargetQuery {
 	return NewDeployClient(_m.config).QueryRolloutTarget(_m)
 }
 
-// QueryAgentJobs queries the "agent_jobs" edge of the Deploy entity.
-func (_m *Deploy) QueryAgentJobs() *AgentJobQuery {
-	return NewDeployClient(_m.config).QueryAgentJobs(_m)
+// QuerySatelliteJobs queries the "satellite_jobs" edge of the Deploy entity.
+func (_m *Deploy) QuerySatelliteJobs() *SatelliteJobQuery {
+	return NewDeployClient(_m.config).QuerySatelliteJobs(_m)
 }
 
 // QuerySteps queries the "steps" edge of the Deploy entity.

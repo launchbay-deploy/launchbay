@@ -55,19 +55,19 @@ func (Organization) Edges() []ent.Edge {
 		edge.To("applicationgroups", ApplicationGroup.Type),
 		edge.To("secrets", Secret.Type),
 		edge.To("secretvalues", SecretValue.Type),
-		edge.To("agents", Agent.Type),
+		edge.To("satellites", Satellite.Type),
 		edge.To("open_values", OpenValue.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("rollouts", Rollout.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
-		edge.To("agent_jobs", AgentJob.Type),
+		edge.To("satellite_jobs", SatelliteJob.Type),
 		edge.To("connections", Connection.Type),
 		edge.To("step_type_registries", StepTypeRegistry.Type),
 		edge.To("api_keys", APIKey.Type),
 		edge.To("organization_backends", OrganizationBackend.Type),
 		edge.To("roles", Role.Type),
 		edge.To("role_assignments", RoleAssignment.Type),
-		edge.To("agent_tokens", AgentToken.Type),
+		edge.To("satellite_tokens", SatelliteToken.Type),
 		edge.To("user_settings", UserSettings.Type),
 		edge.To("grants", Grant.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),

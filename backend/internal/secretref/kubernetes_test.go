@@ -8,7 +8,7 @@ import (
 )
 
 // TestSplitKubernetesKey is the shape both sides agree on: the control plane
-// checks it when a key is registered, the agent reads by it at deploy time.
+// checks it when a key is registered, the satellite reads by it at deploy time.
 func TestSplitKubernetesKey(t *testing.T) {
 	namespace, name, field, err := SplitKubernetesKey("deploys/app-credentials/password")
 	require.NoError(t, err)

@@ -57,8 +57,8 @@ type DeployStep struct {
 type DeployStepEdges struct {
 	// Deploy holds the value of the deploy edge.
 	Deploy *Deploy `json:"deploy,omitempty"`
-	// AgentJobs holds the value of the agent_jobs edge.
-	AgentJobs []*AgentJob `json:"agent_jobs,omitempty"`
+	// SatelliteJobs holds the value of the satellite_jobs edge.
+	SatelliteJobs []*SatelliteJob `json:"satellite_jobs,omitempty"`
 	// LogLines holds the value of the log_lines edge.
 	LogLines []*LogLine `json:"log_lines,omitempty"`
 	// loadedTypes holds the information for reporting if a
@@ -77,13 +77,13 @@ func (e DeployStepEdges) DeployOrErr() (*Deploy, error) {
 	return nil, &NotLoadedError{edge: "deploy"}
 }
 
-// AgentJobsOrErr returns the AgentJobs value or an error if the edge
+// SatelliteJobsOrErr returns the SatelliteJobs value or an error if the edge
 // was not loaded in eager-loading.
-func (e DeployStepEdges) AgentJobsOrErr() ([]*AgentJob, error) {
+func (e DeployStepEdges) SatelliteJobsOrErr() ([]*SatelliteJob, error) {
 	if e.loadedTypes[1] {
-		return e.AgentJobs, nil
+		return e.SatelliteJobs, nil
 	}
-	return nil, &NotLoadedError{edge: "agent_jobs"}
+	return nil, &NotLoadedError{edge: "satellite_jobs"}
 }
 
 // LogLinesOrErr returns the LogLines value or an error if the edge
@@ -238,9 +238,9 @@ func (_m *DeployStep) QueryDeploy() *DeployQuery {
 	return NewDeployStepClient(_m.config).QueryDeploy(_m)
 }
 
-// QueryAgentJobs queries the "agent_jobs" edge of the DeployStep entity.
-func (_m *DeployStep) QueryAgentJobs() *AgentJobQuery {
-	return NewDeployStepClient(_m.config).QueryAgentJobs(_m)
+// QuerySatelliteJobs queries the "satellite_jobs" edge of the DeployStep entity.
+func (_m *DeployStep) QuerySatelliteJobs() *SatelliteJobQuery {
+	return NewDeployStepClient(_m.config).QuerySatelliteJobs(_m)
 }
 
 // QueryLogLines queries the "log_lines" edge of the DeployStep entity.

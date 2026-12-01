@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agentjob"
 	"launchbay/ent/application"
 	"launchbay/ent/applicationcurrentversion"
 	"launchbay/ent/connectedapp"
@@ -16,6 +15,7 @@ import (
 	"launchbay/ent/logline"
 	"launchbay/ent/predicate"
 	"launchbay/ent/rollouttarget"
+	"launchbay/ent/satellitejob"
 	"launchbay/ent/user"
 	"launchbay/ent/version"
 	"launchbay/internal/secretref"
@@ -382,19 +382,19 @@ func (_u *DeployUpdate) SetRolloutTarget(v *RolloutTarget) *DeployUpdate {
 	return _u.SetRolloutTargetID(v.ID)
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by IDs.
-func (_u *DeployUpdate) AddAgentJobIDs(ids ...int) *DeployUpdate {
-	_u.mutation.AddAgentJobIDs(ids...)
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (_u *DeployUpdate) AddSatelliteJobIDs(ids ...int) *DeployUpdate {
+	_u.mutation.AddSatelliteJobIDs(ids...)
 	return _u
 }
 
-// AddAgentJobs adds the "agent_jobs" edges to the AgentJob entity.
-func (_u *DeployUpdate) AddAgentJobs(v ...*AgentJob) *DeployUpdate {
+// AddSatelliteJobs adds the "satellite_jobs" edges to the SatelliteJob entity.
+func (_u *DeployUpdate) AddSatelliteJobs(v ...*SatelliteJob) *DeployUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentJobIDs(ids...)
+	return _u.AddSatelliteJobIDs(ids...)
 }
 
 // AddStepIDs adds the "steps" edge to the DeployStep entity by IDs.
@@ -492,25 +492,25 @@ func (_u *DeployUpdate) ClearRolloutTarget() *DeployUpdate {
 	return _u
 }
 
-// ClearAgentJobs clears all "agent_jobs" edges to the AgentJob entity.
-func (_u *DeployUpdate) ClearAgentJobs() *DeployUpdate {
-	_u.mutation.ClearAgentJobs()
+// ClearSatelliteJobs clears all "satellite_jobs" edges to the SatelliteJob entity.
+func (_u *DeployUpdate) ClearSatelliteJobs() *DeployUpdate {
+	_u.mutation.ClearSatelliteJobs()
 	return _u
 }
 
-// RemoveAgentJobIDs removes the "agent_jobs" edge to AgentJob entities by IDs.
-func (_u *DeployUpdate) RemoveAgentJobIDs(ids ...int) *DeployUpdate {
-	_u.mutation.RemoveAgentJobIDs(ids...)
+// RemoveSatelliteJobIDs removes the "satellite_jobs" edge to SatelliteJob entities by IDs.
+func (_u *DeployUpdate) RemoveSatelliteJobIDs(ids ...int) *DeployUpdate {
+	_u.mutation.RemoveSatelliteJobIDs(ids...)
 	return _u
 }
 
-// RemoveAgentJobs removes "agent_jobs" edges to AgentJob entities.
-func (_u *DeployUpdate) RemoveAgentJobs(v ...*AgentJob) *DeployUpdate {
+// RemoveSatelliteJobs removes "satellite_jobs" edges to SatelliteJob entities.
+func (_u *DeployUpdate) RemoveSatelliteJobs(v ...*SatelliteJob) *DeployUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentJobIDs(ids...)
+	return _u.RemoveSatelliteJobIDs(ids...)
 }
 
 // ClearSteps clears all "steps" edges to the DeployStep entity.
@@ -870,28 +870,28 @@ func (_u *DeployUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.AgentJobsCleared() {
+	if _u.mutation.SatelliteJobsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   deploy.AgentJobsTable,
-			Columns: []string{deploy.AgentJobsColumn},
+			Table:   deploy.SatelliteJobsTable,
+			Columns: []string{deploy.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentJobsIDs(); len(nodes) > 0 && !_u.mutation.AgentJobsCleared() {
+	if nodes := _u.mutation.RemovedSatelliteJobsIDs(); len(nodes) > 0 && !_u.mutation.SatelliteJobsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   deploy.AgentJobsTable,
-			Columns: []string{deploy.AgentJobsColumn},
+			Table:   deploy.SatelliteJobsTable,
+			Columns: []string{deploy.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -899,15 +899,15 @@ func (_u *DeployUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentJobsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatelliteJobsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   deploy.AgentJobsTable,
-			Columns: []string{deploy.AgentJobsColumn},
+			Table:   deploy.SatelliteJobsTable,
+			Columns: []string{deploy.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1457,19 +1457,19 @@ func (_u *DeployUpdateOne) SetRolloutTarget(v *RolloutTarget) *DeployUpdateOne {
 	return _u.SetRolloutTargetID(v.ID)
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by IDs.
-func (_u *DeployUpdateOne) AddAgentJobIDs(ids ...int) *DeployUpdateOne {
-	_u.mutation.AddAgentJobIDs(ids...)
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (_u *DeployUpdateOne) AddSatelliteJobIDs(ids ...int) *DeployUpdateOne {
+	_u.mutation.AddSatelliteJobIDs(ids...)
 	return _u
 }
 
-// AddAgentJobs adds the "agent_jobs" edges to the AgentJob entity.
-func (_u *DeployUpdateOne) AddAgentJobs(v ...*AgentJob) *DeployUpdateOne {
+// AddSatelliteJobs adds the "satellite_jobs" edges to the SatelliteJob entity.
+func (_u *DeployUpdateOne) AddSatelliteJobs(v ...*SatelliteJob) *DeployUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentJobIDs(ids...)
+	return _u.AddSatelliteJobIDs(ids...)
 }
 
 // AddStepIDs adds the "steps" edge to the DeployStep entity by IDs.
@@ -1567,25 +1567,25 @@ func (_u *DeployUpdateOne) ClearRolloutTarget() *DeployUpdateOne {
 	return _u
 }
 
-// ClearAgentJobs clears all "agent_jobs" edges to the AgentJob entity.
-func (_u *DeployUpdateOne) ClearAgentJobs() *DeployUpdateOne {
-	_u.mutation.ClearAgentJobs()
+// ClearSatelliteJobs clears all "satellite_jobs" edges to the SatelliteJob entity.
+func (_u *DeployUpdateOne) ClearSatelliteJobs() *DeployUpdateOne {
+	_u.mutation.ClearSatelliteJobs()
 	return _u
 }
 
-// RemoveAgentJobIDs removes the "agent_jobs" edge to AgentJob entities by IDs.
-func (_u *DeployUpdateOne) RemoveAgentJobIDs(ids ...int) *DeployUpdateOne {
-	_u.mutation.RemoveAgentJobIDs(ids...)
+// RemoveSatelliteJobIDs removes the "satellite_jobs" edge to SatelliteJob entities by IDs.
+func (_u *DeployUpdateOne) RemoveSatelliteJobIDs(ids ...int) *DeployUpdateOne {
+	_u.mutation.RemoveSatelliteJobIDs(ids...)
 	return _u
 }
 
-// RemoveAgentJobs removes "agent_jobs" edges to AgentJob entities.
-func (_u *DeployUpdateOne) RemoveAgentJobs(v ...*AgentJob) *DeployUpdateOne {
+// RemoveSatelliteJobs removes "satellite_jobs" edges to SatelliteJob entities.
+func (_u *DeployUpdateOne) RemoveSatelliteJobs(v ...*SatelliteJob) *DeployUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentJobIDs(ids...)
+	return _u.RemoveSatelliteJobIDs(ids...)
 }
 
 // ClearSteps clears all "steps" edges to the DeployStep entity.
@@ -1975,28 +1975,28 @@ func (_u *DeployUpdateOne) sqlSave(ctx context.Context) (_node *Deploy, err erro
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.AgentJobsCleared() {
+	if _u.mutation.SatelliteJobsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   deploy.AgentJobsTable,
-			Columns: []string{deploy.AgentJobsColumn},
+			Table:   deploy.SatelliteJobsTable,
+			Columns: []string{deploy.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentJobsIDs(); len(nodes) > 0 && !_u.mutation.AgentJobsCleared() {
+	if nodes := _u.mutation.RemovedSatelliteJobsIDs(); len(nodes) > 0 && !_u.mutation.SatelliteJobsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   deploy.AgentJobsTable,
-			Columns: []string{deploy.AgentJobsColumn},
+			Table:   deploy.SatelliteJobsTable,
+			Columns: []string{deploy.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -2004,15 +2004,15 @@ func (_u *DeployUpdateOne) sqlSave(ctx context.Context) (_node *Deploy, err erro
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentJobsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatelliteJobsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   deploy.AgentJobsTable,
-			Columns: []string{deploy.AgentJobsColumn},
+			Table:   deploy.SatelliteJobsTable,
+			Columns: []string{deploy.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

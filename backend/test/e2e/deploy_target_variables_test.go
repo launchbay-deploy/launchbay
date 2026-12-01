@@ -64,8 +64,8 @@ func (f *deployFixture) runLogStepWithBackends(t *testing.T, deployID uuid.UUID,
 
 // runStep runs one step of the given type and config for a deploy the way the
 // step worker does, and returns the step as the worker left it. A step whose
-// type is in the step type registry is handed to an agent, so it is left
-// running with an agent job, or failed if no agent can take it.
+// type is in the step type registry is handed to a satellite, so it is left
+// running with a satellite job, or failed if no satellite can take it.
 func (f *deployFixture) runStep(t *testing.T, deployID uuid.UUID, stepType string, config map[string]interface{}, registry *secrets.Registry) *ent.DeployStep {
 	t.Helper()
 	ctx := context.Background()
@@ -91,8 +91,8 @@ func (f *deployFixture) runStep(t *testing.T, deployID uuid.UUID, stepType strin
 		deployRepo,
 		repository.NewDeployStepRepository(f.client),
 		repository.NewStepTypeRegistryRepository(f.client),
-		repository.NewAgentRepository(f.client),
-		repository.NewAgentJobRepository(f.client),
+		repository.NewSatelliteRepository(f.client),
+		repository.NewSatelliteJobRepository(f.client),
 		repository.NewConnectionRepository(f.client),
 		repository.NewDeployLogRepository(f.client),
 		repository.NewLogLineRepository(f.client),
@@ -102,9 +102,9 @@ func (f *deployFixture) runStep(t *testing.T, deployID uuid.UUID, stepType strin
 		queue.NewMockDeployCompletion(deployRepo, repository.NewApplicationCurrentVersionRepository(f.client)),
 		"", "",
 	)
-	// Moving on to the next step needs River, and handing a step to an agent
+	// Moving on to the next step needs River, and handing a step to a satellite
 	// needs NATS, neither of which e2e tests run; the step itself has been
-	// executed, or its agent job created, by then.
+	// executed, or its satellite job created, by then.
 	_ = worker.Work(ctx, &river.Job[queue.ExecuteStepJobArgs]{
 		JobRow: &rivertype.JobRow{ID: 1, Attempt: 1, Kind: "execute_step", CreatedAt: time.Now()},
 		Args: queue.ExecuteStepJobArgs{

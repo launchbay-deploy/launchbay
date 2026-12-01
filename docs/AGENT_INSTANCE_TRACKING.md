@@ -112,7 +112,7 @@ When an agent reconnects (potentially to a different API instance):
 
 ```sql
 SELECT a.name, a.public_id, a.is_active
-FROM agents a
+FROM satellites a
 WHERE a.instance_id = (
     SELECT id FROM instances WHERE api_id = 'api-server-01'
 );
@@ -125,7 +125,7 @@ SELECT
     a.name as agent_name,
     i.api_id as instance_id,
     i.last_seen as instance_last_seen
-FROM agents a
+FROM satellites a
 LEFT JOIN instances i ON a.instance_id = i.id
 WHERE a.public_id = 'agent-uuid-here';
 ```
@@ -137,7 +137,7 @@ SELECT
     i.api_id,
     COUNT(a.id) as agent_count
 FROM instances i
-LEFT JOIN agents a ON a.instance_id = i.id AND a.is_active = true
+LEFT JOIN satellites a ON a.instance_id = i.id AND a.is_active = true
 GROUP BY i.id, i.api_id
 ORDER BY agent_count DESC;
 ```
@@ -149,7 +149,7 @@ SELECT
     a.name,
     a.public_id,
     a.last_seen
-FROM agents a
+FROM satellites a
 WHERE a.is_active = true
   AND a.instance_id IS NOT NULL
   AND NOT EXISTS (
@@ -239,7 +239,7 @@ SELECT
     a.is_active,
     i.api_id as connected_to,
     i.last_seen as instance_last_heartbeat
-FROM agents a
+FROM satellites a
 LEFT JOIN instances i ON a.instance_id = i.id
 WHERE a.name = 'problematic-agent';
 ```
@@ -278,10 +278,10 @@ When upgrading an existing system:
 
 ## Implementation Files
 
-- **`ent/schema/agent.go`**: Added `instance_id` field and edge to Instance
+- **`ent/schema/satellite.go`**: Added `instance_id` field and edge to Instance
 - **`ent/schema/instance.go`**: Added edge to Agent
-- **`internal/repository/agent.go`**: Added `UpdateActiveStatusAndInstance()` method
-- **`internal/handler/agent.go`**: Updated to set/clear instance on connect/disconnect
+- **`internal/repository/satellite.go`**: Added `UpdateActiveStatusAndInstance()` method
+- **`internal/handler/satellite.go`**: Updated to set/clear instance on connect/disconnect
 - **`cmd/api/main.go`**: Pass instance ID to agent handler
 - **`test/e2e/agent_instance_test.go`**: Comprehensive test suite
 

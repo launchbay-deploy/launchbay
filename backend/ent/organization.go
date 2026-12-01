@@ -41,14 +41,14 @@ type OrganizationEdges struct {
 	Secrets []*Secret `json:"secrets,omitempty"`
 	// Secretvalues holds the value of the secretvalues edge.
 	Secretvalues []*SecretValue `json:"secretvalues,omitempty"`
-	// Agents holds the value of the agents edge.
-	Agents []*Agent `json:"agents,omitempty"`
+	// Satellites holds the value of the satellites edge.
+	Satellites []*Satellite `json:"satellites,omitempty"`
 	// OpenValues holds the value of the open_values edge.
 	OpenValues []*OpenValue `json:"open_values,omitempty"`
 	// Rollouts holds the value of the rollouts edge.
 	Rollouts []*Rollout `json:"rollouts,omitempty"`
-	// AgentJobs holds the value of the agent_jobs edge.
-	AgentJobs []*AgentJob `json:"agent_jobs,omitempty"`
+	// SatelliteJobs holds the value of the satellite_jobs edge.
+	SatelliteJobs []*SatelliteJob `json:"satellite_jobs,omitempty"`
 	// Connections holds the value of the connections edge.
 	Connections []*Connection `json:"connections,omitempty"`
 	// StepTypeRegistries holds the value of the step_type_registries edge.
@@ -61,8 +61,8 @@ type OrganizationEdges struct {
 	Roles []*Role `json:"roles,omitempty"`
 	// RoleAssignments holds the value of the role_assignments edge.
 	RoleAssignments []*RoleAssignment `json:"role_assignments,omitempty"`
-	// AgentTokens holds the value of the agent_tokens edge.
-	AgentTokens []*AgentToken `json:"agent_tokens,omitempty"`
+	// SatelliteTokens holds the value of the satellite_tokens edge.
+	SatelliteTokens []*SatelliteToken `json:"satellite_tokens,omitempty"`
 	// UserSettings holds the value of the user_settings edge.
 	UserSettings []*UserSettings `json:"user_settings,omitempty"`
 	// Grants holds the value of the grants edge.
@@ -121,13 +121,13 @@ func (e OrganizationEdges) SecretvaluesOrErr() ([]*SecretValue, error) {
 	return nil, &NotLoadedError{edge: "secretvalues"}
 }
 
-// AgentsOrErr returns the Agents value or an error if the edge
+// SatellitesOrErr returns the Satellites value or an error if the edge
 // was not loaded in eager-loading.
-func (e OrganizationEdges) AgentsOrErr() ([]*Agent, error) {
+func (e OrganizationEdges) SatellitesOrErr() ([]*Satellite, error) {
 	if e.loadedTypes[5] {
-		return e.Agents, nil
+		return e.Satellites, nil
 	}
-	return nil, &NotLoadedError{edge: "agents"}
+	return nil, &NotLoadedError{edge: "satellites"}
 }
 
 // OpenValuesOrErr returns the OpenValues value or an error if the edge
@@ -148,13 +148,13 @@ func (e OrganizationEdges) RolloutsOrErr() ([]*Rollout, error) {
 	return nil, &NotLoadedError{edge: "rollouts"}
 }
 
-// AgentJobsOrErr returns the AgentJobs value or an error if the edge
+// SatelliteJobsOrErr returns the SatelliteJobs value or an error if the edge
 // was not loaded in eager-loading.
-func (e OrganizationEdges) AgentJobsOrErr() ([]*AgentJob, error) {
+func (e OrganizationEdges) SatelliteJobsOrErr() ([]*SatelliteJob, error) {
 	if e.loadedTypes[8] {
-		return e.AgentJobs, nil
+		return e.SatelliteJobs, nil
 	}
-	return nil, &NotLoadedError{edge: "agent_jobs"}
+	return nil, &NotLoadedError{edge: "satellite_jobs"}
 }
 
 // ConnectionsOrErr returns the Connections value or an error if the edge
@@ -211,13 +211,13 @@ func (e OrganizationEdges) RoleAssignmentsOrErr() ([]*RoleAssignment, error) {
 	return nil, &NotLoadedError{edge: "role_assignments"}
 }
 
-// AgentTokensOrErr returns the AgentTokens value or an error if the edge
+// SatelliteTokensOrErr returns the SatelliteTokens value or an error if the edge
 // was not loaded in eager-loading.
-func (e OrganizationEdges) AgentTokensOrErr() ([]*AgentToken, error) {
+func (e OrganizationEdges) SatelliteTokensOrErr() ([]*SatelliteToken, error) {
 	if e.loadedTypes[15] {
-		return e.AgentTokens, nil
+		return e.SatelliteTokens, nil
 	}
-	return nil, &NotLoadedError{edge: "agent_tokens"}
+	return nil, &NotLoadedError{edge: "satellite_tokens"}
 }
 
 // UserSettingsOrErr returns the UserSettings value or an error if the edge
@@ -344,9 +344,9 @@ func (_m *Organization) QuerySecretvalues() *SecretValueQuery {
 	return NewOrganizationClient(_m.config).QuerySecretvalues(_m)
 }
 
-// QueryAgents queries the "agents" edge of the Organization entity.
-func (_m *Organization) QueryAgents() *AgentQuery {
-	return NewOrganizationClient(_m.config).QueryAgents(_m)
+// QuerySatellites queries the "satellites" edge of the Organization entity.
+func (_m *Organization) QuerySatellites() *SatelliteQuery {
+	return NewOrganizationClient(_m.config).QuerySatellites(_m)
 }
 
 // QueryOpenValues queries the "open_values" edge of the Organization entity.
@@ -359,9 +359,9 @@ func (_m *Organization) QueryRollouts() *RolloutQuery {
 	return NewOrganizationClient(_m.config).QueryRollouts(_m)
 }
 
-// QueryAgentJobs queries the "agent_jobs" edge of the Organization entity.
-func (_m *Organization) QueryAgentJobs() *AgentJobQuery {
-	return NewOrganizationClient(_m.config).QueryAgentJobs(_m)
+// QuerySatelliteJobs queries the "satellite_jobs" edge of the Organization entity.
+func (_m *Organization) QuerySatelliteJobs() *SatelliteJobQuery {
+	return NewOrganizationClient(_m.config).QuerySatelliteJobs(_m)
 }
 
 // QueryConnections queries the "connections" edge of the Organization entity.
@@ -394,9 +394,9 @@ func (_m *Organization) QueryRoleAssignments() *RoleAssignmentQuery {
 	return NewOrganizationClient(_m.config).QueryRoleAssignments(_m)
 }
 
-// QueryAgentTokens queries the "agent_tokens" edge of the Organization entity.
-func (_m *Organization) QueryAgentTokens() *AgentTokenQuery {
-	return NewOrganizationClient(_m.config).QueryAgentTokens(_m)
+// QuerySatelliteTokens queries the "satellite_tokens" edge of the Organization entity.
+func (_m *Organization) QuerySatelliteTokens() *SatelliteTokenQuery {
+	return NewOrganizationClient(_m.config).QuerySatelliteTokens(_m)
 }
 
 // QueryUserSettings queries the "user_settings" edge of the Organization entity.

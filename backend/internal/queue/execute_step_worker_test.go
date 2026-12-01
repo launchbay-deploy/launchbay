@@ -28,8 +28,8 @@ func setupTestWorker(t *testing.T) (*ExecuteStepWorker, *ent.Client, context.Con
 	deployRepo := repository.NewDeployRepository(client)
 	deployStepRepo := repository.NewDeployStepRepository(client)
 	stepTypeRegistryRepo := repository.NewStepTypeRegistryRepository(client)
-	agentRepo := repository.NewAgentRepository(client)
-	agentJobRepo := repository.NewAgentJobRepository(client)
+	satelliteRepo := repository.NewSatelliteRepository(client)
+	satelliteJobRepo := repository.NewSatelliteJobRepository(client)
 	connectionRepo := repository.NewConnectionRepository(client)
 	currentVersionRepo := repository.NewApplicationCurrentVersionRepository(client)
 
@@ -48,8 +48,8 @@ func setupTestWorker(t *testing.T) (*ExecuteStepWorker, *ent.Client, context.Con
 		deployRepo,
 		deployStepRepo,
 		stepTypeRegistryRepo,
-		agentRepo,
-		agentJobRepo,
+		satelliteRepo,
+		satelliteJobRepo,
 		connectionRepo,
 		deployLogRepo,
 		logLineRepo,
@@ -785,11 +785,11 @@ func TestExecuteStepWorker_StepNotFound(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to get step")
 }
 
-// createTestAgentJob creates an agent job for testing
-func createTestAgentJob(t *testing.T, ctx context.Context, client *ent.Client, agentID, deployID, stepID, orgID int, status string) *ent.AgentJob {
-	job, err := client.AgentJob.Create().
+// createTestSatelliteJob creates a satellite job for testing
+func createTestSatelliteJob(t *testing.T, ctx context.Context, client *ent.Client, satelliteID, deployID, stepID, orgID int, status string) *ent.SatelliteJob {
+	job, err := client.SatelliteJob.Create().
 		SetPublicID(uuid.New()).
-		SetAgentID(agentID).
+		SetSatelliteID(satelliteID).
 		SetDeployID(deployID).
 		SetDeployStepID(stepID).
 		SetOrganizationID(orgID).
@@ -824,9 +824,9 @@ func createTestExternalStepType(t *testing.T, ctx context.Context, client *ent.C
 	require.NoError(t, err)
 }
 
-// TestExecuteStepWorker_AgentJobTimeout_MarksStepAsFailed tests that when an agent job
+// TestExecuteStepWorker_SatelliteJobTimeout_MarksStepAsFailed tests that when a satellite job
 // times out, the step is marked as failed and the deploy failure is handled properly
-func TestExecuteStepWorker_AgentJobTimeout_MarksStepAsFailed(t *testing.T) {
+func TestExecuteStepWorker_SatelliteJobTimeout_MarksStepAsFailed(t *testing.T) {
 	worker, client, ctx := setupTestWorker(t)
 	defer client.Close()
 
@@ -843,7 +843,7 @@ func TestExecuteStepWorker_AgentJobTimeout_MarksStepAsFailed(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	// Create an execute step that is already running (simulating agent execution in progress)
+	// Create an execute step that is already running (simulating satellite execution in progress)
 	step := createTestDeployStep(t, ctx, client, deploy.ID, "execute", 0, "external.step")
 	step, err = step.Update().
 		SetStatus(deploystep.StatusRunning).
@@ -851,12 +851,12 @@ func TestExecuteStepWorker_AgentJobTimeout_MarksStepAsFailed(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	// Create agent with matching targets
-	agent := createTestAgent(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
+	// Create satellite with matching targets
+	satellite := createTestSatellite(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
 
-	// Create agent job with "timeout" status (simulating a timed out pod execution)
-	agentJob := createTestAgentJob(t, ctx, client, agent.ID, deploy.ID, step.ID, org.ID, "timeout")
-	_, err = agentJob.Update().
+	// Create satellite job with "timeout" status (simulating a timed out pod execution)
+	satelliteJob := createTestSatelliteJob(t, ctx, client, satellite.ID, deploy.ID, step.ID, org.ID, "timeout")
+	_, err = satelliteJob.Update().
 		SetResultError("pod execution timed out after 5m0s").
 		Save(ctx)
 	require.NoError(t, err)
@@ -883,9 +883,9 @@ func TestExecuteStepWorker_AgentJobTimeout_MarksStepAsFailed(t *testing.T) {
 	assert.Equal(t, "failure", updatedDeploy.HookStatuses["execute"], "execute hook should be marked as failure")
 }
 
-// TestExecuteStepWorker_AgentJobFailed_MarksStepAsFailed tests that when an agent job
+// TestExecuteStepWorker_SatelliteJobFailed_MarksStepAsFailed tests that when a satellite job
 // fails, the step is marked as failed (baseline test to compare with timeout)
-func TestExecuteStepWorker_AgentJobFailed_MarksStepAsFailed(t *testing.T) {
+func TestExecuteStepWorker_SatelliteJobFailed_MarksStepAsFailed(t *testing.T) {
 	worker, client, ctx := setupTestWorker(t)
 	defer client.Close()
 
@@ -910,12 +910,12 @@ func TestExecuteStepWorker_AgentJobFailed_MarksStepAsFailed(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	// Create agent with matching targets
-	agent := createTestAgent(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
+	// Create satellite with matching targets
+	satellite := createTestSatellite(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
 
-	// Create agent job with "failed" status
-	agentJob := createTestAgentJob(t, ctx, client, agent.ID, deploy.ID, step.ID, org.ID, "failed")
-	_, err = agentJob.Update().
+	// Create satellite job with "failed" status
+	satelliteJob := createTestSatelliteJob(t, ctx, client, satellite.ID, deploy.ID, step.ID, org.ID, "failed")
+	_, err = satelliteJob.Update().
 		SetResultError("container exited with code 1").
 		Save(ctx)
 	require.NoError(t, err)
@@ -936,9 +936,9 @@ func TestExecuteStepWorker_AgentJobFailed_MarksStepAsFailed(t *testing.T) {
 	assert.Equal(t, deploystep.StatusFailure, updatedStep.Status, "step should be marked as failure when agent job fails")
 }
 
-// TestExecuteStepWorker_AgentJobCompleted_MarksStepAsSuccess tests that when an agent job
+// TestExecuteStepWorker_SatelliteJobCompleted_MarksStepAsSuccess tests that when a satellite job
 // completes successfully, the step is marked as success
-func TestExecuteStepWorker_AgentJobCompleted_MarksStepAsSuccess(t *testing.T) {
+func TestExecuteStepWorker_SatelliteJobCompleted_MarksStepAsSuccess(t *testing.T) {
 	worker, client, ctx := setupTestWorker(t)
 	defer client.Close()
 
@@ -963,12 +963,12 @@ func TestExecuteStepWorker_AgentJobCompleted_MarksStepAsSuccess(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	// Create agent with matching targets
-	agent := createTestAgent(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
+	// Create satellite with matching targets
+	satellite := createTestSatellite(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
 
-	// Create agent job with "completed" status
-	agentJob := createTestAgentJob(t, ctx, client, agent.ID, deploy.ID, step.ID, org.ID, "completed")
-	_, err = agentJob.Update().
+	// Create satellite job with "completed" status
+	satelliteJob := createTestSatelliteJob(t, ctx, client, satellite.ID, deploy.ID, step.ID, org.ID, "completed")
+	_, err = satelliteJob.Update().
 		SetResultOutput("Job completed successfully").
 		Save(ctx)
 	require.NoError(t, err)

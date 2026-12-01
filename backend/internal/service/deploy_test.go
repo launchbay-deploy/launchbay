@@ -185,11 +185,11 @@ func TestToDetailDTO(t *testing.T) {
 	}
 }
 
-// TestFindSuitableAgent tests the findSuitableAgent function with mocked repository
-func TestFindSuitableAgent_NoActiveAgents(t *testing.T) {
+// TestFindSuitableSatellite tests the findSuitableSatellite function with mocked repository
+func TestFindSuitableSatellite_NoActiveSatellites(t *testing.T) {
 	// This test would require mocking the repository
 	// For now, we're testing the core logic in logic.MatchesDeployTarget
-	// Full integration tests would be needed for findSuitableAgent
+	// Full integration tests would be needed for findSuitableSatellite
 	ctx := context.Background()
 	_ = ctx // Placeholder for future implementation
 }

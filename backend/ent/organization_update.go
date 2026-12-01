@@ -6,9 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agent"
-	"launchbay/ent/agentjob"
-	"launchbay/ent/agenttoken"
 	"launchbay/ent/apikey"
 	"launchbay/ent/applicationgroup"
 	"launchbay/ent/authorizationrequest"
@@ -23,6 +20,9 @@ import (
 	"launchbay/ent/role"
 	"launchbay/ent/roleassignment"
 	"launchbay/ent/rollout"
+	"launchbay/ent/satellite"
+	"launchbay/ent/satellitejob"
+	"launchbay/ent/satellitetoken"
 	"launchbay/ent/secret"
 	"launchbay/ent/secretvalue"
 	"launchbay/ent/steptyperegistry"
@@ -136,19 +136,19 @@ func (_u *OrganizationUpdate) AddSecretvalues(v ...*SecretValue) *OrganizationUp
 	return _u.AddSecretvalueIDs(ids...)
 }
 
-// AddAgentIDs adds the "agents" edge to the Agent entity by IDs.
-func (_u *OrganizationUpdate) AddAgentIDs(ids ...int) *OrganizationUpdate {
-	_u.mutation.AddAgentIDs(ids...)
+// AddSatelliteIDs adds the "satellites" edge to the Satellite entity by IDs.
+func (_u *OrganizationUpdate) AddSatelliteIDs(ids ...int) *OrganizationUpdate {
+	_u.mutation.AddSatelliteIDs(ids...)
 	return _u
 }
 
-// AddAgents adds the "agents" edges to the Agent entity.
-func (_u *OrganizationUpdate) AddAgents(v ...*Agent) *OrganizationUpdate {
+// AddSatellites adds the "satellites" edges to the Satellite entity.
+func (_u *OrganizationUpdate) AddSatellites(v ...*Satellite) *OrganizationUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentIDs(ids...)
+	return _u.AddSatelliteIDs(ids...)
 }
 
 // AddOpenValueIDs adds the "open_values" edge to the OpenValue entity by IDs.
@@ -181,19 +181,19 @@ func (_u *OrganizationUpdate) AddRollouts(v ...*Rollout) *OrganizationUpdate {
 	return _u.AddRolloutIDs(ids...)
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by IDs.
-func (_u *OrganizationUpdate) AddAgentJobIDs(ids ...int) *OrganizationUpdate {
-	_u.mutation.AddAgentJobIDs(ids...)
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (_u *OrganizationUpdate) AddSatelliteJobIDs(ids ...int) *OrganizationUpdate {
+	_u.mutation.AddSatelliteJobIDs(ids...)
 	return _u
 }
 
-// AddAgentJobs adds the "agent_jobs" edges to the AgentJob entity.
-func (_u *OrganizationUpdate) AddAgentJobs(v ...*AgentJob) *OrganizationUpdate {
+// AddSatelliteJobs adds the "satellite_jobs" edges to the SatelliteJob entity.
+func (_u *OrganizationUpdate) AddSatelliteJobs(v ...*SatelliteJob) *OrganizationUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentJobIDs(ids...)
+	return _u.AddSatelliteJobIDs(ids...)
 }
 
 // AddConnectionIDs adds the "connections" edge to the Connection entity by IDs.
@@ -286,19 +286,19 @@ func (_u *OrganizationUpdate) AddRoleAssignments(v ...*RoleAssignment) *Organiza
 	return _u.AddRoleAssignmentIDs(ids...)
 }
 
-// AddAgentTokenIDs adds the "agent_tokens" edge to the AgentToken entity by IDs.
-func (_u *OrganizationUpdate) AddAgentTokenIDs(ids ...int) *OrganizationUpdate {
-	_u.mutation.AddAgentTokenIDs(ids...)
+// AddSatelliteTokenIDs adds the "satellite_tokens" edge to the SatelliteToken entity by IDs.
+func (_u *OrganizationUpdate) AddSatelliteTokenIDs(ids ...int) *OrganizationUpdate {
+	_u.mutation.AddSatelliteTokenIDs(ids...)
 	return _u
 }
 
-// AddAgentTokens adds the "agent_tokens" edges to the AgentToken entity.
-func (_u *OrganizationUpdate) AddAgentTokens(v ...*AgentToken) *OrganizationUpdate {
+// AddSatelliteTokens adds the "satellite_tokens" edges to the SatelliteToken entity.
+func (_u *OrganizationUpdate) AddSatelliteTokens(v ...*SatelliteToken) *OrganizationUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentTokenIDs(ids...)
+	return _u.AddSatelliteTokenIDs(ids...)
 }
 
 // AddUserSettingIDs adds the "user_settings" edge to the UserSettings entity by IDs.
@@ -471,25 +471,25 @@ func (_u *OrganizationUpdate) RemoveSecretvalues(v ...*SecretValue) *Organizatio
 	return _u.RemoveSecretvalueIDs(ids...)
 }
 
-// ClearAgents clears all "agents" edges to the Agent entity.
-func (_u *OrganizationUpdate) ClearAgents() *OrganizationUpdate {
-	_u.mutation.ClearAgents()
+// ClearSatellites clears all "satellites" edges to the Satellite entity.
+func (_u *OrganizationUpdate) ClearSatellites() *OrganizationUpdate {
+	_u.mutation.ClearSatellites()
 	return _u
 }
 
-// RemoveAgentIDs removes the "agents" edge to Agent entities by IDs.
-func (_u *OrganizationUpdate) RemoveAgentIDs(ids ...int) *OrganizationUpdate {
-	_u.mutation.RemoveAgentIDs(ids...)
+// RemoveSatelliteIDs removes the "satellites" edge to Satellite entities by IDs.
+func (_u *OrganizationUpdate) RemoveSatelliteIDs(ids ...int) *OrganizationUpdate {
+	_u.mutation.RemoveSatelliteIDs(ids...)
 	return _u
 }
 
-// RemoveAgents removes "agents" edges to Agent entities.
-func (_u *OrganizationUpdate) RemoveAgents(v ...*Agent) *OrganizationUpdate {
+// RemoveSatellites removes "satellites" edges to Satellite entities.
+func (_u *OrganizationUpdate) RemoveSatellites(v ...*Satellite) *OrganizationUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentIDs(ids...)
+	return _u.RemoveSatelliteIDs(ids...)
 }
 
 // ClearOpenValues clears all "open_values" edges to the OpenValue entity.
@@ -534,25 +534,25 @@ func (_u *OrganizationUpdate) RemoveRollouts(v ...*Rollout) *OrganizationUpdate 
 	return _u.RemoveRolloutIDs(ids...)
 }
 
-// ClearAgentJobs clears all "agent_jobs" edges to the AgentJob entity.
-func (_u *OrganizationUpdate) ClearAgentJobs() *OrganizationUpdate {
-	_u.mutation.ClearAgentJobs()
+// ClearSatelliteJobs clears all "satellite_jobs" edges to the SatelliteJob entity.
+func (_u *OrganizationUpdate) ClearSatelliteJobs() *OrganizationUpdate {
+	_u.mutation.ClearSatelliteJobs()
 	return _u
 }
 
-// RemoveAgentJobIDs removes the "agent_jobs" edge to AgentJob entities by IDs.
-func (_u *OrganizationUpdate) RemoveAgentJobIDs(ids ...int) *OrganizationUpdate {
-	_u.mutation.RemoveAgentJobIDs(ids...)
+// RemoveSatelliteJobIDs removes the "satellite_jobs" edge to SatelliteJob entities by IDs.
+func (_u *OrganizationUpdate) RemoveSatelliteJobIDs(ids ...int) *OrganizationUpdate {
+	_u.mutation.RemoveSatelliteJobIDs(ids...)
 	return _u
 }
 
-// RemoveAgentJobs removes "agent_jobs" edges to AgentJob entities.
-func (_u *OrganizationUpdate) RemoveAgentJobs(v ...*AgentJob) *OrganizationUpdate {
+// RemoveSatelliteJobs removes "satellite_jobs" edges to SatelliteJob entities.
+func (_u *OrganizationUpdate) RemoveSatelliteJobs(v ...*SatelliteJob) *OrganizationUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentJobIDs(ids...)
+	return _u.RemoveSatelliteJobIDs(ids...)
 }
 
 // ClearConnections clears all "connections" edges to the Connection entity.
@@ -681,25 +681,25 @@ func (_u *OrganizationUpdate) RemoveRoleAssignments(v ...*RoleAssignment) *Organ
 	return _u.RemoveRoleAssignmentIDs(ids...)
 }
 
-// ClearAgentTokens clears all "agent_tokens" edges to the AgentToken entity.
-func (_u *OrganizationUpdate) ClearAgentTokens() *OrganizationUpdate {
-	_u.mutation.ClearAgentTokens()
+// ClearSatelliteTokens clears all "satellite_tokens" edges to the SatelliteToken entity.
+func (_u *OrganizationUpdate) ClearSatelliteTokens() *OrganizationUpdate {
+	_u.mutation.ClearSatelliteTokens()
 	return _u
 }
 
-// RemoveAgentTokenIDs removes the "agent_tokens" edge to AgentToken entities by IDs.
-func (_u *OrganizationUpdate) RemoveAgentTokenIDs(ids ...int) *OrganizationUpdate {
-	_u.mutation.RemoveAgentTokenIDs(ids...)
+// RemoveSatelliteTokenIDs removes the "satellite_tokens" edge to SatelliteToken entities by IDs.
+func (_u *OrganizationUpdate) RemoveSatelliteTokenIDs(ids ...int) *OrganizationUpdate {
+	_u.mutation.RemoveSatelliteTokenIDs(ids...)
 	return _u
 }
 
-// RemoveAgentTokens removes "agent_tokens" edges to AgentToken entities.
-func (_u *OrganizationUpdate) RemoveAgentTokens(v ...*AgentToken) *OrganizationUpdate {
+// RemoveSatelliteTokens removes "satellite_tokens" edges to SatelliteToken entities.
+func (_u *OrganizationUpdate) RemoveSatelliteTokens(v ...*SatelliteToken) *OrganizationUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentTokenIDs(ids...)
+	return _u.RemoveSatelliteTokenIDs(ids...)
 }
 
 // ClearUserSettings clears all "user_settings" edges to the UserSettings entity.
@@ -1063,28 +1063,28 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.AgentsCleared() {
+	if _u.mutation.SatellitesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentsTable,
-			Columns: []string{organization.AgentsColumn},
+			Table:   organization.SatellitesTable,
+			Columns: []string{organization.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentsIDs(); len(nodes) > 0 && !_u.mutation.AgentsCleared() {
+	if nodes := _u.mutation.RemovedSatellitesIDs(); len(nodes) > 0 && !_u.mutation.SatellitesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentsTable,
-			Columns: []string{organization.AgentsColumn},
+			Table:   organization.SatellitesTable,
+			Columns: []string{organization.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1092,15 +1092,15 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatellitesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentsTable,
-			Columns: []string{organization.AgentsColumn},
+			Table:   organization.SatellitesTable,
+			Columns: []string{organization.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1198,28 +1198,28 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.AgentJobsCleared() {
+	if _u.mutation.SatelliteJobsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentJobsTable,
-			Columns: []string{organization.AgentJobsColumn},
+			Table:   organization.SatelliteJobsTable,
+			Columns: []string{organization.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentJobsIDs(); len(nodes) > 0 && !_u.mutation.AgentJobsCleared() {
+	if nodes := _u.mutation.RemovedSatelliteJobsIDs(); len(nodes) > 0 && !_u.mutation.SatelliteJobsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentJobsTable,
-			Columns: []string{organization.AgentJobsColumn},
+			Table:   organization.SatelliteJobsTable,
+			Columns: []string{organization.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1227,15 +1227,15 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentJobsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatelliteJobsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentJobsTable,
-			Columns: []string{organization.AgentJobsColumn},
+			Table:   organization.SatelliteJobsTable,
+			Columns: []string{organization.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1513,28 +1513,28 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.AgentTokensCleared() {
+	if _u.mutation.SatelliteTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentTokensTable,
-			Columns: []string{organization.AgentTokensColumn},
+			Table:   organization.SatelliteTokensTable,
+			Columns: []string{organization.SatelliteTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoken.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitetoken.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentTokensIDs(); len(nodes) > 0 && !_u.mutation.AgentTokensCleared() {
+	if nodes := _u.mutation.RemovedSatelliteTokensIDs(); len(nodes) > 0 && !_u.mutation.SatelliteTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentTokensTable,
-			Columns: []string{organization.AgentTokensColumn},
+			Table:   organization.SatelliteTokensTable,
+			Columns: []string{organization.SatelliteTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoken.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitetoken.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1542,15 +1542,15 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentTokensIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatelliteTokensIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentTokensTable,
-			Columns: []string{organization.AgentTokensColumn},
+			Table:   organization.SatelliteTokensTable,
+			Columns: []string{organization.SatelliteTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoken.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitetoken.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1847,19 +1847,19 @@ func (_u *OrganizationUpdateOne) AddSecretvalues(v ...*SecretValue) *Organizatio
 	return _u.AddSecretvalueIDs(ids...)
 }
 
-// AddAgentIDs adds the "agents" edge to the Agent entity by IDs.
-func (_u *OrganizationUpdateOne) AddAgentIDs(ids ...int) *OrganizationUpdateOne {
-	_u.mutation.AddAgentIDs(ids...)
+// AddSatelliteIDs adds the "satellites" edge to the Satellite entity by IDs.
+func (_u *OrganizationUpdateOne) AddSatelliteIDs(ids ...int) *OrganizationUpdateOne {
+	_u.mutation.AddSatelliteIDs(ids...)
 	return _u
 }
 
-// AddAgents adds the "agents" edges to the Agent entity.
-func (_u *OrganizationUpdateOne) AddAgents(v ...*Agent) *OrganizationUpdateOne {
+// AddSatellites adds the "satellites" edges to the Satellite entity.
+func (_u *OrganizationUpdateOne) AddSatellites(v ...*Satellite) *OrganizationUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentIDs(ids...)
+	return _u.AddSatelliteIDs(ids...)
 }
 
 // AddOpenValueIDs adds the "open_values" edge to the OpenValue entity by IDs.
@@ -1892,19 +1892,19 @@ func (_u *OrganizationUpdateOne) AddRollouts(v ...*Rollout) *OrganizationUpdateO
 	return _u.AddRolloutIDs(ids...)
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by IDs.
-func (_u *OrganizationUpdateOne) AddAgentJobIDs(ids ...int) *OrganizationUpdateOne {
-	_u.mutation.AddAgentJobIDs(ids...)
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (_u *OrganizationUpdateOne) AddSatelliteJobIDs(ids ...int) *OrganizationUpdateOne {
+	_u.mutation.AddSatelliteJobIDs(ids...)
 	return _u
 }
 
-// AddAgentJobs adds the "agent_jobs" edges to the AgentJob entity.
-func (_u *OrganizationUpdateOne) AddAgentJobs(v ...*AgentJob) *OrganizationUpdateOne {
+// AddSatelliteJobs adds the "satellite_jobs" edges to the SatelliteJob entity.
+func (_u *OrganizationUpdateOne) AddSatelliteJobs(v ...*SatelliteJob) *OrganizationUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentJobIDs(ids...)
+	return _u.AddSatelliteJobIDs(ids...)
 }
 
 // AddConnectionIDs adds the "connections" edge to the Connection entity by IDs.
@@ -1997,19 +1997,19 @@ func (_u *OrganizationUpdateOne) AddRoleAssignments(v ...*RoleAssignment) *Organ
 	return _u.AddRoleAssignmentIDs(ids...)
 }
 
-// AddAgentTokenIDs adds the "agent_tokens" edge to the AgentToken entity by IDs.
-func (_u *OrganizationUpdateOne) AddAgentTokenIDs(ids ...int) *OrganizationUpdateOne {
-	_u.mutation.AddAgentTokenIDs(ids...)
+// AddSatelliteTokenIDs adds the "satellite_tokens" edge to the SatelliteToken entity by IDs.
+func (_u *OrganizationUpdateOne) AddSatelliteTokenIDs(ids ...int) *OrganizationUpdateOne {
+	_u.mutation.AddSatelliteTokenIDs(ids...)
 	return _u
 }
 
-// AddAgentTokens adds the "agent_tokens" edges to the AgentToken entity.
-func (_u *OrganizationUpdateOne) AddAgentTokens(v ...*AgentToken) *OrganizationUpdateOne {
+// AddSatelliteTokens adds the "satellite_tokens" edges to the SatelliteToken entity.
+func (_u *OrganizationUpdateOne) AddSatelliteTokens(v ...*SatelliteToken) *OrganizationUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentTokenIDs(ids...)
+	return _u.AddSatelliteTokenIDs(ids...)
 }
 
 // AddUserSettingIDs adds the "user_settings" edge to the UserSettings entity by IDs.
@@ -2182,25 +2182,25 @@ func (_u *OrganizationUpdateOne) RemoveSecretvalues(v ...*SecretValue) *Organiza
 	return _u.RemoveSecretvalueIDs(ids...)
 }
 
-// ClearAgents clears all "agents" edges to the Agent entity.
-func (_u *OrganizationUpdateOne) ClearAgents() *OrganizationUpdateOne {
-	_u.mutation.ClearAgents()
+// ClearSatellites clears all "satellites" edges to the Satellite entity.
+func (_u *OrganizationUpdateOne) ClearSatellites() *OrganizationUpdateOne {
+	_u.mutation.ClearSatellites()
 	return _u
 }
 
-// RemoveAgentIDs removes the "agents" edge to Agent entities by IDs.
-func (_u *OrganizationUpdateOne) RemoveAgentIDs(ids ...int) *OrganizationUpdateOne {
-	_u.mutation.RemoveAgentIDs(ids...)
+// RemoveSatelliteIDs removes the "satellites" edge to Satellite entities by IDs.
+func (_u *OrganizationUpdateOne) RemoveSatelliteIDs(ids ...int) *OrganizationUpdateOne {
+	_u.mutation.RemoveSatelliteIDs(ids...)
 	return _u
 }
 
-// RemoveAgents removes "agents" edges to Agent entities.
-func (_u *OrganizationUpdateOne) RemoveAgents(v ...*Agent) *OrganizationUpdateOne {
+// RemoveSatellites removes "satellites" edges to Satellite entities.
+func (_u *OrganizationUpdateOne) RemoveSatellites(v ...*Satellite) *OrganizationUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentIDs(ids...)
+	return _u.RemoveSatelliteIDs(ids...)
 }
 
 // ClearOpenValues clears all "open_values" edges to the OpenValue entity.
@@ -2245,25 +2245,25 @@ func (_u *OrganizationUpdateOne) RemoveRollouts(v ...*Rollout) *OrganizationUpda
 	return _u.RemoveRolloutIDs(ids...)
 }
 
-// ClearAgentJobs clears all "agent_jobs" edges to the AgentJob entity.
-func (_u *OrganizationUpdateOne) ClearAgentJobs() *OrganizationUpdateOne {
-	_u.mutation.ClearAgentJobs()
+// ClearSatelliteJobs clears all "satellite_jobs" edges to the SatelliteJob entity.
+func (_u *OrganizationUpdateOne) ClearSatelliteJobs() *OrganizationUpdateOne {
+	_u.mutation.ClearSatelliteJobs()
 	return _u
 }
 
-// RemoveAgentJobIDs removes the "agent_jobs" edge to AgentJob entities by IDs.
-func (_u *OrganizationUpdateOne) RemoveAgentJobIDs(ids ...int) *OrganizationUpdateOne {
-	_u.mutation.RemoveAgentJobIDs(ids...)
+// RemoveSatelliteJobIDs removes the "satellite_jobs" edge to SatelliteJob entities by IDs.
+func (_u *OrganizationUpdateOne) RemoveSatelliteJobIDs(ids ...int) *OrganizationUpdateOne {
+	_u.mutation.RemoveSatelliteJobIDs(ids...)
 	return _u
 }
 
-// RemoveAgentJobs removes "agent_jobs" edges to AgentJob entities.
-func (_u *OrganizationUpdateOne) RemoveAgentJobs(v ...*AgentJob) *OrganizationUpdateOne {
+// RemoveSatelliteJobs removes "satellite_jobs" edges to SatelliteJob entities.
+func (_u *OrganizationUpdateOne) RemoveSatelliteJobs(v ...*SatelliteJob) *OrganizationUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentJobIDs(ids...)
+	return _u.RemoveSatelliteJobIDs(ids...)
 }
 
 // ClearConnections clears all "connections" edges to the Connection entity.
@@ -2392,25 +2392,25 @@ func (_u *OrganizationUpdateOne) RemoveRoleAssignments(v ...*RoleAssignment) *Or
 	return _u.RemoveRoleAssignmentIDs(ids...)
 }
 
-// ClearAgentTokens clears all "agent_tokens" edges to the AgentToken entity.
-func (_u *OrganizationUpdateOne) ClearAgentTokens() *OrganizationUpdateOne {
-	_u.mutation.ClearAgentTokens()
+// ClearSatelliteTokens clears all "satellite_tokens" edges to the SatelliteToken entity.
+func (_u *OrganizationUpdateOne) ClearSatelliteTokens() *OrganizationUpdateOne {
+	_u.mutation.ClearSatelliteTokens()
 	return _u
 }
 
-// RemoveAgentTokenIDs removes the "agent_tokens" edge to AgentToken entities by IDs.
-func (_u *OrganizationUpdateOne) RemoveAgentTokenIDs(ids ...int) *OrganizationUpdateOne {
-	_u.mutation.RemoveAgentTokenIDs(ids...)
+// RemoveSatelliteTokenIDs removes the "satellite_tokens" edge to SatelliteToken entities by IDs.
+func (_u *OrganizationUpdateOne) RemoveSatelliteTokenIDs(ids ...int) *OrganizationUpdateOne {
+	_u.mutation.RemoveSatelliteTokenIDs(ids...)
 	return _u
 }
 
-// RemoveAgentTokens removes "agent_tokens" edges to AgentToken entities.
-func (_u *OrganizationUpdateOne) RemoveAgentTokens(v ...*AgentToken) *OrganizationUpdateOne {
+// RemoveSatelliteTokens removes "satellite_tokens" edges to SatelliteToken entities.
+func (_u *OrganizationUpdateOne) RemoveSatelliteTokens(v ...*SatelliteToken) *OrganizationUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentTokenIDs(ids...)
+	return _u.RemoveSatelliteTokenIDs(ids...)
 }
 
 // ClearUserSettings clears all "user_settings" edges to the UserSettings entity.
@@ -2804,28 +2804,28 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.AgentsCleared() {
+	if _u.mutation.SatellitesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentsTable,
-			Columns: []string{organization.AgentsColumn},
+			Table:   organization.SatellitesTable,
+			Columns: []string{organization.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentsIDs(); len(nodes) > 0 && !_u.mutation.AgentsCleared() {
+	if nodes := _u.mutation.RemovedSatellitesIDs(); len(nodes) > 0 && !_u.mutation.SatellitesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentsTable,
-			Columns: []string{organization.AgentsColumn},
+			Table:   organization.SatellitesTable,
+			Columns: []string{organization.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -2833,15 +2833,15 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatellitesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentsTable,
-			Columns: []string{organization.AgentsColumn},
+			Table:   organization.SatellitesTable,
+			Columns: []string{organization.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -2939,28 +2939,28 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.AgentJobsCleared() {
+	if _u.mutation.SatelliteJobsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentJobsTable,
-			Columns: []string{organization.AgentJobsColumn},
+			Table:   organization.SatelliteJobsTable,
+			Columns: []string{organization.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentJobsIDs(); len(nodes) > 0 && !_u.mutation.AgentJobsCleared() {
+	if nodes := _u.mutation.RemovedSatelliteJobsIDs(); len(nodes) > 0 && !_u.mutation.SatelliteJobsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentJobsTable,
-			Columns: []string{organization.AgentJobsColumn},
+			Table:   organization.SatelliteJobsTable,
+			Columns: []string{organization.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -2968,15 +2968,15 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentJobsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatelliteJobsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentJobsTable,
-			Columns: []string{organization.AgentJobsColumn},
+			Table:   organization.SatelliteJobsTable,
+			Columns: []string{organization.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -3254,28 +3254,28 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.AgentTokensCleared() {
+	if _u.mutation.SatelliteTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentTokensTable,
-			Columns: []string{organization.AgentTokensColumn},
+			Table:   organization.SatelliteTokensTable,
+			Columns: []string{organization.SatelliteTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoken.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitetoken.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentTokensIDs(); len(nodes) > 0 && !_u.mutation.AgentTokensCleared() {
+	if nodes := _u.mutation.RemovedSatelliteTokensIDs(); len(nodes) > 0 && !_u.mutation.SatelliteTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentTokensTable,
-			Columns: []string{organization.AgentTokensColumn},
+			Table:   organization.SatelliteTokensTable,
+			Columns: []string{organization.SatelliteTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoken.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitetoken.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -3283,15 +3283,15 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentTokensIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatelliteTokensIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   organization.AgentTokensTable,
-			Columns: []string{organization.AgentTokensColumn},
+			Table:   organization.SatelliteTokensTable,
+			Columns: []string{organization.SatelliteTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agenttoken.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitetoken.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

@@ -6,10 +6,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agentjob"
 	"launchbay/ent/deploy"
 	"launchbay/ent/deploystep"
 	"launchbay/ent/logline"
+	"launchbay/ent/satellitejob"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -191,19 +191,19 @@ func (_c *DeployStepCreate) SetDeploy(v *Deploy) *DeployStepCreate {
 	return _c.SetDeployID(v.ID)
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by IDs.
-func (_c *DeployStepCreate) AddAgentJobIDs(ids ...int) *DeployStepCreate {
-	_c.mutation.AddAgentJobIDs(ids...)
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (_c *DeployStepCreate) AddSatelliteJobIDs(ids ...int) *DeployStepCreate {
+	_c.mutation.AddSatelliteJobIDs(ids...)
 	return _c
 }
 
-// AddAgentJobs adds the "agent_jobs" edges to the AgentJob entity.
-func (_c *DeployStepCreate) AddAgentJobs(v ...*AgentJob) *DeployStepCreate {
+// AddSatelliteJobs adds the "satellite_jobs" edges to the SatelliteJob entity.
+func (_c *DeployStepCreate) AddSatelliteJobs(v ...*SatelliteJob) *DeployStepCreate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddAgentJobIDs(ids...)
+	return _c.AddSatelliteJobIDs(ids...)
 }
 
 // AddLogLineIDs adds the "log_lines" edge to the LogLine entity by IDs.
@@ -402,15 +402,15 @@ func (_c *DeployStepCreate) createSpec() (*DeployStep, *sqlgraph.CreateSpec) {
 		_node.deploy_steps = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.AgentJobsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.SatelliteJobsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   deploystep.AgentJobsTable,
-			Columns: []string{deploystep.AgentJobsColumn},
+			Table:   deploystep.SatelliteJobsTable,
+			Columns: []string{deploystep.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

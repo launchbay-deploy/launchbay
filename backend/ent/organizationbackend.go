@@ -21,9 +21,9 @@ type OrganizationBackend struct {
 	ID int `json:"id,omitempty"`
 	// PublicID holds the value of the "public_id" field.
 	PublicID uuid.UUID `json:"public_id,omitempty"`
-	// how secrets refer to this backend, and what an agent's settings for it are named after
+	// how secrets refer to this backend, and what a satellite's settings for it are named after
 	Name string `json:"name,omitempty"`
-	// the backend type, which chooses the resolver an agent uses
+	// the backend type, which chooses the resolver a satellite uses
 	Type string `json:"type,omitempty"`
 	// what this store is for
 	Description string `json:"description,omitempty"`

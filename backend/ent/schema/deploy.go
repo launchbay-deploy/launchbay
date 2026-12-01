@@ -99,7 +99,7 @@ func (Deploy) Edges() []ent.Edge {
 			Ref("deploy").
 			Field("rollout_target_id").
 			Unique(),
-		edge.To("agent_jobs", AgentJob.Type),
+		edge.To("satellite_jobs", SatelliteJob.Type),
 		edge.To("steps", DeployStep.Type),
 		edge.To("current_for_dimensions", ApplicationCurrentVersion.Type),
 		edge.To("deploy_logs", DeployLog.Type),

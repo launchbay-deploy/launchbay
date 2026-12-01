@@ -15,7 +15,7 @@ var (
 )
 
 // Initialize performs all NATS startup tasks
-// NOTE: Only used for agent broadcasts now - deploy queue moved to River
+// NOTE: Only used for satellite broadcasts now - deploy queue moved to River
 func Initialize(natsURL string) error {
 	var err error
 	natsConn, err = nats.Connect(natsURL)
@@ -35,10 +35,10 @@ func Close() error {
 	return nil
 }
 
-// PublishBroadcastToAgent publishes a message to all API instances for forwarding to a specific agent
+// PublishBroadcastToSatellite publishes a message to all API instances for forwarding to a specific satellite
 // This uses core NATS pub/sub (not JetStream) for low-latency real-time messaging
-func PublishBroadcastToAgent(ctx context.Context, agentID string, message interface{}) error {
-	if agentID == "" {
+func PublishBroadcastToSatellite(ctx context.Context, satelliteID string, message interface{}) error {
+	if satelliteID == "" {
 		return fmt.Errorf("agentID is required - broadcasting to all agents is not allowed")
 	}
 	if natsConn == nil {
@@ -46,11 +46,11 @@ func PublishBroadcastToAgent(ctx context.Context, agentID string, message interf
 	}
 
 	broadcastMsg := struct {
-		AgentID string      `json:"agent_id"`
-		Message interface{} `json:"message"`
+		SatelliteID string      `json:"agent_id"`
+		Message     interface{} `json:"message"`
 	}{
-		AgentID: agentID,
-		Message: message,
+		SatelliteID: satelliteID,
+		Message:     message,
 	}
 
 	body, err := json.Marshal(broadcastMsg)
@@ -63,7 +63,7 @@ func PublishBroadcastToAgent(ctx context.Context, agentID string, message interf
 		return fmt.Errorf("failed to publish broadcast message: %w", err)
 	}
 
-	log.Printf("Broadcast message published to agent.broadcast (agent_id: %s)", agentID)
+	log.Printf("Broadcast message published to agent.broadcast (agent_id: %s)", satelliteID)
 	return nil
 }
 

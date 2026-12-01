@@ -170,7 +170,7 @@ func main() {
 
 	stepSequenceSchemaService := service.NewStepSequenceSchemaService(stepTypeRegistryService)
 
-	agentJobRepo := repository.NewAgentJobRepository(client)
+	satelliteJobRepo := repository.NewSatelliteJobRepository(client)
 	// Secrets. The key ring is built before anything is served: a deployment
 	// that cannot encrypt a secret value must not accept one.
 	secretKeyRing, err := secrets.NewKeyRing(cfg.SecretsEncryptionKeys, cfg.SecretsEncryptionPrimaryKeyID)
@@ -187,7 +187,7 @@ func main() {
 	}
 	secretRepo := repository.NewSecretRepository(client)
 	orgBackendRepo := repository.NewOrganizationBackendRepository(client)
-	secretService := service.NewSecretService(secretRepo, orgRepo, orgBackendRepo, applicationGroupRepo, applicationRepo, dimensionGroupRepo, agentJobRepo, stepTypeRegistryService, secretBackends)
+	secretService := service.NewSecretService(secretRepo, orgRepo, orgBackendRepo, applicationGroupRepo, applicationRepo, dimensionGroupRepo, satelliteJobRepo, stepTypeRegistryService, secretBackends)
 	secretHandler := handler.NewSecretHandler(secretService)
 
 	// Create current version repo early as it's needed by both application and deploy services
@@ -239,12 +239,12 @@ func main() {
 	artifactService := service.NewArtifactService(artifactRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, artifactStore)
 	artifactHandler := handler.NewArtifactHandler(artifactService)
 
-	agentRepo := repository.NewAgentRepository(client)
-	agentTokenRepo := repository.NewAgentTokenRepository(client)
+	satelliteRepo := repository.NewSatelliteRepository(client)
+	satelliteTokenRepo := repository.NewSatelliteTokenRepository(client)
 	deployLogRepo := repository.NewDeployLogRepository(client)
 	logLineRepo := repository.NewLogLineRepository(client)
 	deployStepRepo := repository.NewDeployStepRepository(client)
-	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimensionGroupRepo, agentRepo, agentJobRepo, currentVersionRepo, deployStepRepo, userRepo, stepSequenceSchemaService, artifactURLs, secretService)
+	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimensionGroupRepo, satelliteRepo, satelliteJobRepo, currentVersionRepo, deployStepRepo, userRepo, stepSequenceSchemaService, artifactURLs, secretService)
 	deployHandler := handler.NewDeployHandler(deployService)
 	rolloutService := service.NewRolloutService(repository.NewRolloutRepository(client), orgRepo, applicationGroupRepo, applicationRepo, versionRepo, userRepo, deployService)
 	rolloutHandler := handler.NewRolloutHandler(rolloutService)
@@ -282,10 +282,10 @@ func main() {
 		panic(err)
 	}
 
-	// Create agent handler with instance information
-	agentHandler := handler.NewAgentHandler(agentRepo, agentJobRepo, agentTokenRepo, orgRepo, instanceRepo, deployRepo, deployLogRepo, logLineRepo, instance.ID)
+	// Create satellite handler with instance information
+	satelliteHandler := handler.NewSatelliteHandler(satelliteRepo, satelliteJobRepo, satelliteTokenRepo, orgRepo, instanceRepo, deployRepo, deployLogRepo, logLineRepo, instance.ID)
 
-	// Start NATS broadcast listener for agent messages
+	// Start NATS broadcast listener for satellite messages
 	// This allows all API instances to receive messages from workers
 	ctx, cancel := context.WithCancel(context.Background())
 	defer func() {
@@ -317,7 +317,7 @@ func main() {
 
 	go func() {
 		logger.Info("Starting NATS broadcast listener for agent messages")
-		if err := queue.SubscribeBroadcast(ctx, "agent.broadcast", agentHandler.HandleBroadcastMessage); err != nil {
+		if err := queue.SubscribeBroadcast(ctx, "agent.broadcast", satelliteHandler.HandleBroadcastMessage); err != nil {
 			logger.Error("NATS broadcast listener error", "error", err)
 		}
 	}()
@@ -326,7 +326,7 @@ func main() {
 	router.Use(middleware.Logger)
 	router.Use(authmiddleware.AuthMiddleware(authService))
 
-	agentHandler.RegisterRoutes(router)
+	satelliteHandler.RegisterRoutes(router)
 	deployLogWebSocketHandler.RegisterRoutes(router)
 	mcpserver.Mount(router, mcpserver.Dependencies{
 		OAuth:            oauthService,
@@ -382,7 +382,7 @@ func main() {
 		Secret:           secretHandler,
 		StepTypeRegistry: stepTypeRegistryHandler,
 		Connection:       connectionsHandler,
-		AgentAPI:         agentHandler,
+		SatelliteAPI:     satelliteHandler,
 		OAuthConsent:     oauthConsentHandler,
 	})
 

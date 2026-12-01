@@ -43,6 +43,7 @@ type Tx interface {
 var dataMigrations = []DataMigration{
 	secretBindingsAreAllValues,
 	stepSequencesUseNamespaces,
+	agentTablesBecomeSatellites,
 }
 
 // dataMigrationsLock is the Postgres advisory lock key that serialises data

@@ -175,7 +175,7 @@ func WithOAuthCleanup(w *CleanupOAuthWorker) RiverOption {
 
 // InitializeRiver initializes the River job queue client with workers
 // Workers should be passed in from the caller that has repository dependencies
-func InitializeRiver(ctx context.Context, connString string, deployRepo repository.DeployRepository, deployWorker *DeployWorker, initDeployWorker *InitializeDeployWorker, executeStepWorker *ExecuteStepWorker, cleanupStaleAgentsWorker *CleanupStaleAgentsWorker, opts ...RiverOption) error {
+func InitializeRiver(ctx context.Context, connString string, deployRepo repository.DeployRepository, deployWorker *DeployWorker, initDeployWorker *InitializeDeployWorker, executeStepWorker *ExecuteStepWorker, cleanupStaleSatellitesWorker *CleanupStaleSatellitesWorker, opts ...RiverOption) error {
 	var err error
 
 	// Create a connection pool for River
@@ -205,8 +205,8 @@ func InitializeRiver(ctx context.Context, connString string, deployRepo reposito
 		river.AddWorker(workers, executeStepWorker)
 		slog.Info("Registered ExecuteStepWorker with River")
 	}
-	if cleanupStaleAgentsWorker != nil {
-		river.AddWorker(workers, cleanupStaleAgentsWorker)
+	if cleanupStaleSatellitesWorker != nil {
+		river.AddWorker(workers, cleanupStaleSatellitesWorker)
 		slog.Info("Registered CleanupStaleAgentsWorker with River")
 	}
 
@@ -215,12 +215,12 @@ func InitializeRiver(ctx context.Context, connString string, deployRepo reposito
 
 	// Set up periodic jobs
 	periodicJobs := []*river.PeriodicJob{}
-	if cleanupStaleAgentsWorker != nil {
+	if cleanupStaleSatellitesWorker != nil {
 		// Run cleanup every minute
 		periodicJobs = append(periodicJobs, river.NewPeriodicJob(
 			river.PeriodicInterval(1*time.Minute),
 			func() (river.JobArgs, *river.InsertOpts) {
-				return CleanupStaleAgentsArgs{}, nil
+				return CleanupStaleSatellitesArgs{}, nil
 			},
 			&river.PeriodicJobOpts{RunOnStart: false},
 		))
@@ -289,7 +289,7 @@ func CloseRiver() {
 
 // InitializeRiverWithWorkers initializes River with workers (for testing)
 // Assumes River client-only was already initialized with the correct connection string
-func InitializeRiverWithWorkers(ctx context.Context, deployRepo repository.DeployRepository, deployWorker *DeployWorker, initDeployWorker *InitializeDeployWorker, executeStepWorker *ExecuteStepWorker, cleanupStaleAgentsWorker *CleanupStaleAgentsWorker) error {
+func InitializeRiverWithWorkers(ctx context.Context, deployRepo repository.DeployRepository, deployWorker *DeployWorker, initDeployWorker *InitializeDeployWorker, executeStepWorker *ExecuteStepWorker, cleanupStaleSatellitesWorker *CleanupStaleSatellitesWorker) error {
 	if riverPool == nil {
 		return fmt.Errorf("river pool not initialized - call InitializeRiverClientOnly first")
 	}
@@ -312,7 +312,7 @@ func InitializeRiverWithWorkers(ctx context.Context, deployRepo repository.Deplo
 	}
 
 	// Initialize with workers
-	return InitializeRiver(ctx, connStr, deployRepo, deployWorker, initDeployWorker, executeStepWorker, cleanupStaleAgentsWorker)
+	return InitializeRiver(ctx, connStr, deployRepo, deployWorker, initDeployWorker, executeStepWorker, cleanupStaleSatellitesWorker)
 }
 
 // RunRiverMigrations runs River database migrations
@@ -528,7 +528,7 @@ func InsertExecuteStepJob(ctx context.Context, deployID, stepID, hookName string
 
 	result, err := riverClient.Insert(ctx, args, &river.InsertOpts{
 		Queue:       "deploy",
-		MaxAttempts: 4, // Allow retries for external steps waiting for agents (4 attempts × 10s = 40s)
+		MaxAttempts: 4, // Allow retries for external steps waiting for satellites (4 attempts × 10s = 40s)
 		Priority:    2, // Higher priority than initialization
 	})
 	if err != nil {

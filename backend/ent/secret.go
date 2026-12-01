@@ -31,7 +31,7 @@ type Secret struct {
 	Scope secret.Scope `json:"scope,omitempty"`
 	// name of the installation-level backend holding the value
 	Backend string `json:"backend,omitempty"`
-	// type of that backend, which chooses the resolver an agent uses; recorded here so the worker need not hold the backend configuration
+	// type of that backend, which chooses the resolver a satellite uses; recorded here so the worker need not hold the backend configuration
 	BackendType string `json:"backend_type,omitempty"`
 	// address of the value within that backend; never the value
 	BackendKey string `json:"backend_key,omitempty"`

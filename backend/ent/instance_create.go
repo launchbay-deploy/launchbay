@@ -6,8 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agent"
 	"launchbay/ent/instance"
+	"launchbay/ent/satellite"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -39,19 +39,19 @@ func (_c *InstanceCreate) SetID(v int) *InstanceCreate {
 	return _c
 }
 
-// AddAgentIDs adds the "agents" edge to the Agent entity by IDs.
-func (_c *InstanceCreate) AddAgentIDs(ids ...int) *InstanceCreate {
-	_c.mutation.AddAgentIDs(ids...)
+// AddSatelliteIDs adds the "satellites" edge to the Satellite entity by IDs.
+func (_c *InstanceCreate) AddSatelliteIDs(ids ...int) *InstanceCreate {
+	_c.mutation.AddSatelliteIDs(ids...)
 	return _c
 }
 
-// AddAgents adds the "agents" edges to the Agent entity.
-func (_c *InstanceCreate) AddAgents(v ...*Agent) *InstanceCreate {
+// AddSatellites adds the "satellites" edges to the Satellite entity.
+func (_c *InstanceCreate) AddSatellites(v ...*Satellite) *InstanceCreate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddAgentIDs(ids...)
+	return _c.AddSatelliteIDs(ids...)
 }
 
 // Mutation returns the InstanceMutation object of the builder.
@@ -139,15 +139,15 @@ func (_c *InstanceCreate) createSpec() (*Instance, *sqlgraph.CreateSpec) {
 		_spec.SetField(instance.FieldLastSeen, field.TypeTime, value)
 		_node.LastSeen = value
 	}
-	if nodes := _c.mutation.AgentsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.SatellitesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   instance.AgentsTable,
-			Columns: []string{instance.AgentsColumn},
+			Table:   instance.SatellitesTable,
+			Columns: []string{instance.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

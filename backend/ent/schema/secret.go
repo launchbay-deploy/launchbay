@@ -51,7 +51,7 @@ func (Secret) Fields() []ent.Field {
 			Comment("name of the installation-level backend holding the value"),
 		field.String("backend_type").
 			Default("database").
-			Comment("type of that backend, which chooses the resolver an agent uses; recorded here so the worker need not hold the backend configuration"),
+			Comment("type of that backend, which chooses the resolver a satellite uses; recorded here so the worker need not hold the backend configuration"),
 		field.String("backend_key").
 			NotEmpty().
 			Comment("address of the value within that backend; never the value"),

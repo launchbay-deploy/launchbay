@@ -18,7 +18,7 @@ func (stubBackend) Delete(context.Context, int, string) error         { return n
 
 // testTypes is a catalogue covering the four interesting shapes: the built-in
 // one, a writable and verifiable type an operator may run centrally or not,
-// and a type that can only ever be reached by an agent.
+// and a type that can only ever be reached by a satellite.
 func testTypes() map[string]TypeDefinition {
 	return map[string]TypeDefinition{
 		TypeDatabase: {
@@ -251,7 +251,7 @@ func TestParseInstanceConfigs(t *testing.T) {
 }
 
 // TestNewRegistry_ADecentralizedBackendTakesNoSettings: connection details on
-// a backend only the agent can reach would never be read, and an operator who
+// a backend only the satellite can reach would never be read, and an operator who
 // wrote them would reasonably believe they had configured something.
 func TestNewRegistry_ADecentralizedBackendTakesNoSettings(t *testing.T) {
 	types := map[string]TypeDefinition{
@@ -270,7 +270,7 @@ func TestNewRegistry_ADecentralizedBackendTakesNoSettings(t *testing.T) {
 	assert.NoError(t, err, "the same backend without settings is fine")
 }
 
-// An agent reads a backend's configuration from variables built on its name,
+// A satellite reads a backend's configuration from variables built on its name,
 // and that transformation is not injective. Two backends whose names differ
 // only by hyphen against underscore would read the same configuration, so one
 // of them would silently resolve from the other's store.

@@ -54,12 +54,12 @@ func setupDeployRouter(t *testing.T) (http.Handler, *ent.Client, func()) {
 	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo)
 	versionHandler := handler.NewVersionHandler(versionService)
 
-	agentRepo := repository.NewAgentRepository(client)
-	agentJobRepo := repository.NewAgentJobRepository(client)
+	satelliteRepo := repository.NewSatelliteRepository(client)
+	satelliteJobRepo := repository.NewSatelliteJobRepository(client)
 	deployStepRepo := repository.NewDeployStepRepository(client)
 	userRepo := repository.NewUserRepository(client)
 
-	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimGroupRepo, agentRepo, agentJobRepo, currentVersionRepo, deployStepRepo, userRepo, stepSequenceSchemaService, nil, nil)
+	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimGroupRepo, satelliteRepo, satelliteJobRepo, currentVersionRepo, deployStepRepo, userRepo, stepSequenceSchemaService, nil, nil)
 	deployHandler := handler.NewDeployHandler(deployService)
 
 	// Setup router - match production setup
@@ -115,12 +115,12 @@ func setupDeployTestRouter(t *testing.T) (http.Handler, *ent.Client) {
 	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo)
 	versionHandler := handler.NewVersionHandler(versionService)
 
-	agentRepo := repository.NewAgentRepository(client)
-	agentJobRepo := repository.NewAgentJobRepository(client)
+	satelliteRepo := repository.NewSatelliteRepository(client)
+	satelliteJobRepo := repository.NewSatelliteJobRepository(client)
 	deployStepRepo := repository.NewDeployStepRepository(client)
 	userRepo := repository.NewUserRepository(client)
 
-	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimGroupRepo, agentRepo, agentJobRepo, currentVersionRepo, deployStepRepo, userRepo, stepSequenceSchemaService, nil, nil)
+	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimGroupRepo, satelliteRepo, satelliteJobRepo, currentVersionRepo, deployStepRepo, userRepo, stepSequenceSchemaService, nil, nil)
 	deployHandler := handler.NewDeployHandler(deployService)
 
 	// Setup router - match production setup

@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"launchbay/ent"
-	"launchbay/ent/agentjob"
 	deployent "launchbay/ent/deploy"
+	"launchbay/ent/satellitejob"
 	"launchbay/internal/dto"
 	"launchbay/internal/logic"
 	"launchbay/internal/repository"
@@ -261,8 +261,8 @@ func TestRotating_MCPCreateDeployPicksTheSlotAndGetApplicationDescribesIt(t *tes
 	assert.Contains(t, msg, "missing: region")
 }
 
-// An agent naming a slot takes the deploys that land on it, picked or named.
-func TestRotating_AnAgentNamingASlotTakesTheDeploysPickedForIt(t *testing.T) {
+// A satellite naming a slot takes the deploys that land on it, picked or named.
+func TestRotating_AnSatelliteNamingASlotTakesTheDeploysPickedForIt(t *testing.T) {
 	for name, tc := range map[string]struct {
 		targets map[string][]string
 		takes   bool
@@ -286,7 +286,7 @@ func TestRotating_AnAgentNamingASlotTakesTheDeploysPickedForIt(t *testing.T) {
 				}).
 				Save(ctx)
 			require.NoError(t, err)
-			agent := fixture.client.Agent.Create().
+			satellite := fixture.client.Satellite.Create().
 				SetPublicID(uuid.New()).SetName("agent").SetIsActive(true).
 				SetTargets(tc.targets).SetLastSeen(time.Now()).
 				SetOrganizationID(fixture.org.ID).
@@ -298,13 +298,13 @@ func TestRotating_AnAgentNamingASlotTakesTheDeploysPickedForIt(t *testing.T) {
 			require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
 			fixture.runStep(t, created.ID, "registry.echo", map[string]interface{}{"greeting": "{{ target.slot }}"}, fixture.backends)
 
-			jobs := fixture.client.AgentJob.Query().Where(agentjob.OrganizationID(fixture.org.ID)).WithAgent().AllX(ctx)
+			jobs := fixture.client.SatelliteJob.Query().Where(satellitejob.OrganizationID(fixture.org.ID)).WithSatellite().AllX(ctx)
 			if !tc.takes {
 				assert.Empty(t, jobs)
 				return
 			}
 			require.Len(t, jobs, 1)
-			assert.Equal(t, agent.ID, jobs[0].Edges.Agent.ID)
+			assert.Equal(t, satellite.ID, jobs[0].Edges.Satellite.ID)
 			assert.Equal(t, []interface{}{"echo", "a"}, jobs[0].JobConfig["command"])
 		})
 	}

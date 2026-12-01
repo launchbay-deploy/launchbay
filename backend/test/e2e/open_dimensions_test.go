@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"launchbay/ent"
-	"launchbay/ent/agentjob"
 	deployent "launchbay/ent/deploy"
 	"launchbay/ent/openvalue"
+	"launchbay/ent/satellitejob"
 	"launchbay/internal/dto"
 	"launchbay/internal/logic"
 
@@ -392,7 +392,7 @@ func TestOpen_StepsReadTheValueAsATargetVariable(t *testing.T) {
 	assert.Contains(t, output, "previewing [feature-login] in [dev]")
 }
 
-// withEchoStepType registers a step type that runs on an agent.
+// withEchoStepType registers a step type that runs on a satellite.
 func withEchoStepType(t *testing.T, fixture *deployFixture) {
 	t.Helper()
 	fixture.client.StepTypeRegistry.Create().
@@ -411,10 +411,10 @@ func withEchoStepType(t *testing.T, fixture *deployFixture) {
 		SaveX(context.Background())
 }
 
-// An agent declares its own targets, and may name open values: it takes the
+// A satellite declares its own targets, and may name open values: it takes the
 // deploys to the values it names. Leaving the dimension out, or naming "*",
 // takes every value.
-func TestOpen_AnAgentTakesTheOpenValuesItsTargetsMatch(t *testing.T) {
+func TestOpen_AnSatelliteTakesTheOpenValuesItsTargetsMatch(t *testing.T) {
 	for name, tc := range map[string]struct {
 		targets map[string][]string
 		takes   bool
@@ -430,7 +430,7 @@ func TestOpen_AnAgentTakesTheOpenValuesItsTargetsMatch(t *testing.T) {
 			fixture, cleanup := openDeployFixture(t)
 			defer cleanup()
 			ctx := context.Background()
-			agent := fixture.client.Agent.Create().
+			satellite := fixture.client.Satellite.Create().
 				SetPublicID(uuid.New()).SetName("agent").SetIsActive(true).
 				SetTargets(tc.targets).SetLastSeen(time.Now()).
 				SetOrganizationID(fixture.org.ID).
@@ -442,13 +442,13 @@ func TestOpen_AnAgentTakesTheOpenValuesItsTargetsMatch(t *testing.T) {
 			require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
 			fixture.runStep(t, created.ID, "registry.echo", map[string]interface{}{"greeting": "{{ target.branch }}"}, fixture.backends)
 
-			jobs := fixture.client.AgentJob.Query().Where(agentjob.OrganizationID(fixture.org.ID)).WithAgent().AllX(ctx)
+			jobs := fixture.client.SatelliteJob.Query().Where(satellitejob.OrganizationID(fixture.org.ID)).WithSatellite().AllX(ctx)
 			if !tc.takes {
 				assert.Empty(t, jobs)
 				return
 			}
 			require.Len(t, jobs, 1)
-			assert.Equal(t, agent.ID, jobs[0].Edges.Agent.ID)
+			assert.Equal(t, satellite.ID, jobs[0].Edges.Satellite.ID)
 			assert.Equal(t, []interface{}{"echo", "feature-login"}, jobs[0].JobConfig["command"])
 		})
 	}

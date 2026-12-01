@@ -6,10 +6,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"launchbay/internal/agentexec"
-	"launchbay/internal/agentmsg"
 	"launchbay/internal/config"
 	"launchbay/internal/logger"
+	"launchbay/internal/satelliteexec"
+	"launchbay/internal/satellitemsg"
 	"launchbay/internal/secretref"
 	"log"
 	"math"
@@ -31,7 +31,7 @@ var (
 	// CLI flags (can override env vars)
 	serverAddrFlag       string
 	orgIDFlag            string
-	agentNameFlag        string
+	satelliteNameFlag    string
 	apiKeyFlag           string
 	useTLSFlag           bool
 	targetsJSONFlag      string
@@ -44,16 +44,16 @@ var (
 	// Runtime values (resolved from env + flags)
 	serverAddr       string
 	orgID            string
-	agentName        string
+	satelliteName    string
 	targetsJSON      string
 	capabilitiesList []string // List of capabilities
-	agentID          string   // Stored agent ID for reconnections
+	satelliteID      string   // Stored satellite ID for reconnections
 	maxParallelTasks int      // Maximum number of parallel job executions (0 = unlimited)
 	apiKey           string   // API key for authentication
 	useTLS           bool     // Whether to use TLS (https/wss) connections
 
 	// Config loaded from environment
-	cfg *config.AgentConfig
+	cfg *config.SatelliteConfig
 )
 
 const (
@@ -78,31 +78,31 @@ func (c *safeConn) WriteMessage(messageType int, data []byte) error {
 }
 
 // executor prepares jobs (resolving secrets, building runs) and hands them
-// to the local runtimes. It is built in runAgent once the server address and
+// to the local runtimes. It is built in runSatellite once the server address and
 // credentials are known, because resolving a centralized secret means asking
-// the control plane. See internal/agentexec.
-var executor *agentexec.Executor
+// the control plane. See internal/satelliteexec.
+var executor *satelliteexec.Executor
 
-// newExecutor wires the agent's resolver: every backend type it has no local
+// newExecutor wires the satellite's resolver: every backend type it has no local
 // resolver for is fetched from the control plane with the job's token.
-func newExecutor() *agentexec.Executor {
+func newExecutor() *satelliteexec.Executor {
 	scheme := "http"
 	if useTLS {
 		scheme = "https"
 	}
-	pull := agentexec.NewPullResolver(&http.Client{Timeout: 30 * time.Second}, scheme+"://"+serverAddr, orgID, apiKey)
+	pull := satelliteexec.NewPullResolver(&http.Client{Timeout: 30 * time.Second}, scheme+"://"+serverAddr, orgID, apiKey)
 
-	// Backends the agent reaches itself. A Kubernetes client is built on first
-	// use, so an agent that runs only Docker jobs and references no cluster
+	// Backends the satellite reaches itself. A Kubernetes client is built on first
+	// use, so a satellite that runs only Docker jobs and references no cluster
 	// secret never needs one.
-	// A Vault backend is configured per name, so the agent learns which it can
+	// A Vault backend is configured per name, so the satellite learns which it can
 	// reach by reading its own environment: AGENT_<NAME>_VAULT_ADDR and friends,
 	// where <NAME> is the backend's name uppercased with hyphens as
 	// underscores. A backend with no configuration fails the job saying which
 	// variable to set, rather than falling back to another Vault.
-	vault := agentexec.NewVaultResolver(
+	vault := satelliteexec.NewVaultResolver(
 		&http.Client{Timeout: 30 * time.Second},
-		agentexec.VaultConfigsFromEnvironment(os.Environ()),
+		satelliteexec.VaultConfigsFromEnvironment(os.Environ()),
 	)
 	if configured := vault.ConfiguredPrefixes(); len(configured) > 0 {
 		logger.Info("Vault backends this agent can resolve", "env_prefixes", strings.Join(configured, ", "))
@@ -114,20 +114,20 @@ func newExecutor() *agentexec.Executor {
 			"env_prefixes", strings.Join(incomplete, ", "))
 	}
 
-	byType := map[string]agentexec.TokenResolver{
-		secretref.KubernetesBackendType: agentexec.NewLazyKubernetesResolver(agentexec.NewKubernetesClient),
+	byType := map[string]satelliteexec.TokenResolver{
+		secretref.KubernetesBackendType: satelliteexec.NewLazyKubernetesResolver(satelliteexec.NewKubernetesClient),
 		secretref.VaultBackendType:      vault,
 	}
-	return agentexec.New(agentexec.NewCompositeResolver(pull, byType), agentexec.NewRuntimeRunner())
+	return satelliteexec.New(satelliteexec.NewCompositeResolver(pull, byType), satelliteexec.NewRuntimeRunner())
 }
 
 // handleExecuteJob runs one job and reports its result back over the websocket.
-func handleExecuteJob(conn *safeConn, msg *agentmsg.ExecuteJobMessage) {
+func handleExecuteJob(conn *safeConn, msg *satellitemsg.ExecuteJobMessage) {
 	logger.Info("Handling execute job", "job_id", msg.JobID, "job_type", msg.JobType)
 
 	// Send job ack to indicate we're starting execution
-	ackMsg := agentmsg.NewJobAckMessage(msg.JobID)
-	ackJSON, err := agentmsg.MarshalMessage(ackMsg)
+	ackMsg := satellitemsg.NewJobAckMessage(msg.JobID)
+	ackJSON, err := satellitemsg.MarshalMessage(ackMsg)
 	if err != nil {
 		logger.Info("Failed to marshal job ack", "error", err)
 	} else {
@@ -143,8 +143,8 @@ func handleExecuteJob(conn *safeConn, msg *agentmsg.ExecuteJobMessage) {
 		if len(lines) == 0 {
 			return
 		}
-		logMsg := agentmsg.NewJobLogMessage(msg.JobID, lines)
-		logJSON, err := agentmsg.MarshalMessage(logMsg)
+		logMsg := satellitemsg.NewJobLogMessage(msg.JobID, lines)
+		logJSON, err := satellitemsg.MarshalMessage(logMsg)
 		if err != nil {
 			logger.Info("Failed to marshal job log batch", "error", err)
 			return
@@ -161,9 +161,9 @@ func handleExecuteJob(conn *safeConn, msg *agentmsg.ExecuteJobMessage) {
 	// Send result back to server. Output is still included so the backend can
 	// record it as the job's result, but Streamed tells the backend the lines
 	// were already delivered live and must not be re-written to the deploy log.
-	resultMsg := agentmsg.NewJobResultMessage(msg.JobID, result.Status, result.Output, result.Error)
+	resultMsg := satellitemsg.NewJobResultMessage(msg.JobID, result.Status, result.Output, result.Error)
 	resultMsg.Streamed = result.Streamed
-	resultJSON, err := agentmsg.MarshalMessage(resultMsg)
+	resultJSON, err := satellitemsg.MarshalMessage(resultMsg)
 	if err != nil {
 		logger.Info("Failed to marshal job result", "error", err)
 		return
@@ -177,8 +177,8 @@ func handleExecuteJob(conn *safeConn, msg *agentmsg.ExecuteJobMessage) {
 	logger.Info("Sent job result", "job_id", msg.JobID, "status", result.Status)
 }
 
-// agentTokenResponse represents the response from the token endpoint
-type agentTokenResponse struct {
+// satelliteTokenResponse represents the response from the token endpoint
+type satelliteTokenResponse struct {
 	Token     uuid.UUID `json:"token"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
@@ -223,7 +223,7 @@ func getConnectionToken() (uuid.UUID, error) {
 	}
 
 	// Parse response
-	var tokenResp agentTokenResponse
+	var tokenResp satelliteTokenResponse
 	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
 		return uuid.Nil, fmt.Errorf("failed to parse token response: %w", err)
 	}
@@ -235,7 +235,7 @@ func getConnectionToken() (uuid.UUID, error) {
 func main() {
 	// Load configuration from environment variables first
 	var err error
-	cfg, err = config.LoadAgent()
+	cfg, err = config.LoadSatellite()
 	if err != nil {
 		log.Fatalf("Failed to load configuration: %v", err)
 	}
@@ -269,13 +269,13 @@ hyphens with underscores to get the prefix:
   AGENT_LOG_LEVEL          Log level (default: debug)
   AGENT_LOG_FORMAT         Log format (default: text)`,
 		PreRun: resolveConfig,
-		Run:    runAgent,
+		Run:    runSatellite,
 	}
 
 	// CLI flags (use empty defaults to detect if explicitly set)
 	rootCmd.Flags().StringVarP(&serverAddrFlag, "server", "s", "", "Server address (env: AGENT_SERVER_ADDR)")
 	rootCmd.Flags().StringVarP(&orgIDFlag, "org", "o", "", "Organization ID (env: AGENT_ORG_ID)")
-	rootCmd.Flags().StringVarP(&agentNameFlag, "name", "n", "", "Agent name (env: AGENT_NAME)")
+	rootCmd.Flags().StringVarP(&satelliteNameFlag, "name", "n", "", "Agent name (env: AGENT_NAME)")
 	rootCmd.Flags().StringVarP(&apiKeyFlag, "api-key", "k", "", "API key for authentication (env: AGENT_API_KEY)")
 	rootCmd.Flags().BoolVar(&useTLSFlag, "tls", false, "Use TLS (https/wss) connections (env: AGENT_USE_TLS)")
 	rootCmd.Flags().StringVar(&targetsJSONFlag, "targets-json", "", "Targets as JSON string (env: AGENT_TARGETS_JSON)")
@@ -306,11 +306,11 @@ func resolveConfig(cmd *cobra.Command, args []string) {
 		orgID = cfg.OrgID
 	}
 
-	// Agent name: CLI > env (required)
-	if agentNameFlag != "" {
-		agentName = agentNameFlag
+	// Satellite name: CLI > env (required)
+	if satelliteNameFlag != "" {
+		satelliteName = satelliteNameFlag
 	} else {
-		agentName = cfg.AgentName
+		satelliteName = cfg.SatelliteName
 	}
 
 	// API key: CLI > env (required)
@@ -325,7 +325,7 @@ func resolveConfig(cmd *cobra.Command, args []string) {
 	if orgID == "" {
 		missing = append(missing, "org (AGENT_ORG_ID)")
 	}
-	if agentName == "" {
+	if satelliteName == "" {
 		missing = append(missing, "name (AGENT_NAME)")
 	}
 	if apiKey == "" {
@@ -388,7 +388,7 @@ func resolveConfig(cmd *cobra.Command, args []string) {
 	})
 }
 
-func runAgent(cmd *cobra.Command, args []string) {
+func runSatellite(cmd *cobra.Command, args []string) {
 	// Validate capabilities before attempting connection
 	if err := validateCapabilities(); err != nil {
 		logger.Error(fmt.Sprintf("Invalid capabilities: %s", err))
@@ -465,11 +465,11 @@ func buildWebSocketURL(token uuid.UUID) string {
 	// Add the connection token (required)
 	query.Set("token", token.String())
 
-	// If we have an agent ID (reconnecting), use it instead of name
-	if agentID != "" {
-		query.Set("agent_id", agentID)
+	// If we have a satellite ID (reconnecting), use it instead of name
+	if satelliteID != "" {
+		query.Set("agent_id", satelliteID)
 	} else {
-		query.Set("name", agentName)
+		query.Set("name", satelliteName)
 	}
 
 	// Add targets to query
@@ -522,7 +522,7 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 			logger.Error("Connection rejected by server: HTTP %d - %s", resp.StatusCode, err)
 			logger.Error("This is likely due to invalid parameters (capabilities, org ID, or name)")
 			logger.Error("Please check your agent configuration and try again")
-			return true // Exit the agent - don't retry
+			return true // Exit the satellite - don't retry
 		}
 		logger.Info("Failed to connect: %v", err)
 		return false // Don't exit, retry
@@ -533,7 +533,7 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 	// allow concurrent writers, and job execution streams logs from goroutines.
 	sc := &safeConn{conn: conn}
 
-	logger.Info("Connected successfully as agent: %s", agentName)
+	logger.Info("Connected successfully as agent: %s", satelliteName)
 
 	// Channel for receiving messages
 	done := make(chan struct{})
@@ -556,8 +556,8 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 				return
 			}
 
-			// Parse message using the agentmsg library
-			msg, err := agentmsg.UnmarshalMessage(messageData)
+			// Parse message using the satellitemsg library
+			msg, err := satellitemsg.UnmarshalMessage(messageData)
 			if err != nil {
 				// The raw payload is not logged: an execute-job message carries
 				// a job token and backend keys.
@@ -567,14 +567,14 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 
 			// Handle different message types using type assertion
 			switch m := msg.(type) {
-			case *agentmsg.AgentIDMessage:
+			case *satellitemsg.SatelliteIDMessage:
 				if firstMessage {
 					firstMessage = false
-					agentID = m.AgentID
-					logger.Info("Received agent ID", "agent_id", m.AgentID, "name", m.Name)
+					satelliteID = m.SatelliteID
+					logger.Info("Received agent ID", "agent_id", m.SatelliteID, "name", m.Name)
 				}
 
-			case *agentmsg.DisconnectMessage:
+			case *satellitemsg.DisconnectMessage:
 				logger.Info("Server requested disconnect", "message", m.Message, "reason", m.Reason)
 				if m.Reason == "duplicate_connection" {
 					log.Println("Exiting due to duplicate connection")
@@ -583,17 +583,17 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 				}
 				return
 
-			case *agentmsg.SimpleDeployJobMessage:
+			case *satellitemsg.SimpleDeployJobMessage:
 				logger.Info("Received simple deploy job", "deploy_id", m.DeployID)
 				// TODO: Handle deploy job execution
 				// For now, just log it
 
-			case *agentmsg.DeployJobMessage:
+			case *satellitemsg.DeployJobMessage:
 				logger.Info("Received deploy job", "job", m.JobID, "deploy_id", m.DeployID, "targets", m.Targets)
 				// TODO: Handle deploy job execution
 				// For now, just log it
 
-			case *agentmsg.ExecuteJobMessage:
+			case *satellitemsg.ExecuteJobMessage:
 				logger.Info("Received execute job",
 					"job_id", m.JobID,
 					"deploy_id", m.DeployID,
@@ -604,7 +604,7 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 				// Use semaphore to limit parallel execution if configured
 				if jobSemaphore != nil {
 					jobSemaphore <- struct{}{} // Acquire semaphore slot (blocks if at capacity)
-					go func(msg *agentmsg.ExecuteJobMessage) {
+					go func(msg *satellitemsg.ExecuteJobMessage) {
 						defer func() { <-jobSemaphore }() // Release semaphore slot when done
 						handleExecuteJob(sc, msg)
 					}(m)
@@ -612,7 +612,7 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 					go handleExecuteJob(sc, m)
 				}
 
-			case *agentmsg.PingMessage:
+			case *satellitemsg.PingMessage:
 				logger.Info("Received ping from server")
 				// TODO: Send pong response
 
@@ -642,7 +642,7 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 	pingTicker := time.NewTicker(30 * time.Second)
 	defer pingTicker.Stop()
 
-	// Send periodic heartbeat to update agent's last_seen (application-level)
+	// Send periodic heartbeat to update satellite's last_seen (application-level)
 	heartbeatTicker := time.NewTicker(10 * time.Second)
 	defer heartbeatTicker.Stop()
 
@@ -658,11 +658,11 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 				return false // Connection lost, will reconnect
 			}
 		case <-heartbeatTicker.C:
-			// Send heartbeat message to update agent's last_seen timestamp
-			heartbeatMsg := agentmsg.HeartbeatMessage{
-				BaseMessage: agentmsg.BaseMessage{Type: agentmsg.TypeHeartbeat},
+			// Send heartbeat message to update satellite's last_seen timestamp
+			heartbeatMsg := satellitemsg.HeartbeatMessage{
+				BaseMessage: satellitemsg.BaseMessage{Type: satellitemsg.TypeHeartbeat},
 			}
-			heartbeatJSON, err := agentmsg.MarshalMessage(&heartbeatMsg)
+			heartbeatJSON, err := satellitemsg.MarshalMessage(&heartbeatMsg)
 			if err != nil {
 				logger.Info("Failed to marshal heartbeat: %v", err)
 				continue
@@ -737,7 +737,7 @@ func validateDockerCapability() error {
 
 func validateKubernetesCapability() error {
 	// Try to create a Kubernetes client to verify we have valid credentials
-	_, err := agentexec.NewKubernetesClient()
+	_, err := satelliteexec.NewKubernetesClient()
 	if err != nil {
 		return fmt.Errorf("failed to create kubernetes client: %w", err)
 	}
@@ -746,19 +746,19 @@ func validateKubernetesCapability() error {
 
 // validateCapabilities validates that all specified capabilities are valid JobType values
 // validateCapabilityNames checks that every capability declared is one this
-// agent knows about. It reads nothing outside the process, which is what
+// satellite knows about. It reads nothing outside the process, which is what
 // separates it from validateCapabilities: a name is wrong on every machine,
 // while whether a capability is usable depends on the machine.
 func validateCapabilityNames() error {
 	if len(capabilitiesList) == 0 {
-		return nil // No capabilities specified is valid (agent supports all types)
+		return nil // No capabilities specified is valid (satellite supports all types)
 	}
 
-	// Valid capabilities map (based on agentmsg.JobType)
+	// Valid capabilities map (based on satellitemsg.JobType)
 	validCapabilities := map[string]bool{
-		string(agentmsg.JobTypeDocker):        true,
-		string(agentmsg.JobTypeKubernetesPod): true,
-		string(agentmsg.JobTypeArgoWorkflow):  true,
+		string(satellitemsg.JobTypeDocker):        true,
+		string(satellitemsg.JobTypeKubernetesPod): true,
+		string(satellitemsg.JobTypeArgoWorkflow):  true,
 	}
 
 	// Validate each capability (handle both array elements and comma-separated values)
@@ -782,20 +782,20 @@ func validateCapabilityNames() error {
 
 // validateCapabilities also checks that what was declared can actually be done
 // here, which reaches Docker and the cluster. That is a startup check and
-// depends on where the agent runs.
+// depends on where the satellite runs.
 func validateCapabilities() error {
 	if err := validateCapabilityNames(); err != nil {
 		return err
 	}
 
 	for _, capability := range capabilitiesList {
-		if capability == string(agentmsg.JobTypeDocker) {
+		if capability == string(satellitemsg.JobTypeDocker) {
 			err := validateDockerCapability()
 			if err != nil {
 				return fmt.Errorf("docker capability is specified, but docker is not installed or running: %w", err)
 			}
 		}
-		if capability == string(agentmsg.JobTypeKubernetesPod) {
+		if capability == string(satellitemsg.JobTypeKubernetesPod) {
 			err := validateKubernetesCapability()
 			if err != nil {
 				return fmt.Errorf("kubernetespod capability is specified, but kubernetes is not accessible: %w", err)

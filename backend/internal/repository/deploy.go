@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"launchbay/ent"
-	"launchbay/ent/agentjob"
 	"launchbay/ent/application"
 	"launchbay/ent/applicationcurrentversion"
 	"launchbay/ent/applicationgroup"
@@ -18,6 +17,7 @@ import (
 	"launchbay/ent/logline"
 	"launchbay/ent/openvalue"
 	"launchbay/ent/rollouttarget"
+	"launchbay/ent/satellitejob"
 	"launchbay/ent/version"
 	"launchbay/internal/logic"
 	"launchbay/internal/secretref"
@@ -393,7 +393,7 @@ func (r *deployRepository) GetFinishedTargetsByApplicationID(ctx context.Context
 
 // DeleteFinishedByTargets permanently deletes the application's finished
 // deploys to any of the targets, with everything each one owns: its steps,
-// agent jobs, deploy logs, log lines and current-version rows. Versions are
+// satellite jobs, deploy logs, log lines and current-version rows. Versions are
 // not owned by a deploy and stay. It returns how many deploys it deleted.
 //
 // The targets were worked out from dimensionGroup as it was read. The delete
@@ -455,19 +455,19 @@ func (r *deployRepository) DeleteFinishedByTargets(ctx context.Context, applicat
 }
 
 // deleteDeploys permanently deletes the deploys with everything each one
-// owns: its steps, agent jobs, deploy logs, log lines and current-version
+// owns: its steps, satellite jobs, deploy logs, log lines and current-version
 // rows. It returns how many deploys it deleted.
 func deleteDeploys(ctx context.Context, tx *ent.Tx, ids []int) (int, error) {
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	// None of a deploy's edges cascade, so what it owns goes first. Agent jobs
+	// None of a deploy's edges cascade, so what it owns goes first. Satellite jobs
 	// and log lines also reference the deploy's steps, so they go before the
 	// steps.
 	if _, err := tx.LogLine.Delete().Where(logline.DeployIDIn(ids...)).Exec(ctx); err != nil {
 		return 0, err
 	}
-	if _, err := tx.AgentJob.Delete().Where(agentjob.DeployIDIn(ids...)).Exec(ctx); err != nil {
+	if _, err := tx.SatelliteJob.Delete().Where(satellitejob.DeployIDIn(ids...)).Exec(ctx); err != nil {
 		return 0, err
 	}
 	if _, err := tx.DeployLog.Delete().Where(deploylog.DeployIDIn(ids...)).Exec(ctx); err != nil {

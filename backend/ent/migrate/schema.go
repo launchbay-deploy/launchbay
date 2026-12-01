@@ -43,148 +43,6 @@ var (
 			},
 		},
 	}
-	// AgentsColumns holds the columns for the "agents" table.
-	AgentsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "public_id", Type: field.TypeUUID, Unique: true},
-		{Name: "name", Type: field.TypeString},
-		{Name: "is_active", Type: field.TypeBool, Default: false},
-		{Name: "first_seen", Type: field.TypeTime, Nullable: true},
-		{Name: "last_seen", Type: field.TypeTime, Nullable: true},
-		{Name: "targets", Type: field.TypeJSON, Nullable: true},
-		{Name: "capabilities", Type: field.TypeJSON, Nullable: true},
-		{Name: "instance_id", Type: field.TypeInt, Nullable: true},
-		{Name: "organization_id", Type: field.TypeInt},
-	}
-	// AgentsTable holds the schema information for the "agents" table.
-	AgentsTable = &schema.Table{
-		Name:       "agents",
-		Columns:    AgentsColumns,
-		PrimaryKey: []*schema.Column{AgentsColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "agents_instances_agents",
-				Columns:    []*schema.Column{AgentsColumns[8]},
-				RefColumns: []*schema.Column{InstancesColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-			{
-				Symbol:     "agents_organizations_agents",
-				Columns:    []*schema.Column{AgentsColumns[9]},
-				RefColumns: []*schema.Column{OrganizationsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-	}
-	// AgentJobsColumns holds the columns for the "agent_jobs" table.
-	AgentJobsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "public_id", Type: field.TypeUUID, Unique: true},
-		{Name: "status", Type: field.TypeString, Default: "pending"},
-		{Name: "assigned_at", Type: field.TypeTime},
-		{Name: "started_at", Type: field.TypeTime, Nullable: true},
-		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
-		{Name: "job_type", Type: field.TypeString, Nullable: true},
-		{Name: "job_token", Type: field.TypeUUID, Nullable: true},
-		{Name: "job_token_expires_at", Type: field.TypeTime, Nullable: true},
-		{Name: "secret_tokens", Type: field.TypeJSON, Nullable: true},
-		{Name: "job_config", Type: field.TypeJSON, Nullable: true},
-		{Name: "result_output", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "result_error", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "agent_id", Type: field.TypeInt},
-		{Name: "deploy_id", Type: field.TypeInt},
-		{Name: "deploy_step_id", Type: field.TypeInt, Nullable: true},
-		{Name: "organization_id", Type: field.TypeInt},
-	}
-	// AgentJobsTable holds the schema information for the "agent_jobs" table.
-	AgentJobsTable = &schema.Table{
-		Name:       "agent_jobs",
-		Columns:    AgentJobsColumns,
-		PrimaryKey: []*schema.Column{AgentJobsColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "agent_jobs_agents_jobs",
-				Columns:    []*schema.Column{AgentJobsColumns[13]},
-				RefColumns: []*schema.Column{AgentsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "agent_jobs_deploys_agent_jobs",
-				Columns:    []*schema.Column{AgentJobsColumns[14]},
-				RefColumns: []*schema.Column{DeploysColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "agent_jobs_deploy_steps_agent_jobs",
-				Columns:    []*schema.Column{AgentJobsColumns[15]},
-				RefColumns: []*schema.Column{DeployStepsColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-			{
-				Symbol:     "agent_jobs_organizations_agent_jobs",
-				Columns:    []*schema.Column{AgentJobsColumns[16]},
-				RefColumns: []*schema.Column{OrganizationsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "agentjob_agent_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentJobsColumns[13]},
-			},
-			{
-				Name:    "agentjob_deploy_id",
-				Unique:  false,
-				Columns: []*schema.Column{AgentJobsColumns[14]},
-			},
-			{
-				Name:    "agentjob_status",
-				Unique:  false,
-				Columns: []*schema.Column{AgentJobsColumns[2]},
-			},
-			{
-				Name:    "agentjob_assigned_at",
-				Unique:  false,
-				Columns: []*schema.Column{AgentJobsColumns[3]},
-			},
-		},
-	}
-	// AgentTokensColumns holds the columns for the "agent_tokens" table.
-	AgentTokensColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "token", Type: field.TypeUUID, Unique: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "expires_at", Type: field.TypeTime},
-		{Name: "used", Type: field.TypeBool, Default: false},
-		{Name: "organization_id", Type: field.TypeInt},
-	}
-	// AgentTokensTable holds the schema information for the "agent_tokens" table.
-	AgentTokensTable = &schema.Table{
-		Name:       "agent_tokens",
-		Columns:    AgentTokensColumns,
-		PrimaryKey: []*schema.Column{AgentTokensColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "agent_tokens_organizations_agent_tokens",
-				Columns:    []*schema.Column{AgentTokensColumns[5]},
-				RefColumns: []*schema.Column{OrganizationsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "agenttoken_token",
-				Unique:  false,
-				Columns: []*schema.Column{AgentTokensColumns[1]},
-			},
-			{
-				Name:    "agenttoken_expires_at",
-				Unique:  false,
-				Columns: []*schema.Column{AgentTokensColumns[3]},
-			},
-		},
-	}
 	// ApplicationsColumns holds the columns for the "applications" table.
 	ApplicationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -1003,6 +861,148 @@ var (
 			},
 		},
 	}
+	// SatellitesColumns holds the columns for the "satellites" table.
+	SatellitesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "public_id", Type: field.TypeUUID, Unique: true},
+		{Name: "name", Type: field.TypeString},
+		{Name: "is_active", Type: field.TypeBool, Default: false},
+		{Name: "first_seen", Type: field.TypeTime, Nullable: true},
+		{Name: "last_seen", Type: field.TypeTime, Nullable: true},
+		{Name: "targets", Type: field.TypeJSON, Nullable: true},
+		{Name: "capabilities", Type: field.TypeJSON, Nullable: true},
+		{Name: "instance_id", Type: field.TypeInt, Nullable: true},
+		{Name: "organization_id", Type: field.TypeInt},
+	}
+	// SatellitesTable holds the schema information for the "satellites" table.
+	SatellitesTable = &schema.Table{
+		Name:       "satellites",
+		Columns:    SatellitesColumns,
+		PrimaryKey: []*schema.Column{SatellitesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "satellites_instances_satellites",
+				Columns:    []*schema.Column{SatellitesColumns[8]},
+				RefColumns: []*schema.Column{InstancesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "satellites_organizations_satellites",
+				Columns:    []*schema.Column{SatellitesColumns[9]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// SatelliteJobsColumns holds the columns for the "satellite_jobs" table.
+	SatelliteJobsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "public_id", Type: field.TypeUUID, Unique: true},
+		{Name: "status", Type: field.TypeString, Default: "pending"},
+		{Name: "assigned_at", Type: field.TypeTime},
+		{Name: "started_at", Type: field.TypeTime, Nullable: true},
+		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "job_type", Type: field.TypeString, Nullable: true},
+		{Name: "job_token", Type: field.TypeUUID, Nullable: true},
+		{Name: "job_token_expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "secret_tokens", Type: field.TypeJSON, Nullable: true},
+		{Name: "job_config", Type: field.TypeJSON, Nullable: true},
+		{Name: "result_output", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "result_error", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "deploy_id", Type: field.TypeInt},
+		{Name: "deploy_step_id", Type: field.TypeInt, Nullable: true},
+		{Name: "organization_id", Type: field.TypeInt},
+		{Name: "satellite_id", Type: field.TypeInt},
+	}
+	// SatelliteJobsTable holds the schema information for the "satellite_jobs" table.
+	SatelliteJobsTable = &schema.Table{
+		Name:       "satellite_jobs",
+		Columns:    SatelliteJobsColumns,
+		PrimaryKey: []*schema.Column{SatelliteJobsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "satellite_jobs_deploys_satellite_jobs",
+				Columns:    []*schema.Column{SatelliteJobsColumns[13]},
+				RefColumns: []*schema.Column{DeploysColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "satellite_jobs_deploy_steps_satellite_jobs",
+				Columns:    []*schema.Column{SatelliteJobsColumns[14]},
+				RefColumns: []*schema.Column{DeployStepsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "satellite_jobs_organizations_satellite_jobs",
+				Columns:    []*schema.Column{SatelliteJobsColumns[15]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "satellite_jobs_satellites_jobs",
+				Columns:    []*schema.Column{SatelliteJobsColumns[16]},
+				RefColumns: []*schema.Column{SatellitesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "satellitejob_satellite_id",
+				Unique:  false,
+				Columns: []*schema.Column{SatelliteJobsColumns[16]},
+			},
+			{
+				Name:    "satellitejob_deploy_id",
+				Unique:  false,
+				Columns: []*schema.Column{SatelliteJobsColumns[13]},
+			},
+			{
+				Name:    "satellitejob_status",
+				Unique:  false,
+				Columns: []*schema.Column{SatelliteJobsColumns[2]},
+			},
+			{
+				Name:    "satellitejob_assigned_at",
+				Unique:  false,
+				Columns: []*schema.Column{SatelliteJobsColumns[3]},
+			},
+		},
+	}
+	// SatelliteTokensColumns holds the columns for the "satellite_tokens" table.
+	SatelliteTokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "token", Type: field.TypeUUID, Unique: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "used", Type: field.TypeBool, Default: false},
+		{Name: "organization_id", Type: field.TypeInt},
+	}
+	// SatelliteTokensTable holds the schema information for the "satellite_tokens" table.
+	SatelliteTokensTable = &schema.Table{
+		Name:       "satellite_tokens",
+		Columns:    SatelliteTokensColumns,
+		PrimaryKey: []*schema.Column{SatelliteTokensColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "satellite_tokens_organizations_satellite_tokens",
+				Columns:    []*schema.Column{SatelliteTokensColumns[5]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "satellitetoken_token",
+				Unique:  false,
+				Columns: []*schema.Column{SatelliteTokensColumns[1]},
+			},
+			{
+				Name:    "satellitetoken_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{SatelliteTokensColumns[3]},
+			},
+		},
+	}
 	// SecretsColumns holds the columns for the "secrets" table.
 	SecretsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -1299,9 +1299,6 @@ var (
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		APIKeysTable,
-		AgentsTable,
-		AgentJobsTable,
-		AgentTokensTable,
 		ApplicationsTable,
 		ApplicationCurrentVersionsTable,
 		ApplicationGroupsTable,
@@ -1325,6 +1322,9 @@ var (
 		RoleAssignmentsTable,
 		RolloutsTable,
 		RolloutTargetsTable,
+		SatellitesTable,
+		SatelliteJobsTable,
+		SatelliteTokensTable,
 		SecretsTable,
 		SecretValuesTable,
 		StepTypeRegistriesTable,
@@ -1339,13 +1339,6 @@ var (
 func init() {
 	APIKeysTable.ForeignKeys[0].RefTable = OrganizationsTable
 	APIKeysTable.ForeignKeys[1].RefTable = UsersTable
-	AgentsTable.ForeignKeys[0].RefTable = InstancesTable
-	AgentsTable.ForeignKeys[1].RefTable = OrganizationsTable
-	AgentJobsTable.ForeignKeys[0].RefTable = AgentsTable
-	AgentJobsTable.ForeignKeys[1].RefTable = DeploysTable
-	AgentJobsTable.ForeignKeys[2].RefTable = DeployStepsTable
-	AgentJobsTable.ForeignKeys[3].RefTable = OrganizationsTable
-	AgentTokensTable.ForeignKeys[0].RefTable = OrganizationsTable
 	ApplicationsTable.ForeignKeys[0].RefTable = ApplicationGroupsTable
 	ApplicationsTable.ForeignKeys[1].RefTable = DimensionGroupsTable
 	ApplicationCurrentVersionsTable.ForeignKeys[0].RefTable = ApplicationsTable
@@ -1387,6 +1380,13 @@ func init() {
 	RolloutsTable.ForeignKeys[3].RefTable = UsersTable
 	RolloutsTable.ForeignKeys[4].RefTable = VersionsTable
 	RolloutTargetsTable.ForeignKeys[0].RefTable = RolloutsTable
+	SatellitesTable.ForeignKeys[0].RefTable = InstancesTable
+	SatellitesTable.ForeignKeys[1].RefTable = OrganizationsTable
+	SatelliteJobsTable.ForeignKeys[0].RefTable = DeploysTable
+	SatelliteJobsTable.ForeignKeys[1].RefTable = DeployStepsTable
+	SatelliteJobsTable.ForeignKeys[2].RefTable = OrganizationsTable
+	SatelliteJobsTable.ForeignKeys[3].RefTable = SatellitesTable
+	SatelliteTokensTable.ForeignKeys[0].RefTable = OrganizationsTable
 	SecretsTable.ForeignKeys[0].RefTable = ApplicationsTable
 	SecretsTable.ForeignKeys[1].RefTable = ApplicationGroupsTable
 	SecretsTable.ForeignKeys[2].RefTable = OrganizationsTable

@@ -438,7 +438,7 @@ type PullJobSecretsOutput struct {
 
 // PullJobSecrets handles POST /organizations/{organization_id}/agents/jobs/{job_id}/secrets
 //
-// The caller authenticates as the agent (its API key, which the organization
+// The caller authenticates as the satellite (its API key, which the organization
 // scope middleware checks like any other route) and proves it holds the job by
 // presenting the job token. Every refusal is a 403 without values.
 func (h *SecretHandler) PullJobSecrets(ctx context.Context, input *PullJobSecretsInput) (*PullJobSecretsOutput, error) {
@@ -446,7 +446,7 @@ func (h *SecretHandler) PullJobSecrets(ctx context.Context, input *PullJobSecret
 	if err != nil {
 		return nil, middleware.ConvertToHumaError(err)
 	}
-	// Agents authenticate with API keys. A user's bearer token holding a job
+	// Satellites authenticate with API keys. A user's bearer token holding a job
 	// token would only ever mean the token had leaked; refuse rather than
 	// let a leaked token be spent from a browser.
 	if authCtx.AuthType != auth.AuthTypeAPIKey {

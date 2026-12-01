@@ -236,8 +236,8 @@ func TestRiverWorkerProcessing(t *testing.T) {
 	currentVersionRepo := repository.NewApplicationCurrentVersionRepository(entClient)
 	deployLogRepo := repository.NewDeployLogRepository(entClient)
 	logLineRepo := repository.NewLogLineRepository(entClient)
-	agentRepo := repository.NewAgentRepository(entClient)
-	agentJobRepo := repository.NewAgentJobRepository(entClient)
+	satelliteRepo := repository.NewSatelliteRepository(entClient)
+	satelliteJobRepo := repository.NewSatelliteJobRepository(entClient)
 	connectionRepo := repository.NewConnectionRepository(entClient)
 
 	targets := map[string]string{"env": "test"}
@@ -252,11 +252,11 @@ func TestRiverWorkerProcessing(t *testing.T) {
 		// Create and register workers
 		deployWorker := queue.NewDeployWorker(deployRepo, nil)
 		initDeployWorker := queue.NewInitializeDeployWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, deployLogRepo, logLineRepo, mockDeployCompletion, &mockStepSequenceValidator{}, &queue.RiverJobInserter{})
-		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, agentRepo, agentJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
-		cleanupStaleAgentsWorker := queue.NewCleanupStaleAgentsWorker(agentRepo)
+		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, satelliteRepo, satelliteJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
+		cleanupStaleSatellitesWorker := queue.NewCleanupStaleSatellitesWorker(satelliteRepo)
 
 		// Initialize River with workers (will use the test River DB)
-		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, deployWorker, initDeployWorker, executeStepWorker, cleanupStaleAgentsWorker)
+		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, deployWorker, initDeployWorker, executeStepWorker, cleanupStaleSatellitesWorker)
 		require.NoError(t, err)
 		defer queue.StopRiverWorkers(ctx)
 
@@ -368,14 +368,14 @@ func TestRiverStepExecution(t *testing.T) {
 		// Setup workers
 		deployLogRepo := repository.NewDeployLogRepository(entClient)
 		logLineRepo := repository.NewLogLineRepository(entClient)
-		agentRepo := repository.NewAgentRepository(entClient)
-		agentJobRepo := repository.NewAgentJobRepository(entClient)
+		satelliteRepo := repository.NewSatelliteRepository(entClient)
+		satelliteJobRepo := repository.NewSatelliteJobRepository(entClient)
 		connectionRepo := repository.NewConnectionRepository(entClient)
 		initDeployWorker := queue.NewInitializeDeployWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, deployLogRepo, logLineRepo, mockDeployCompletion, &mockStepSequenceValidator{}, &queue.RiverJobInserter{})
-		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, agentRepo, agentJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
-		cleanupStaleAgentsWorker := queue.NewCleanupStaleAgentsWorker(agentRepo)
+		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, satelliteRepo, satelliteJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
+		cleanupStaleSatellitesWorker := queue.NewCleanupStaleSatellitesWorker(satelliteRepo)
 
-		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleAgentsWorker)
+		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleSatellitesWorker)
 		require.NoError(t, err)
 		defer queue.StopRiverWorkers(ctx)
 
@@ -450,14 +450,14 @@ func TestRiverStepExecution(t *testing.T) {
 		// Setup workers
 		deployLogRepo := repository.NewDeployLogRepository(entClient)
 		logLineRepo := repository.NewLogLineRepository(entClient)
-		agentRepo := repository.NewAgentRepository(entClient)
-		agentJobRepo := repository.NewAgentJobRepository(entClient)
+		satelliteRepo := repository.NewSatelliteRepository(entClient)
+		satelliteJobRepo := repository.NewSatelliteJobRepository(entClient)
 		connectionRepo := repository.NewConnectionRepository(entClient)
 		initDeployWorker := queue.NewInitializeDeployWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, deployLogRepo, logLineRepo, mockDeployCompletion, &mockStepSequenceValidator{}, &queue.RiverJobInserter{})
-		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, agentRepo, agentJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
-		cleanupStaleAgentsWorker := queue.NewCleanupStaleAgentsWorker(agentRepo)
+		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, satelliteRepo, satelliteJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
+		cleanupStaleSatellitesWorker := queue.NewCleanupStaleSatellitesWorker(satelliteRepo)
 
-		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleAgentsWorker)
+		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleSatellitesWorker)
 		require.NoError(t, err)
 		defer queue.StopRiverWorkers(ctx)
 
@@ -581,14 +581,14 @@ func TestRiverOnFailureSkipped(t *testing.T) {
 		// Setup workers
 		deployLogRepo := repository.NewDeployLogRepository(entClient)
 		logLineRepo := repository.NewLogLineRepository(entClient)
-		agentRepo := repository.NewAgentRepository(entClient)
-		agentJobRepo := repository.NewAgentJobRepository(entClient)
+		satelliteRepo := repository.NewSatelliteRepository(entClient)
+		satelliteJobRepo := repository.NewSatelliteJobRepository(entClient)
 		connectionRepo := repository.NewConnectionRepository(entClient)
 		initDeployWorker := queue.NewInitializeDeployWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, deployLogRepo, logLineRepo, mockDeployCompletion, &mockStepSequenceValidator{}, &queue.RiverJobInserter{})
-		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, agentRepo, agentJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
-		cleanupStaleAgentsWorker := queue.NewCleanupStaleAgentsWorker(agentRepo)
+		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, satelliteRepo, satelliteJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
+		cleanupStaleSatellitesWorker := queue.NewCleanupStaleSatellitesWorker(satelliteRepo)
 
-		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleAgentsWorker)
+		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleSatellitesWorker)
 		require.NoError(t, err)
 		defer queue.StopRiverWorkers(ctx)
 
@@ -674,14 +674,14 @@ func TestRiverOnFailureSkipped(t *testing.T) {
 		// Setup workers
 		deployLogRepo := repository.NewDeployLogRepository(entClient)
 		logLineRepo := repository.NewLogLineRepository(entClient)
-		agentRepo := repository.NewAgentRepository(entClient)
-		agentJobRepo := repository.NewAgentJobRepository(entClient)
+		satelliteRepo := repository.NewSatelliteRepository(entClient)
+		satelliteJobRepo := repository.NewSatelliteJobRepository(entClient)
 		connectionRepo := repository.NewConnectionRepository(entClient)
 		initDeployWorker := queue.NewInitializeDeployWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, deployLogRepo, logLineRepo, mockDeployCompletion, &mockStepSequenceValidator{}, &queue.RiverJobInserter{})
-		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, agentRepo, agentJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
-		cleanupStaleAgentsWorker := queue.NewCleanupStaleAgentsWorker(agentRepo)
+		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, satelliteRepo, satelliteJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
+		cleanupStaleSatellitesWorker := queue.NewCleanupStaleSatellitesWorker(satelliteRepo)
 
-		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleAgentsWorker)
+		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleSatellitesWorker)
 		require.NoError(t, err)
 		defer queue.StopRiverWorkers(ctx)
 
@@ -790,14 +790,14 @@ func TestRiverFailureHandling(t *testing.T) {
 		// Setup workers
 		deployLogRepo := repository.NewDeployLogRepository(entClient)
 		logLineRepo := repository.NewLogLineRepository(entClient)
-		agentRepo := repository.NewAgentRepository(entClient)
-		agentJobRepo := repository.NewAgentJobRepository(entClient)
+		satelliteRepo := repository.NewSatelliteRepository(entClient)
+		satelliteJobRepo := repository.NewSatelliteJobRepository(entClient)
 		connectionRepo := repository.NewConnectionRepository(entClient)
 		initDeployWorker := queue.NewInitializeDeployWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, deployLogRepo, logLineRepo, mockDeployCompletion, &mockStepSequenceValidator{}, &queue.RiverJobInserter{})
-		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, agentRepo, agentJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
-		cleanupStaleAgentsWorker := queue.NewCleanupStaleAgentsWorker(agentRepo)
+		executeStepWorker := queue.NewExecuteStepWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, satelliteRepo, satelliteJobRepo, connectionRepo, deployLogRepo, logLineRepo, repository.NewSecretRepository(entClient), nil, repository.NewOrganizationBackendRepository(entClient), mockDeployCompletion, "", "")
+		cleanupStaleSatellitesWorker := queue.NewCleanupStaleSatellitesWorker(satelliteRepo)
 
-		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleAgentsWorker)
+		err := queue.InitializeRiverWithWorkers(ctx, deployRepo, nil, initDeployWorker, executeStepWorker, cleanupStaleSatellitesWorker)
 		require.NoError(t, err)
 		defer queue.StopRiverWorkers(ctx)
 

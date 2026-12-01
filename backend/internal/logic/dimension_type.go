@@ -129,7 +129,7 @@ func (c *DimensionConfig) fixedDimensions() map[string][]string {
 // named: a match on deploy targets by dimension, such as a target variable
 // entry's or a deployment requirement rule's. Neither may name a specific
 // open value: the reference would outlive the value and go stale silently.
-// Agent targets may; see AgentMatchesDeployTarget.
+// Satellite targets may; see SatelliteMatchesDeployTarget.
 func (c *DimensionConfig) NamedOpenDimensions(named map[string][]string) []string {
 	var open []string
 	for dimension := range named {

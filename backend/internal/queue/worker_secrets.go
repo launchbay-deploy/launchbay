@@ -46,7 +46,7 @@ func (m *maskingDeployLogger) Flush(ctx context.Context) error { return m.inner.
 //
 // Only this process holds these values, only while the step runs, and they are
 // never written anywhere: the ADR allows a centralized value inside a
-// worker-run step and nowhere else. A token whose backend only an agent can
+// worker-run step and nowhere else. A token whose backend only a satellite can
 // reach is an error here rather than a value, which is what the save-time rule
 // exists to prevent reaching production.
 func (w *ExecuteStepWorker) resolveWorkerRunSecrets(

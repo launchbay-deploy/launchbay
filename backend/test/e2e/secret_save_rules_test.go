@@ -35,7 +35,7 @@ func setupSaveFixture(t *testing.T, extraTypes map[string]secrets.TypeDefinition
 	client := fixture.client
 	ctx := context.Background()
 
-	// An agent-run step type with one ordinary input and one that holds a
+	// A satellite-run step type with one ordinary input and one that holds a
 	// secret, as a step type author would declare it.
 	_, err := client.StepTypeRegistry.Create().
 		SetPublicID(uuid.New()).
@@ -203,7 +203,7 @@ func TestSaveRules_RejectsAMalformedMention(t *testing.T) {
 }
 
 // TestSaveRules_WorkerRunStepsNeedACentralizedBackend: a stdlib step runs
-// inside Launchbay, which cannot read a backend only an agent can reach.
+// inside Launchbay, which cannot read a backend only a satellite can reach.
 func TestSaveRules_WorkerRunStepsNeedACentralizedBackend(t *testing.T) {
 	store := newRecordingBackend()
 	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "agent-only"}})

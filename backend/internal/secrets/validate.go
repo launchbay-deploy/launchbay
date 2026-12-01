@@ -12,7 +12,7 @@ import (
 // StepTypeInfo is what the rules need to know about a step type.
 //
 // WorkerRun marks a type Launchbay executes itself rather than handing to an
-// agent. Such a step's secrets must come from a backend the control plane can
+// satellite. Such a step's secrets must come from a backend the control plane can
 // reach.
 //
 // SecretInputs are inputs the type declared as holding a secret. A literal in
@@ -30,7 +30,7 @@ type Rules struct {
 	// those, so the rules here simply skip what they cannot judge.
 	StepType func(name string) (StepTypeInfo, bool)
 	// Decentralized reports whether any secret visible under this name lives
-	// in a backend only an agent can reach. The deploy target is unknown when
+	// in a backend only a satellite can reach. The deploy target is unknown when
 	// a step sequence is saved, so any visible match counts.
 	Decentralized func(name string) bool
 	// TargetVariables are the application's target variables. A reference to

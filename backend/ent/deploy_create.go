@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agentjob"
 	"launchbay/ent/application"
 	"launchbay/ent/applicationcurrentversion"
 	"launchbay/ent/connectedapp"
@@ -15,6 +14,7 @@ import (
 	"launchbay/ent/deploystep"
 	"launchbay/ent/logline"
 	"launchbay/ent/rollouttarget"
+	"launchbay/ent/satellitejob"
 	"launchbay/ent/user"
 	"launchbay/ent/version"
 	"launchbay/internal/secretref"
@@ -303,19 +303,19 @@ func (_c *DeployCreate) SetRolloutTarget(v *RolloutTarget) *DeployCreate {
 	return _c.SetRolloutTargetID(v.ID)
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by IDs.
-func (_c *DeployCreate) AddAgentJobIDs(ids ...int) *DeployCreate {
-	_c.mutation.AddAgentJobIDs(ids...)
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (_c *DeployCreate) AddSatelliteJobIDs(ids ...int) *DeployCreate {
+	_c.mutation.AddSatelliteJobIDs(ids...)
 	return _c
 }
 
-// AddAgentJobs adds the "agent_jobs" edges to the AgentJob entity.
-func (_c *DeployCreate) AddAgentJobs(v ...*AgentJob) *DeployCreate {
+// AddSatelliteJobs adds the "satellite_jobs" edges to the SatelliteJob entity.
+func (_c *DeployCreate) AddSatelliteJobs(v ...*SatelliteJob) *DeployCreate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddAgentJobIDs(ids...)
+	return _c.AddSatelliteJobIDs(ids...)
 }
 
 // AddStepIDs adds the "steps" edge to the DeployStep entity by IDs.
@@ -626,15 +626,15 @@ func (_c *DeployCreate) createSpec() (*Deploy, *sqlgraph.CreateSpec) {
 		_node.RolloutTargetID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.AgentJobsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.SatelliteJobsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   deploy.AgentJobsTable,
-			Columns: []string{deploy.AgentJobsColumn},
+			Table:   deploy.SatelliteJobsTable,
+			Columns: []string{deploy.SatelliteJobsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agentjob.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellitejob.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

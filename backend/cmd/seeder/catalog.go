@@ -112,7 +112,7 @@ type applicationGroupSpec struct {
 // Four groups of three to five applications.
 //
 // web-services/api-gateway stays first and keeps its name because the hacking
-// scripts, the agent walkthrough and the README all refer to it.
+// scripts, the satellite walkthrough and the README all refer to it.
 var applicationGroups = []applicationGroupSpec{
 	{
 		name: "web-services",

@@ -15,9 +15,9 @@ import (
 
 // Handlers is the set of handlers that contribute OpenAPI-documented routes.
 //
-// The agent and deploy-log websocket handlers are deliberately absent: they
+// The satellite and deploy-log websocket handlers are deliberately absent: they
 // register directly on a chi router and are not part of the OpenAPI document.
-// AgentAPI below is the agent handler's documented subset.
+// SatelliteAPI below is the satellite handler's documented subset.
 type Handlers struct {
 	Health           *handler.HealthHandler
 	Auth             *handler.AuthHandler
@@ -40,7 +40,7 @@ type Handlers struct {
 	Secret           *handler.SecretHandler
 	StepTypeRegistry *handler.StepTypeRegistryHandler
 	Connection       *handler.ConnectionHandler
-	AgentAPI         *handler.AgentHandler
+	SatelliteAPI     *handler.SatelliteHandler
 	OAuthConsent     *handler.OAuthConsentHandler
 }
 
@@ -71,7 +71,7 @@ func Register(root huma.API, v1 huma.API, h Handlers) {
 	h.Secret.RegisterRoutes(v1)
 	h.StepTypeRegistry.RegisterRoutes(v1)
 	h.Connection.RegisterRoutes(v1)
-	h.AgentAPI.RegisterAPIRoutes(v1)
+	h.SatelliteAPI.RegisterAPIRoutes(v1)
 	h.OAuthConsent.RegisterRoutes(v1)
 }
 
@@ -108,7 +108,7 @@ func NilHandlers() Handlers {
 		Secret:           handler.NewSecretHandler(nil),
 		StepTypeRegistry: handler.NewStepTypeRegistryHandler(nil),
 		Connection:       handler.NewConnectionHandler(nil, nil),
-		AgentAPI:         handler.NewAgentHandler(nil, nil, nil, nil, nil, nil, nil, nil, 0),
+		SatelliteAPI:     handler.NewSatelliteHandler(nil, nil, nil, nil, nil, nil, nil, nil, 0),
 		OAuthConsent:     handler.NewOAuthConsentHandler(nil),
 	}
 }

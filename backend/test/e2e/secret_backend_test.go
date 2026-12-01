@@ -77,7 +77,7 @@ func backendInstances() []secrets.InstanceConfig {
 		{Name: "blind", Type: "blind-store", Centralized: true},
 		{Name: "read-only", Type: "read-only-store", Centralized: true},
 		{Name: "tenant", Type: "agent-only"},
-		// The same writable type as "central", but reachable only by an agent:
+		// The same writable type as "central", but reachable only by a satellite:
 		// this is what isolates the centralized half of the create rule.
 		{Name: "tenant-writable", Type: "verifiable-store"},
 		{Name: "acme-only", Type: "verifiable-store", Centralized: true, Organizations: []string{"acme"}},
@@ -259,7 +259,7 @@ func TestSecretBackends_RegisteringOnABlindBackendIsTakenOnTrust(t *testing.T) {
 	assert.False(t, secret.Verified, "the registration was taken on trust")
 }
 
-func TestSecretBackends_RegisteringOnAnAgentOnlyBackendIsTakenOnTrust(t *testing.T) {
+func TestSecretBackends_RegisteringOnAnSatelliteOnlyBackendIsTakenOnTrust(t *testing.T) {
 	fixture, _, cleanup := setupBackendFixture(t)
 	defer cleanup()
 
@@ -476,7 +476,7 @@ func TestSecretBackends_KubernetesIsRegisterOnlyAndKeyChecked(t *testing.T) {
 // TestSecretBackends_VaultIsRegisterOnlyThoughTheTypeIsWritable covers the
 // Vault type end to end. Vault can be written to and read back, so the type
 // reports both capabilities; what refuses create and skips verification is
-// that every instance is decentralized in this version, and only the agent
+// that every instance is decentralized in this version, and only the satellite
 // holds a Vault token.
 func TestSecretBackends_VaultIsRegisterOnlyThoughTheTypeIsWritable(t *testing.T) {
 	fixture, cleanup := setupSecretFixtureWithBackends(t, envDimensions(), nil,

@@ -10,14 +10,14 @@ import (
 
 // StepResult represents the result of executing a step
 type StepResult struct {
-	Success      bool
-	Output       string
-	Error        error
-	Waiting      bool    // True if step is waiting (e.g., stdlib.wait, stdlib.githubactions polling)
-	WaitDuration float64 // Duration to wait in seconds (only used if Waiting=true)
-	ExternalID   *string // External tracking ID (e.g., GitHub Actions run ID)
-	AgentJobID   *int    // ID of AgentJob when step is executed by agent (external steps)
-	PendingAgent bool    // True if step is pending agent execution
+	Success          bool
+	Output           string
+	Error            error
+	Waiting          bool    // True if step is waiting (e.g., stdlib.wait, stdlib.githubactions polling)
+	WaitDuration     float64 // Duration to wait in seconds (only used if Waiting=true)
+	ExternalID       *string // External tracking ID (e.g., GitHub Actions run ID)
+	SatelliteJobID   *int    // ID of SatelliteJob when step is executed by satellite (external steps)
+	PendingSatellite bool    // True if step is pending satellite execution
 }
 
 // DeployLogger defines the interface for logging deploy output
@@ -87,7 +87,7 @@ func (e *StepExecutor) Register(stepType string, handler StepHandler) {
 }
 
 // RunsInWorker reports whether this executor runs a step type itself rather
-// than dispatching it to an agent. Only such a step may have its secrets
+// than dispatching it to a satellite. Only such a step may have its secrets
 // resolved in this process. See adr/secrets/satellite-side-resolution.md.
 func (e *StepExecutor) RunsInWorker(stepType string) bool {
 	return e.stdlibTypes[stepType]
@@ -161,11 +161,11 @@ func (e *StepExecutor) Execute(ctx context.Context, stepType string, stepName st
 			}
 
 			if exists {
-				// External step type exists - indicate it needs agent execution
+				// External step type exists - indicate it needs satellite execution
 				return &StepResult{
-					Success:      true, // Not an error - this is expected for external steps
-					Output:       "",
-					PendingAgent: true, // Indicates this step needs to be executed by an agent
+					Success:          true, // Not an error - this is expected for external steps
+					Output:           "",
+					PendingSatellite: true, // Indicates this step needs to be executed by a satellite
 				}, nil
 			}
 		}

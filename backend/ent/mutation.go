@@ -6,9 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agent"
-	"launchbay/ent/agentjob"
-	"launchbay/ent/agenttoken"
 	"launchbay/ent/apikey"
 	"launchbay/ent/application"
 	"launchbay/ent/applicationcurrentversion"
@@ -34,6 +31,9 @@ import (
 	"launchbay/ent/roleassignment"
 	"launchbay/ent/rollout"
 	"launchbay/ent/rollouttarget"
+	"launchbay/ent/satellite"
+	"launchbay/ent/satellitejob"
+	"launchbay/ent/satellitetoken"
 	"launchbay/ent/secret"
 	"launchbay/ent/secretvalue"
 	"launchbay/ent/steptyperegistry"
@@ -62,9 +62,6 @@ const (
 
 	// Node types.
 	TypeAPIKey                    = "APIKey"
-	TypeAgent                     = "Agent"
-	TypeAgentJob                  = "AgentJob"
-	TypeAgentToken                = "AgentToken"
 	TypeApplication               = "Application"
 	TypeApplicationCurrentVersion = "ApplicationCurrentVersion"
 	TypeApplicationGroup          = "ApplicationGroup"
@@ -88,6 +85,9 @@ const (
 	TypeRoleAssignment            = "RoleAssignment"
 	TypeRollout                   = "Rollout"
 	TypeRolloutTarget             = "RolloutTarget"
+	TypeSatellite                 = "Satellite"
+	TypeSatelliteJob              = "SatelliteJob"
+	TypeSatelliteToken            = "SatelliteToken"
 	TypeSecret                    = "Secret"
 	TypeSecretValue               = "SecretValue"
 	TypeStepTypeRegistry          = "StepTypeRegistry"
@@ -1174,3208 +1174,6 @@ func (m *APIKeyMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown APIKey edge %s", name)
-}
-
-// AgentMutation represents an operation that mutates the Agent nodes in the graph.
-type AgentMutation struct {
-	config
-	op                  Op
-	typ                 string
-	id                  *int
-	public_id           *uuid.UUID
-	name                *string
-	is_active           *bool
-	first_seen          *time.Time
-	last_seen           *time.Time
-	targets             *map[string][]string
-	capabilities        *[]string
-	appendcapabilities  []string
-	clearedFields       map[string]struct{}
-	organization        *int
-	clearedorganization bool
-	instance            *int
-	clearedinstance     bool
-	jobs                map[int]struct{}
-	removedjobs         map[int]struct{}
-	clearedjobs         bool
-	done                bool
-	oldValue            func(context.Context) (*Agent, error)
-	predicates          []predicate.Agent
-}
-
-var _ ent.Mutation = (*AgentMutation)(nil)
-
-// agentOption allows management of the mutation configuration using functional options.
-type agentOption func(*AgentMutation)
-
-// newAgentMutation creates new mutation for the Agent entity.
-func newAgentMutation(c config, op Op, opts ...agentOption) *AgentMutation {
-	m := &AgentMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeAgent,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withAgentID sets the ID field of the mutation.
-func withAgentID(id int) agentOption {
-	return func(m *AgentMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *Agent
-		)
-		m.oldValue = func(ctx context.Context) (*Agent, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().Agent.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withAgent sets the old Agent of the mutation.
-func withAgent(node *Agent) agentOption {
-	return func(m *AgentMutation) {
-		m.oldValue = func(context.Context) (*Agent, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m AgentMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m AgentMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of Agent entities.
-func (m *AgentMutation) SetID(id int) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *AgentMutation) ID() (id int, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *AgentMutation) IDs(ctx context.Context) ([]int, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []int{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().Agent.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetPublicID sets the "public_id" field.
-func (m *AgentMutation) SetPublicID(u uuid.UUID) {
-	m.public_id = &u
-}
-
-// PublicID returns the value of the "public_id" field in the mutation.
-func (m *AgentMutation) PublicID() (r uuid.UUID, exists bool) {
-	v := m.public_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldPublicID returns the old "public_id" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldPublicID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldPublicID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldPublicID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldPublicID: %w", err)
-	}
-	return oldValue.PublicID, nil
-}
-
-// ResetPublicID resets all changes to the "public_id" field.
-func (m *AgentMutation) ResetPublicID() {
-	m.public_id = nil
-}
-
-// SetName sets the "name" field.
-func (m *AgentMutation) SetName(s string) {
-	m.name = &s
-}
-
-// Name returns the value of the "name" field in the mutation.
-func (m *AgentMutation) Name() (r string, exists bool) {
-	v := m.name
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldName returns the old "name" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldName(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldName is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldName requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldName: %w", err)
-	}
-	return oldValue.Name, nil
-}
-
-// ResetName resets all changes to the "name" field.
-func (m *AgentMutation) ResetName() {
-	m.name = nil
-}
-
-// SetIsActive sets the "is_active" field.
-func (m *AgentMutation) SetIsActive(b bool) {
-	m.is_active = &b
-}
-
-// IsActive returns the value of the "is_active" field in the mutation.
-func (m *AgentMutation) IsActive() (r bool, exists bool) {
-	v := m.is_active
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldIsActive returns the old "is_active" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldIsActive(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldIsActive is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldIsActive requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldIsActive: %w", err)
-	}
-	return oldValue.IsActive, nil
-}
-
-// ResetIsActive resets all changes to the "is_active" field.
-func (m *AgentMutation) ResetIsActive() {
-	m.is_active = nil
-}
-
-// SetOrganizationID sets the "organization_id" field.
-func (m *AgentMutation) SetOrganizationID(i int) {
-	m.organization = &i
-}
-
-// OrganizationID returns the value of the "organization_id" field in the mutation.
-func (m *AgentMutation) OrganizationID() (r int, exists bool) {
-	v := m.organization
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldOrganizationID returns the old "organization_id" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldOrganizationID(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldOrganizationID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldOrganizationID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldOrganizationID: %w", err)
-	}
-	return oldValue.OrganizationID, nil
-}
-
-// ResetOrganizationID resets all changes to the "organization_id" field.
-func (m *AgentMutation) ResetOrganizationID() {
-	m.organization = nil
-}
-
-// SetInstanceID sets the "instance_id" field.
-func (m *AgentMutation) SetInstanceID(i int) {
-	m.instance = &i
-}
-
-// InstanceID returns the value of the "instance_id" field in the mutation.
-func (m *AgentMutation) InstanceID() (r int, exists bool) {
-	v := m.instance
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldInstanceID returns the old "instance_id" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldInstanceID(ctx context.Context) (v *int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldInstanceID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldInstanceID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldInstanceID: %w", err)
-	}
-	return oldValue.InstanceID, nil
-}
-
-// ClearInstanceID clears the value of the "instance_id" field.
-func (m *AgentMutation) ClearInstanceID() {
-	m.instance = nil
-	m.clearedFields[agent.FieldInstanceID] = struct{}{}
-}
-
-// InstanceIDCleared returns if the "instance_id" field was cleared in this mutation.
-func (m *AgentMutation) InstanceIDCleared() bool {
-	_, ok := m.clearedFields[agent.FieldInstanceID]
-	return ok
-}
-
-// ResetInstanceID resets all changes to the "instance_id" field.
-func (m *AgentMutation) ResetInstanceID() {
-	m.instance = nil
-	delete(m.clearedFields, agent.FieldInstanceID)
-}
-
-// SetFirstSeen sets the "first_seen" field.
-func (m *AgentMutation) SetFirstSeen(t time.Time) {
-	m.first_seen = &t
-}
-
-// FirstSeen returns the value of the "first_seen" field in the mutation.
-func (m *AgentMutation) FirstSeen() (r time.Time, exists bool) {
-	v := m.first_seen
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldFirstSeen returns the old "first_seen" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldFirstSeen(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldFirstSeen is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldFirstSeen requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldFirstSeen: %w", err)
-	}
-	return oldValue.FirstSeen, nil
-}
-
-// ClearFirstSeen clears the value of the "first_seen" field.
-func (m *AgentMutation) ClearFirstSeen() {
-	m.first_seen = nil
-	m.clearedFields[agent.FieldFirstSeen] = struct{}{}
-}
-
-// FirstSeenCleared returns if the "first_seen" field was cleared in this mutation.
-func (m *AgentMutation) FirstSeenCleared() bool {
-	_, ok := m.clearedFields[agent.FieldFirstSeen]
-	return ok
-}
-
-// ResetFirstSeen resets all changes to the "first_seen" field.
-func (m *AgentMutation) ResetFirstSeen() {
-	m.first_seen = nil
-	delete(m.clearedFields, agent.FieldFirstSeen)
-}
-
-// SetLastSeen sets the "last_seen" field.
-func (m *AgentMutation) SetLastSeen(t time.Time) {
-	m.last_seen = &t
-}
-
-// LastSeen returns the value of the "last_seen" field in the mutation.
-func (m *AgentMutation) LastSeen() (r time.Time, exists bool) {
-	v := m.last_seen
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldLastSeen returns the old "last_seen" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldLastSeen(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLastSeen is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLastSeen requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLastSeen: %w", err)
-	}
-	return oldValue.LastSeen, nil
-}
-
-// ClearLastSeen clears the value of the "last_seen" field.
-func (m *AgentMutation) ClearLastSeen() {
-	m.last_seen = nil
-	m.clearedFields[agent.FieldLastSeen] = struct{}{}
-}
-
-// LastSeenCleared returns if the "last_seen" field was cleared in this mutation.
-func (m *AgentMutation) LastSeenCleared() bool {
-	_, ok := m.clearedFields[agent.FieldLastSeen]
-	return ok
-}
-
-// ResetLastSeen resets all changes to the "last_seen" field.
-func (m *AgentMutation) ResetLastSeen() {
-	m.last_seen = nil
-	delete(m.clearedFields, agent.FieldLastSeen)
-}
-
-// SetTargets sets the "targets" field.
-func (m *AgentMutation) SetTargets(value map[string][]string) {
-	m.targets = &value
-}
-
-// Targets returns the value of the "targets" field in the mutation.
-func (m *AgentMutation) Targets() (r map[string][]string, exists bool) {
-	v := m.targets
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTargets returns the old "targets" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldTargets(ctx context.Context) (v map[string][]string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTargets is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTargets requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTargets: %w", err)
-	}
-	return oldValue.Targets, nil
-}
-
-// ClearTargets clears the value of the "targets" field.
-func (m *AgentMutation) ClearTargets() {
-	m.targets = nil
-	m.clearedFields[agent.FieldTargets] = struct{}{}
-}
-
-// TargetsCleared returns if the "targets" field was cleared in this mutation.
-func (m *AgentMutation) TargetsCleared() bool {
-	_, ok := m.clearedFields[agent.FieldTargets]
-	return ok
-}
-
-// ResetTargets resets all changes to the "targets" field.
-func (m *AgentMutation) ResetTargets() {
-	m.targets = nil
-	delete(m.clearedFields, agent.FieldTargets)
-}
-
-// SetCapabilities sets the "capabilities" field.
-func (m *AgentMutation) SetCapabilities(s []string) {
-	m.capabilities = &s
-	m.appendcapabilities = nil
-}
-
-// Capabilities returns the value of the "capabilities" field in the mutation.
-func (m *AgentMutation) Capabilities() (r []string, exists bool) {
-	v := m.capabilities
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCapabilities returns the old "capabilities" field's value of the Agent entity.
-// If the Agent object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentMutation) OldCapabilities(ctx context.Context) (v []string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCapabilities is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCapabilities requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCapabilities: %w", err)
-	}
-	return oldValue.Capabilities, nil
-}
-
-// AppendCapabilities adds s to the "capabilities" field.
-func (m *AgentMutation) AppendCapabilities(s []string) {
-	m.appendcapabilities = append(m.appendcapabilities, s...)
-}
-
-// AppendedCapabilities returns the list of values that were appended to the "capabilities" field in this mutation.
-func (m *AgentMutation) AppendedCapabilities() ([]string, bool) {
-	if len(m.appendcapabilities) == 0 {
-		return nil, false
-	}
-	return m.appendcapabilities, true
-}
-
-// ClearCapabilities clears the value of the "capabilities" field.
-func (m *AgentMutation) ClearCapabilities() {
-	m.capabilities = nil
-	m.appendcapabilities = nil
-	m.clearedFields[agent.FieldCapabilities] = struct{}{}
-}
-
-// CapabilitiesCleared returns if the "capabilities" field was cleared in this mutation.
-func (m *AgentMutation) CapabilitiesCleared() bool {
-	_, ok := m.clearedFields[agent.FieldCapabilities]
-	return ok
-}
-
-// ResetCapabilities resets all changes to the "capabilities" field.
-func (m *AgentMutation) ResetCapabilities() {
-	m.capabilities = nil
-	m.appendcapabilities = nil
-	delete(m.clearedFields, agent.FieldCapabilities)
-}
-
-// ClearOrganization clears the "organization" edge to the Organization entity.
-func (m *AgentMutation) ClearOrganization() {
-	m.clearedorganization = true
-	m.clearedFields[agent.FieldOrganizationID] = struct{}{}
-}
-
-// OrganizationCleared reports if the "organization" edge to the Organization entity was cleared.
-func (m *AgentMutation) OrganizationCleared() bool {
-	return m.clearedorganization
-}
-
-// OrganizationIDs returns the "organization" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// OrganizationID instead. It exists only for internal usage by the builders.
-func (m *AgentMutation) OrganizationIDs() (ids []int) {
-	if id := m.organization; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetOrganization resets all changes to the "organization" edge.
-func (m *AgentMutation) ResetOrganization() {
-	m.organization = nil
-	m.clearedorganization = false
-}
-
-// ClearInstance clears the "instance" edge to the Instance entity.
-func (m *AgentMutation) ClearInstance() {
-	m.clearedinstance = true
-	m.clearedFields[agent.FieldInstanceID] = struct{}{}
-}
-
-// InstanceCleared reports if the "instance" edge to the Instance entity was cleared.
-func (m *AgentMutation) InstanceCleared() bool {
-	return m.InstanceIDCleared() || m.clearedinstance
-}
-
-// InstanceIDs returns the "instance" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// InstanceID instead. It exists only for internal usage by the builders.
-func (m *AgentMutation) InstanceIDs() (ids []int) {
-	if id := m.instance; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetInstance resets all changes to the "instance" edge.
-func (m *AgentMutation) ResetInstance() {
-	m.instance = nil
-	m.clearedinstance = false
-}
-
-// AddJobIDs adds the "jobs" edge to the AgentJob entity by ids.
-func (m *AgentMutation) AddJobIDs(ids ...int) {
-	if m.jobs == nil {
-		m.jobs = make(map[int]struct{})
-	}
-	for i := range ids {
-		m.jobs[ids[i]] = struct{}{}
-	}
-}
-
-// ClearJobs clears the "jobs" edge to the AgentJob entity.
-func (m *AgentMutation) ClearJobs() {
-	m.clearedjobs = true
-}
-
-// JobsCleared reports if the "jobs" edge to the AgentJob entity was cleared.
-func (m *AgentMutation) JobsCleared() bool {
-	return m.clearedjobs
-}
-
-// RemoveJobIDs removes the "jobs" edge to the AgentJob entity by IDs.
-func (m *AgentMutation) RemoveJobIDs(ids ...int) {
-	if m.removedjobs == nil {
-		m.removedjobs = make(map[int]struct{})
-	}
-	for i := range ids {
-		delete(m.jobs, ids[i])
-		m.removedjobs[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedJobs returns the removed IDs of the "jobs" edge to the AgentJob entity.
-func (m *AgentMutation) RemovedJobsIDs() (ids []int) {
-	for id := range m.removedjobs {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// JobsIDs returns the "jobs" edge IDs in the mutation.
-func (m *AgentMutation) JobsIDs() (ids []int) {
-	for id := range m.jobs {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetJobs resets all changes to the "jobs" edge.
-func (m *AgentMutation) ResetJobs() {
-	m.jobs = nil
-	m.clearedjobs = false
-	m.removedjobs = nil
-}
-
-// Where appends a list predicates to the AgentMutation builder.
-func (m *AgentMutation) Where(ps ...predicate.Agent) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the AgentMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *AgentMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.Agent, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *AgentMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *AgentMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (Agent).
-func (m *AgentMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *AgentMutation) Fields() []string {
-	fields := make([]string, 0, 9)
-	if m.public_id != nil {
-		fields = append(fields, agent.FieldPublicID)
-	}
-	if m.name != nil {
-		fields = append(fields, agent.FieldName)
-	}
-	if m.is_active != nil {
-		fields = append(fields, agent.FieldIsActive)
-	}
-	if m.organization != nil {
-		fields = append(fields, agent.FieldOrganizationID)
-	}
-	if m.instance != nil {
-		fields = append(fields, agent.FieldInstanceID)
-	}
-	if m.first_seen != nil {
-		fields = append(fields, agent.FieldFirstSeen)
-	}
-	if m.last_seen != nil {
-		fields = append(fields, agent.FieldLastSeen)
-	}
-	if m.targets != nil {
-		fields = append(fields, agent.FieldTargets)
-	}
-	if m.capabilities != nil {
-		fields = append(fields, agent.FieldCapabilities)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *AgentMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case agent.FieldPublicID:
-		return m.PublicID()
-	case agent.FieldName:
-		return m.Name()
-	case agent.FieldIsActive:
-		return m.IsActive()
-	case agent.FieldOrganizationID:
-		return m.OrganizationID()
-	case agent.FieldInstanceID:
-		return m.InstanceID()
-	case agent.FieldFirstSeen:
-		return m.FirstSeen()
-	case agent.FieldLastSeen:
-		return m.LastSeen()
-	case agent.FieldTargets:
-		return m.Targets()
-	case agent.FieldCapabilities:
-		return m.Capabilities()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *AgentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case agent.FieldPublicID:
-		return m.OldPublicID(ctx)
-	case agent.FieldName:
-		return m.OldName(ctx)
-	case agent.FieldIsActive:
-		return m.OldIsActive(ctx)
-	case agent.FieldOrganizationID:
-		return m.OldOrganizationID(ctx)
-	case agent.FieldInstanceID:
-		return m.OldInstanceID(ctx)
-	case agent.FieldFirstSeen:
-		return m.OldFirstSeen(ctx)
-	case agent.FieldLastSeen:
-		return m.OldLastSeen(ctx)
-	case agent.FieldTargets:
-		return m.OldTargets(ctx)
-	case agent.FieldCapabilities:
-		return m.OldCapabilities(ctx)
-	}
-	return nil, fmt.Errorf("unknown Agent field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *AgentMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case agent.FieldPublicID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetPublicID(v)
-		return nil
-	case agent.FieldName:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetName(v)
-		return nil
-	case agent.FieldIsActive:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetIsActive(v)
-		return nil
-	case agent.FieldOrganizationID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetOrganizationID(v)
-		return nil
-	case agent.FieldInstanceID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetInstanceID(v)
-		return nil
-	case agent.FieldFirstSeen:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetFirstSeen(v)
-		return nil
-	case agent.FieldLastSeen:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLastSeen(v)
-		return nil
-	case agent.FieldTargets:
-		v, ok := value.(map[string][]string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTargets(v)
-		return nil
-	case agent.FieldCapabilities:
-		v, ok := value.([]string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCapabilities(v)
-		return nil
-	}
-	return fmt.Errorf("unknown Agent field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *AgentMutation) AddedFields() []string {
-	var fields []string
-	return fields
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *AgentMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	}
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *AgentMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown Agent numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *AgentMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(agent.FieldInstanceID) {
-		fields = append(fields, agent.FieldInstanceID)
-	}
-	if m.FieldCleared(agent.FieldFirstSeen) {
-		fields = append(fields, agent.FieldFirstSeen)
-	}
-	if m.FieldCleared(agent.FieldLastSeen) {
-		fields = append(fields, agent.FieldLastSeen)
-	}
-	if m.FieldCleared(agent.FieldTargets) {
-		fields = append(fields, agent.FieldTargets)
-	}
-	if m.FieldCleared(agent.FieldCapabilities) {
-		fields = append(fields, agent.FieldCapabilities)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *AgentMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *AgentMutation) ClearField(name string) error {
-	switch name {
-	case agent.FieldInstanceID:
-		m.ClearInstanceID()
-		return nil
-	case agent.FieldFirstSeen:
-		m.ClearFirstSeen()
-		return nil
-	case agent.FieldLastSeen:
-		m.ClearLastSeen()
-		return nil
-	case agent.FieldTargets:
-		m.ClearTargets()
-		return nil
-	case agent.FieldCapabilities:
-		m.ClearCapabilities()
-		return nil
-	}
-	return fmt.Errorf("unknown Agent nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *AgentMutation) ResetField(name string) error {
-	switch name {
-	case agent.FieldPublicID:
-		m.ResetPublicID()
-		return nil
-	case agent.FieldName:
-		m.ResetName()
-		return nil
-	case agent.FieldIsActive:
-		m.ResetIsActive()
-		return nil
-	case agent.FieldOrganizationID:
-		m.ResetOrganizationID()
-		return nil
-	case agent.FieldInstanceID:
-		m.ResetInstanceID()
-		return nil
-	case agent.FieldFirstSeen:
-		m.ResetFirstSeen()
-		return nil
-	case agent.FieldLastSeen:
-		m.ResetLastSeen()
-		return nil
-	case agent.FieldTargets:
-		m.ResetTargets()
-		return nil
-	case agent.FieldCapabilities:
-		m.ResetCapabilities()
-		return nil
-	}
-	return fmt.Errorf("unknown Agent field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *AgentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
-	if m.organization != nil {
-		edges = append(edges, agent.EdgeOrganization)
-	}
-	if m.instance != nil {
-		edges = append(edges, agent.EdgeInstance)
-	}
-	if m.jobs != nil {
-		edges = append(edges, agent.EdgeJobs)
-	}
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *AgentMutation) AddedIDs(name string) []ent.Value {
-	switch name {
-	case agent.EdgeOrganization:
-		if id := m.organization; id != nil {
-			return []ent.Value{*id}
-		}
-	case agent.EdgeInstance:
-		if id := m.instance; id != nil {
-			return []ent.Value{*id}
-		}
-	case agent.EdgeJobs:
-		ids := make([]ent.Value, 0, len(m.jobs))
-		for id := range m.jobs {
-			ids = append(ids, id)
-		}
-		return ids
-	}
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *AgentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
-	if m.removedjobs != nil {
-		edges = append(edges, agent.EdgeJobs)
-	}
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *AgentMutation) RemovedIDs(name string) []ent.Value {
-	switch name {
-	case agent.EdgeJobs:
-		ids := make([]ent.Value, 0, len(m.removedjobs))
-		for id := range m.removedjobs {
-			ids = append(ids, id)
-		}
-		return ids
-	}
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *AgentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
-	if m.clearedorganization {
-		edges = append(edges, agent.EdgeOrganization)
-	}
-	if m.clearedinstance {
-		edges = append(edges, agent.EdgeInstance)
-	}
-	if m.clearedjobs {
-		edges = append(edges, agent.EdgeJobs)
-	}
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *AgentMutation) EdgeCleared(name string) bool {
-	switch name {
-	case agent.EdgeOrganization:
-		return m.clearedorganization
-	case agent.EdgeInstance:
-		return m.clearedinstance
-	case agent.EdgeJobs:
-		return m.clearedjobs
-	}
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *AgentMutation) ClearEdge(name string) error {
-	switch name {
-	case agent.EdgeOrganization:
-		m.ClearOrganization()
-		return nil
-	case agent.EdgeInstance:
-		m.ClearInstance()
-		return nil
-	}
-	return fmt.Errorf("unknown Agent unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *AgentMutation) ResetEdge(name string) error {
-	switch name {
-	case agent.EdgeOrganization:
-		m.ResetOrganization()
-		return nil
-	case agent.EdgeInstance:
-		m.ResetInstance()
-		return nil
-	case agent.EdgeJobs:
-		m.ResetJobs()
-		return nil
-	}
-	return fmt.Errorf("unknown Agent edge %s", name)
-}
-
-// AgentJobMutation represents an operation that mutates the AgentJob nodes in the graph.
-type AgentJobMutation struct {
-	config
-	op                   Op
-	typ                  string
-	id                   *int
-	public_id            *uuid.UUID
-	status               *string
-	assigned_at          *time.Time
-	started_at           *time.Time
-	completed_at         *time.Time
-	job_type             *string
-	job_token            *uuid.UUID
-	job_token_expires_at *time.Time
-	secret_tokens        *map[string]secretref.TokenRef
-	job_config           *map[string]interface{}
-	result_output        *string
-	result_error         *string
-	clearedFields        map[string]struct{}
-	agent                *int
-	clearedagent         bool
-	deploy               *int
-	cleareddeploy        bool
-	deploy_step          *int
-	cleareddeploy_step   bool
-	organization         *int
-	clearedorganization  bool
-	done                 bool
-	oldValue             func(context.Context) (*AgentJob, error)
-	predicates           []predicate.AgentJob
-}
-
-var _ ent.Mutation = (*AgentJobMutation)(nil)
-
-// agentjobOption allows management of the mutation configuration using functional options.
-type agentjobOption func(*AgentJobMutation)
-
-// newAgentJobMutation creates new mutation for the AgentJob entity.
-func newAgentJobMutation(c config, op Op, opts ...agentjobOption) *AgentJobMutation {
-	m := &AgentJobMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeAgentJob,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withAgentJobID sets the ID field of the mutation.
-func withAgentJobID(id int) agentjobOption {
-	return func(m *AgentJobMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *AgentJob
-		)
-		m.oldValue = func(ctx context.Context) (*AgentJob, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().AgentJob.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withAgentJob sets the old AgentJob of the mutation.
-func withAgentJob(node *AgentJob) agentjobOption {
-	return func(m *AgentJobMutation) {
-		m.oldValue = func(context.Context) (*AgentJob, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m AgentJobMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m AgentJobMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of AgentJob entities.
-func (m *AgentJobMutation) SetID(id int) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *AgentJobMutation) ID() (id int, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *AgentJobMutation) IDs(ctx context.Context) ([]int, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []int{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().AgentJob.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetPublicID sets the "public_id" field.
-func (m *AgentJobMutation) SetPublicID(u uuid.UUID) {
-	m.public_id = &u
-}
-
-// PublicID returns the value of the "public_id" field in the mutation.
-func (m *AgentJobMutation) PublicID() (r uuid.UUID, exists bool) {
-	v := m.public_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldPublicID returns the old "public_id" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldPublicID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldPublicID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldPublicID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldPublicID: %w", err)
-	}
-	return oldValue.PublicID, nil
-}
-
-// ResetPublicID resets all changes to the "public_id" field.
-func (m *AgentJobMutation) ResetPublicID() {
-	m.public_id = nil
-}
-
-// SetAgentID sets the "agent_id" field.
-func (m *AgentJobMutation) SetAgentID(i int) {
-	m.agent = &i
-}
-
-// AgentID returns the value of the "agent_id" field in the mutation.
-func (m *AgentJobMutation) AgentID() (r int, exists bool) {
-	v := m.agent
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldAgentID returns the old "agent_id" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldAgentID(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAgentID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAgentID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAgentID: %w", err)
-	}
-	return oldValue.AgentID, nil
-}
-
-// ResetAgentID resets all changes to the "agent_id" field.
-func (m *AgentJobMutation) ResetAgentID() {
-	m.agent = nil
-}
-
-// SetDeployID sets the "deploy_id" field.
-func (m *AgentJobMutation) SetDeployID(i int) {
-	m.deploy = &i
-}
-
-// DeployID returns the value of the "deploy_id" field in the mutation.
-func (m *AgentJobMutation) DeployID() (r int, exists bool) {
-	v := m.deploy
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldDeployID returns the old "deploy_id" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldDeployID(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDeployID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDeployID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDeployID: %w", err)
-	}
-	return oldValue.DeployID, nil
-}
-
-// ResetDeployID resets all changes to the "deploy_id" field.
-func (m *AgentJobMutation) ResetDeployID() {
-	m.deploy = nil
-}
-
-// SetDeployStepID sets the "deploy_step_id" field.
-func (m *AgentJobMutation) SetDeployStepID(i int) {
-	m.deploy_step = &i
-}
-
-// DeployStepID returns the value of the "deploy_step_id" field in the mutation.
-func (m *AgentJobMutation) DeployStepID() (r int, exists bool) {
-	v := m.deploy_step
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldDeployStepID returns the old "deploy_step_id" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldDeployStepID(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDeployStepID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDeployStepID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDeployStepID: %w", err)
-	}
-	return oldValue.DeployStepID, nil
-}
-
-// ClearDeployStepID clears the value of the "deploy_step_id" field.
-func (m *AgentJobMutation) ClearDeployStepID() {
-	m.deploy_step = nil
-	m.clearedFields[agentjob.FieldDeployStepID] = struct{}{}
-}
-
-// DeployStepIDCleared returns if the "deploy_step_id" field was cleared in this mutation.
-func (m *AgentJobMutation) DeployStepIDCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldDeployStepID]
-	return ok
-}
-
-// ResetDeployStepID resets all changes to the "deploy_step_id" field.
-func (m *AgentJobMutation) ResetDeployStepID() {
-	m.deploy_step = nil
-	delete(m.clearedFields, agentjob.FieldDeployStepID)
-}
-
-// SetOrganizationID sets the "organization_id" field.
-func (m *AgentJobMutation) SetOrganizationID(i int) {
-	m.organization = &i
-}
-
-// OrganizationID returns the value of the "organization_id" field in the mutation.
-func (m *AgentJobMutation) OrganizationID() (r int, exists bool) {
-	v := m.organization
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldOrganizationID returns the old "organization_id" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldOrganizationID(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldOrganizationID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldOrganizationID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldOrganizationID: %w", err)
-	}
-	return oldValue.OrganizationID, nil
-}
-
-// ResetOrganizationID resets all changes to the "organization_id" field.
-func (m *AgentJobMutation) ResetOrganizationID() {
-	m.organization = nil
-}
-
-// SetStatus sets the "status" field.
-func (m *AgentJobMutation) SetStatus(s string) {
-	m.status = &s
-}
-
-// Status returns the value of the "status" field in the mutation.
-func (m *AgentJobMutation) Status() (r string, exists bool) {
-	v := m.status
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldStatus returns the old "status" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldStatus(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldStatus requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
-	}
-	return oldValue.Status, nil
-}
-
-// ResetStatus resets all changes to the "status" field.
-func (m *AgentJobMutation) ResetStatus() {
-	m.status = nil
-}
-
-// SetAssignedAt sets the "assigned_at" field.
-func (m *AgentJobMutation) SetAssignedAt(t time.Time) {
-	m.assigned_at = &t
-}
-
-// AssignedAt returns the value of the "assigned_at" field in the mutation.
-func (m *AgentJobMutation) AssignedAt() (r time.Time, exists bool) {
-	v := m.assigned_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldAssignedAt returns the old "assigned_at" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldAssignedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAssignedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAssignedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAssignedAt: %w", err)
-	}
-	return oldValue.AssignedAt, nil
-}
-
-// ResetAssignedAt resets all changes to the "assigned_at" field.
-func (m *AgentJobMutation) ResetAssignedAt() {
-	m.assigned_at = nil
-}
-
-// SetStartedAt sets the "started_at" field.
-func (m *AgentJobMutation) SetStartedAt(t time.Time) {
-	m.started_at = &t
-}
-
-// StartedAt returns the value of the "started_at" field in the mutation.
-func (m *AgentJobMutation) StartedAt() (r time.Time, exists bool) {
-	v := m.started_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldStartedAt returns the old "started_at" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldStartedAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldStartedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
-	}
-	return oldValue.StartedAt, nil
-}
-
-// ClearStartedAt clears the value of the "started_at" field.
-func (m *AgentJobMutation) ClearStartedAt() {
-	m.started_at = nil
-	m.clearedFields[agentjob.FieldStartedAt] = struct{}{}
-}
-
-// StartedAtCleared returns if the "started_at" field was cleared in this mutation.
-func (m *AgentJobMutation) StartedAtCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldStartedAt]
-	return ok
-}
-
-// ResetStartedAt resets all changes to the "started_at" field.
-func (m *AgentJobMutation) ResetStartedAt() {
-	m.started_at = nil
-	delete(m.clearedFields, agentjob.FieldStartedAt)
-}
-
-// SetCompletedAt sets the "completed_at" field.
-func (m *AgentJobMutation) SetCompletedAt(t time.Time) {
-	m.completed_at = &t
-}
-
-// CompletedAt returns the value of the "completed_at" field in the mutation.
-func (m *AgentJobMutation) CompletedAt() (r time.Time, exists bool) {
-	v := m.completed_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCompletedAt returns the old "completed_at" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldCompletedAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCompletedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCompletedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCompletedAt: %w", err)
-	}
-	return oldValue.CompletedAt, nil
-}
-
-// ClearCompletedAt clears the value of the "completed_at" field.
-func (m *AgentJobMutation) ClearCompletedAt() {
-	m.completed_at = nil
-	m.clearedFields[agentjob.FieldCompletedAt] = struct{}{}
-}
-
-// CompletedAtCleared returns if the "completed_at" field was cleared in this mutation.
-func (m *AgentJobMutation) CompletedAtCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldCompletedAt]
-	return ok
-}
-
-// ResetCompletedAt resets all changes to the "completed_at" field.
-func (m *AgentJobMutation) ResetCompletedAt() {
-	m.completed_at = nil
-	delete(m.clearedFields, agentjob.FieldCompletedAt)
-}
-
-// SetJobType sets the "job_type" field.
-func (m *AgentJobMutation) SetJobType(s string) {
-	m.job_type = &s
-}
-
-// JobType returns the value of the "job_type" field in the mutation.
-func (m *AgentJobMutation) JobType() (r string, exists bool) {
-	v := m.job_type
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldJobType returns the old "job_type" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldJobType(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldJobType is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldJobType requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldJobType: %w", err)
-	}
-	return oldValue.JobType, nil
-}
-
-// ClearJobType clears the value of the "job_type" field.
-func (m *AgentJobMutation) ClearJobType() {
-	m.job_type = nil
-	m.clearedFields[agentjob.FieldJobType] = struct{}{}
-}
-
-// JobTypeCleared returns if the "job_type" field was cleared in this mutation.
-func (m *AgentJobMutation) JobTypeCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldJobType]
-	return ok
-}
-
-// ResetJobType resets all changes to the "job_type" field.
-func (m *AgentJobMutation) ResetJobType() {
-	m.job_type = nil
-	delete(m.clearedFields, agentjob.FieldJobType)
-}
-
-// SetJobToken sets the "job_token" field.
-func (m *AgentJobMutation) SetJobToken(u uuid.UUID) {
-	m.job_token = &u
-}
-
-// JobToken returns the value of the "job_token" field in the mutation.
-func (m *AgentJobMutation) JobToken() (r uuid.UUID, exists bool) {
-	v := m.job_token
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldJobToken returns the old "job_token" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldJobToken(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldJobToken is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldJobToken requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldJobToken: %w", err)
-	}
-	return oldValue.JobToken, nil
-}
-
-// ClearJobToken clears the value of the "job_token" field.
-func (m *AgentJobMutation) ClearJobToken() {
-	m.job_token = nil
-	m.clearedFields[agentjob.FieldJobToken] = struct{}{}
-}
-
-// JobTokenCleared returns if the "job_token" field was cleared in this mutation.
-func (m *AgentJobMutation) JobTokenCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldJobToken]
-	return ok
-}
-
-// ResetJobToken resets all changes to the "job_token" field.
-func (m *AgentJobMutation) ResetJobToken() {
-	m.job_token = nil
-	delete(m.clearedFields, agentjob.FieldJobToken)
-}
-
-// SetJobTokenExpiresAt sets the "job_token_expires_at" field.
-func (m *AgentJobMutation) SetJobTokenExpiresAt(t time.Time) {
-	m.job_token_expires_at = &t
-}
-
-// JobTokenExpiresAt returns the value of the "job_token_expires_at" field in the mutation.
-func (m *AgentJobMutation) JobTokenExpiresAt() (r time.Time, exists bool) {
-	v := m.job_token_expires_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldJobTokenExpiresAt returns the old "job_token_expires_at" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldJobTokenExpiresAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldJobTokenExpiresAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldJobTokenExpiresAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldJobTokenExpiresAt: %w", err)
-	}
-	return oldValue.JobTokenExpiresAt, nil
-}
-
-// ClearJobTokenExpiresAt clears the value of the "job_token_expires_at" field.
-func (m *AgentJobMutation) ClearJobTokenExpiresAt() {
-	m.job_token_expires_at = nil
-	m.clearedFields[agentjob.FieldJobTokenExpiresAt] = struct{}{}
-}
-
-// JobTokenExpiresAtCleared returns if the "job_token_expires_at" field was cleared in this mutation.
-func (m *AgentJobMutation) JobTokenExpiresAtCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldJobTokenExpiresAt]
-	return ok
-}
-
-// ResetJobTokenExpiresAt resets all changes to the "job_token_expires_at" field.
-func (m *AgentJobMutation) ResetJobTokenExpiresAt() {
-	m.job_token_expires_at = nil
-	delete(m.clearedFields, agentjob.FieldJobTokenExpiresAt)
-}
-
-// SetSecretTokens sets the "secret_tokens" field.
-func (m *AgentJobMutation) SetSecretTokens(mr map[string]secretref.TokenRef) {
-	m.secret_tokens = &mr
-}
-
-// SecretTokens returns the value of the "secret_tokens" field in the mutation.
-func (m *AgentJobMutation) SecretTokens() (r map[string]secretref.TokenRef, exists bool) {
-	v := m.secret_tokens
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSecretTokens returns the old "secret_tokens" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldSecretTokens(ctx context.Context) (v map[string]secretref.TokenRef, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSecretTokens is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSecretTokens requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSecretTokens: %w", err)
-	}
-	return oldValue.SecretTokens, nil
-}
-
-// ClearSecretTokens clears the value of the "secret_tokens" field.
-func (m *AgentJobMutation) ClearSecretTokens() {
-	m.secret_tokens = nil
-	m.clearedFields[agentjob.FieldSecretTokens] = struct{}{}
-}
-
-// SecretTokensCleared returns if the "secret_tokens" field was cleared in this mutation.
-func (m *AgentJobMutation) SecretTokensCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldSecretTokens]
-	return ok
-}
-
-// ResetSecretTokens resets all changes to the "secret_tokens" field.
-func (m *AgentJobMutation) ResetSecretTokens() {
-	m.secret_tokens = nil
-	delete(m.clearedFields, agentjob.FieldSecretTokens)
-}
-
-// SetJobConfig sets the "job_config" field.
-func (m *AgentJobMutation) SetJobConfig(value map[string]interface{}) {
-	m.job_config = &value
-}
-
-// JobConfig returns the value of the "job_config" field in the mutation.
-func (m *AgentJobMutation) JobConfig() (r map[string]interface{}, exists bool) {
-	v := m.job_config
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldJobConfig returns the old "job_config" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldJobConfig(ctx context.Context) (v map[string]interface{}, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldJobConfig is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldJobConfig requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldJobConfig: %w", err)
-	}
-	return oldValue.JobConfig, nil
-}
-
-// ClearJobConfig clears the value of the "job_config" field.
-func (m *AgentJobMutation) ClearJobConfig() {
-	m.job_config = nil
-	m.clearedFields[agentjob.FieldJobConfig] = struct{}{}
-}
-
-// JobConfigCleared returns if the "job_config" field was cleared in this mutation.
-func (m *AgentJobMutation) JobConfigCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldJobConfig]
-	return ok
-}
-
-// ResetJobConfig resets all changes to the "job_config" field.
-func (m *AgentJobMutation) ResetJobConfig() {
-	m.job_config = nil
-	delete(m.clearedFields, agentjob.FieldJobConfig)
-}
-
-// SetResultOutput sets the "result_output" field.
-func (m *AgentJobMutation) SetResultOutput(s string) {
-	m.result_output = &s
-}
-
-// ResultOutput returns the value of the "result_output" field in the mutation.
-func (m *AgentJobMutation) ResultOutput() (r string, exists bool) {
-	v := m.result_output
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldResultOutput returns the old "result_output" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldResultOutput(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldResultOutput is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldResultOutput requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldResultOutput: %w", err)
-	}
-	return oldValue.ResultOutput, nil
-}
-
-// ClearResultOutput clears the value of the "result_output" field.
-func (m *AgentJobMutation) ClearResultOutput() {
-	m.result_output = nil
-	m.clearedFields[agentjob.FieldResultOutput] = struct{}{}
-}
-
-// ResultOutputCleared returns if the "result_output" field was cleared in this mutation.
-func (m *AgentJobMutation) ResultOutputCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldResultOutput]
-	return ok
-}
-
-// ResetResultOutput resets all changes to the "result_output" field.
-func (m *AgentJobMutation) ResetResultOutput() {
-	m.result_output = nil
-	delete(m.clearedFields, agentjob.FieldResultOutput)
-}
-
-// SetResultError sets the "result_error" field.
-func (m *AgentJobMutation) SetResultError(s string) {
-	m.result_error = &s
-}
-
-// ResultError returns the value of the "result_error" field in the mutation.
-func (m *AgentJobMutation) ResultError() (r string, exists bool) {
-	v := m.result_error
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldResultError returns the old "result_error" field's value of the AgentJob entity.
-// If the AgentJob object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentJobMutation) OldResultError(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldResultError is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldResultError requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldResultError: %w", err)
-	}
-	return oldValue.ResultError, nil
-}
-
-// ClearResultError clears the value of the "result_error" field.
-func (m *AgentJobMutation) ClearResultError() {
-	m.result_error = nil
-	m.clearedFields[agentjob.FieldResultError] = struct{}{}
-}
-
-// ResultErrorCleared returns if the "result_error" field was cleared in this mutation.
-func (m *AgentJobMutation) ResultErrorCleared() bool {
-	_, ok := m.clearedFields[agentjob.FieldResultError]
-	return ok
-}
-
-// ResetResultError resets all changes to the "result_error" field.
-func (m *AgentJobMutation) ResetResultError() {
-	m.result_error = nil
-	delete(m.clearedFields, agentjob.FieldResultError)
-}
-
-// ClearAgent clears the "agent" edge to the Agent entity.
-func (m *AgentJobMutation) ClearAgent() {
-	m.clearedagent = true
-	m.clearedFields[agentjob.FieldAgentID] = struct{}{}
-}
-
-// AgentCleared reports if the "agent" edge to the Agent entity was cleared.
-func (m *AgentJobMutation) AgentCleared() bool {
-	return m.clearedagent
-}
-
-// AgentIDs returns the "agent" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// AgentID instead. It exists only for internal usage by the builders.
-func (m *AgentJobMutation) AgentIDs() (ids []int) {
-	if id := m.agent; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetAgent resets all changes to the "agent" edge.
-func (m *AgentJobMutation) ResetAgent() {
-	m.agent = nil
-	m.clearedagent = false
-}
-
-// ClearDeploy clears the "deploy" edge to the Deploy entity.
-func (m *AgentJobMutation) ClearDeploy() {
-	m.cleareddeploy = true
-	m.clearedFields[agentjob.FieldDeployID] = struct{}{}
-}
-
-// DeployCleared reports if the "deploy" edge to the Deploy entity was cleared.
-func (m *AgentJobMutation) DeployCleared() bool {
-	return m.cleareddeploy
-}
-
-// DeployIDs returns the "deploy" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// DeployID instead. It exists only for internal usage by the builders.
-func (m *AgentJobMutation) DeployIDs() (ids []int) {
-	if id := m.deploy; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetDeploy resets all changes to the "deploy" edge.
-func (m *AgentJobMutation) ResetDeploy() {
-	m.deploy = nil
-	m.cleareddeploy = false
-}
-
-// ClearDeployStep clears the "deploy_step" edge to the DeployStep entity.
-func (m *AgentJobMutation) ClearDeployStep() {
-	m.cleareddeploy_step = true
-	m.clearedFields[agentjob.FieldDeployStepID] = struct{}{}
-}
-
-// DeployStepCleared reports if the "deploy_step" edge to the DeployStep entity was cleared.
-func (m *AgentJobMutation) DeployStepCleared() bool {
-	return m.DeployStepIDCleared() || m.cleareddeploy_step
-}
-
-// DeployStepIDs returns the "deploy_step" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// DeployStepID instead. It exists only for internal usage by the builders.
-func (m *AgentJobMutation) DeployStepIDs() (ids []int) {
-	if id := m.deploy_step; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetDeployStep resets all changes to the "deploy_step" edge.
-func (m *AgentJobMutation) ResetDeployStep() {
-	m.deploy_step = nil
-	m.cleareddeploy_step = false
-}
-
-// ClearOrganization clears the "organization" edge to the Organization entity.
-func (m *AgentJobMutation) ClearOrganization() {
-	m.clearedorganization = true
-	m.clearedFields[agentjob.FieldOrganizationID] = struct{}{}
-}
-
-// OrganizationCleared reports if the "organization" edge to the Organization entity was cleared.
-func (m *AgentJobMutation) OrganizationCleared() bool {
-	return m.clearedorganization
-}
-
-// OrganizationIDs returns the "organization" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// OrganizationID instead. It exists only for internal usage by the builders.
-func (m *AgentJobMutation) OrganizationIDs() (ids []int) {
-	if id := m.organization; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetOrganization resets all changes to the "organization" edge.
-func (m *AgentJobMutation) ResetOrganization() {
-	m.organization = nil
-	m.clearedorganization = false
-}
-
-// Where appends a list predicates to the AgentJobMutation builder.
-func (m *AgentJobMutation) Where(ps ...predicate.AgentJob) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the AgentJobMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *AgentJobMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.AgentJob, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *AgentJobMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *AgentJobMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (AgentJob).
-func (m *AgentJobMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *AgentJobMutation) Fields() []string {
-	fields := make([]string, 0, 16)
-	if m.public_id != nil {
-		fields = append(fields, agentjob.FieldPublicID)
-	}
-	if m.agent != nil {
-		fields = append(fields, agentjob.FieldAgentID)
-	}
-	if m.deploy != nil {
-		fields = append(fields, agentjob.FieldDeployID)
-	}
-	if m.deploy_step != nil {
-		fields = append(fields, agentjob.FieldDeployStepID)
-	}
-	if m.organization != nil {
-		fields = append(fields, agentjob.FieldOrganizationID)
-	}
-	if m.status != nil {
-		fields = append(fields, agentjob.FieldStatus)
-	}
-	if m.assigned_at != nil {
-		fields = append(fields, agentjob.FieldAssignedAt)
-	}
-	if m.started_at != nil {
-		fields = append(fields, agentjob.FieldStartedAt)
-	}
-	if m.completed_at != nil {
-		fields = append(fields, agentjob.FieldCompletedAt)
-	}
-	if m.job_type != nil {
-		fields = append(fields, agentjob.FieldJobType)
-	}
-	if m.job_token != nil {
-		fields = append(fields, agentjob.FieldJobToken)
-	}
-	if m.job_token_expires_at != nil {
-		fields = append(fields, agentjob.FieldJobTokenExpiresAt)
-	}
-	if m.secret_tokens != nil {
-		fields = append(fields, agentjob.FieldSecretTokens)
-	}
-	if m.job_config != nil {
-		fields = append(fields, agentjob.FieldJobConfig)
-	}
-	if m.result_output != nil {
-		fields = append(fields, agentjob.FieldResultOutput)
-	}
-	if m.result_error != nil {
-		fields = append(fields, agentjob.FieldResultError)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *AgentJobMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case agentjob.FieldPublicID:
-		return m.PublicID()
-	case agentjob.FieldAgentID:
-		return m.AgentID()
-	case agentjob.FieldDeployID:
-		return m.DeployID()
-	case agentjob.FieldDeployStepID:
-		return m.DeployStepID()
-	case agentjob.FieldOrganizationID:
-		return m.OrganizationID()
-	case agentjob.FieldStatus:
-		return m.Status()
-	case agentjob.FieldAssignedAt:
-		return m.AssignedAt()
-	case agentjob.FieldStartedAt:
-		return m.StartedAt()
-	case agentjob.FieldCompletedAt:
-		return m.CompletedAt()
-	case agentjob.FieldJobType:
-		return m.JobType()
-	case agentjob.FieldJobToken:
-		return m.JobToken()
-	case agentjob.FieldJobTokenExpiresAt:
-		return m.JobTokenExpiresAt()
-	case agentjob.FieldSecretTokens:
-		return m.SecretTokens()
-	case agentjob.FieldJobConfig:
-		return m.JobConfig()
-	case agentjob.FieldResultOutput:
-		return m.ResultOutput()
-	case agentjob.FieldResultError:
-		return m.ResultError()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *AgentJobMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case agentjob.FieldPublicID:
-		return m.OldPublicID(ctx)
-	case agentjob.FieldAgentID:
-		return m.OldAgentID(ctx)
-	case agentjob.FieldDeployID:
-		return m.OldDeployID(ctx)
-	case agentjob.FieldDeployStepID:
-		return m.OldDeployStepID(ctx)
-	case agentjob.FieldOrganizationID:
-		return m.OldOrganizationID(ctx)
-	case agentjob.FieldStatus:
-		return m.OldStatus(ctx)
-	case agentjob.FieldAssignedAt:
-		return m.OldAssignedAt(ctx)
-	case agentjob.FieldStartedAt:
-		return m.OldStartedAt(ctx)
-	case agentjob.FieldCompletedAt:
-		return m.OldCompletedAt(ctx)
-	case agentjob.FieldJobType:
-		return m.OldJobType(ctx)
-	case agentjob.FieldJobToken:
-		return m.OldJobToken(ctx)
-	case agentjob.FieldJobTokenExpiresAt:
-		return m.OldJobTokenExpiresAt(ctx)
-	case agentjob.FieldSecretTokens:
-		return m.OldSecretTokens(ctx)
-	case agentjob.FieldJobConfig:
-		return m.OldJobConfig(ctx)
-	case agentjob.FieldResultOutput:
-		return m.OldResultOutput(ctx)
-	case agentjob.FieldResultError:
-		return m.OldResultError(ctx)
-	}
-	return nil, fmt.Errorf("unknown AgentJob field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *AgentJobMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case agentjob.FieldPublicID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetPublicID(v)
-		return nil
-	case agentjob.FieldAgentID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetAgentID(v)
-		return nil
-	case agentjob.FieldDeployID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetDeployID(v)
-		return nil
-	case agentjob.FieldDeployStepID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetDeployStepID(v)
-		return nil
-	case agentjob.FieldOrganizationID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetOrganizationID(v)
-		return nil
-	case agentjob.FieldStatus:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetStatus(v)
-		return nil
-	case agentjob.FieldAssignedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetAssignedAt(v)
-		return nil
-	case agentjob.FieldStartedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetStartedAt(v)
-		return nil
-	case agentjob.FieldCompletedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCompletedAt(v)
-		return nil
-	case agentjob.FieldJobType:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetJobType(v)
-		return nil
-	case agentjob.FieldJobToken:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetJobToken(v)
-		return nil
-	case agentjob.FieldJobTokenExpiresAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetJobTokenExpiresAt(v)
-		return nil
-	case agentjob.FieldSecretTokens:
-		v, ok := value.(map[string]secretref.TokenRef)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSecretTokens(v)
-		return nil
-	case agentjob.FieldJobConfig:
-		v, ok := value.(map[string]interface{})
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetJobConfig(v)
-		return nil
-	case agentjob.FieldResultOutput:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetResultOutput(v)
-		return nil
-	case agentjob.FieldResultError:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetResultError(v)
-		return nil
-	}
-	return fmt.Errorf("unknown AgentJob field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *AgentJobMutation) AddedFields() []string {
-	var fields []string
-	return fields
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *AgentJobMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	}
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *AgentJobMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown AgentJob numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *AgentJobMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(agentjob.FieldDeployStepID) {
-		fields = append(fields, agentjob.FieldDeployStepID)
-	}
-	if m.FieldCleared(agentjob.FieldStartedAt) {
-		fields = append(fields, agentjob.FieldStartedAt)
-	}
-	if m.FieldCleared(agentjob.FieldCompletedAt) {
-		fields = append(fields, agentjob.FieldCompletedAt)
-	}
-	if m.FieldCleared(agentjob.FieldJobType) {
-		fields = append(fields, agentjob.FieldJobType)
-	}
-	if m.FieldCleared(agentjob.FieldJobToken) {
-		fields = append(fields, agentjob.FieldJobToken)
-	}
-	if m.FieldCleared(agentjob.FieldJobTokenExpiresAt) {
-		fields = append(fields, agentjob.FieldJobTokenExpiresAt)
-	}
-	if m.FieldCleared(agentjob.FieldSecretTokens) {
-		fields = append(fields, agentjob.FieldSecretTokens)
-	}
-	if m.FieldCleared(agentjob.FieldJobConfig) {
-		fields = append(fields, agentjob.FieldJobConfig)
-	}
-	if m.FieldCleared(agentjob.FieldResultOutput) {
-		fields = append(fields, agentjob.FieldResultOutput)
-	}
-	if m.FieldCleared(agentjob.FieldResultError) {
-		fields = append(fields, agentjob.FieldResultError)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *AgentJobMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *AgentJobMutation) ClearField(name string) error {
-	switch name {
-	case agentjob.FieldDeployStepID:
-		m.ClearDeployStepID()
-		return nil
-	case agentjob.FieldStartedAt:
-		m.ClearStartedAt()
-		return nil
-	case agentjob.FieldCompletedAt:
-		m.ClearCompletedAt()
-		return nil
-	case agentjob.FieldJobType:
-		m.ClearJobType()
-		return nil
-	case agentjob.FieldJobToken:
-		m.ClearJobToken()
-		return nil
-	case agentjob.FieldJobTokenExpiresAt:
-		m.ClearJobTokenExpiresAt()
-		return nil
-	case agentjob.FieldSecretTokens:
-		m.ClearSecretTokens()
-		return nil
-	case agentjob.FieldJobConfig:
-		m.ClearJobConfig()
-		return nil
-	case agentjob.FieldResultOutput:
-		m.ClearResultOutput()
-		return nil
-	case agentjob.FieldResultError:
-		m.ClearResultError()
-		return nil
-	}
-	return fmt.Errorf("unknown AgentJob nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *AgentJobMutation) ResetField(name string) error {
-	switch name {
-	case agentjob.FieldPublicID:
-		m.ResetPublicID()
-		return nil
-	case agentjob.FieldAgentID:
-		m.ResetAgentID()
-		return nil
-	case agentjob.FieldDeployID:
-		m.ResetDeployID()
-		return nil
-	case agentjob.FieldDeployStepID:
-		m.ResetDeployStepID()
-		return nil
-	case agentjob.FieldOrganizationID:
-		m.ResetOrganizationID()
-		return nil
-	case agentjob.FieldStatus:
-		m.ResetStatus()
-		return nil
-	case agentjob.FieldAssignedAt:
-		m.ResetAssignedAt()
-		return nil
-	case agentjob.FieldStartedAt:
-		m.ResetStartedAt()
-		return nil
-	case agentjob.FieldCompletedAt:
-		m.ResetCompletedAt()
-		return nil
-	case agentjob.FieldJobType:
-		m.ResetJobType()
-		return nil
-	case agentjob.FieldJobToken:
-		m.ResetJobToken()
-		return nil
-	case agentjob.FieldJobTokenExpiresAt:
-		m.ResetJobTokenExpiresAt()
-		return nil
-	case agentjob.FieldSecretTokens:
-		m.ResetSecretTokens()
-		return nil
-	case agentjob.FieldJobConfig:
-		m.ResetJobConfig()
-		return nil
-	case agentjob.FieldResultOutput:
-		m.ResetResultOutput()
-		return nil
-	case agentjob.FieldResultError:
-		m.ResetResultError()
-		return nil
-	}
-	return fmt.Errorf("unknown AgentJob field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *AgentJobMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
-	if m.agent != nil {
-		edges = append(edges, agentjob.EdgeAgent)
-	}
-	if m.deploy != nil {
-		edges = append(edges, agentjob.EdgeDeploy)
-	}
-	if m.deploy_step != nil {
-		edges = append(edges, agentjob.EdgeDeployStep)
-	}
-	if m.organization != nil {
-		edges = append(edges, agentjob.EdgeOrganization)
-	}
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *AgentJobMutation) AddedIDs(name string) []ent.Value {
-	switch name {
-	case agentjob.EdgeAgent:
-		if id := m.agent; id != nil {
-			return []ent.Value{*id}
-		}
-	case agentjob.EdgeDeploy:
-		if id := m.deploy; id != nil {
-			return []ent.Value{*id}
-		}
-	case agentjob.EdgeDeployStep:
-		if id := m.deploy_step; id != nil {
-			return []ent.Value{*id}
-		}
-	case agentjob.EdgeOrganization:
-		if id := m.organization; id != nil {
-			return []ent.Value{*id}
-		}
-	}
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *AgentJobMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *AgentJobMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *AgentJobMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
-	if m.clearedagent {
-		edges = append(edges, agentjob.EdgeAgent)
-	}
-	if m.cleareddeploy {
-		edges = append(edges, agentjob.EdgeDeploy)
-	}
-	if m.cleareddeploy_step {
-		edges = append(edges, agentjob.EdgeDeployStep)
-	}
-	if m.clearedorganization {
-		edges = append(edges, agentjob.EdgeOrganization)
-	}
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *AgentJobMutation) EdgeCleared(name string) bool {
-	switch name {
-	case agentjob.EdgeAgent:
-		return m.clearedagent
-	case agentjob.EdgeDeploy:
-		return m.cleareddeploy
-	case agentjob.EdgeDeployStep:
-		return m.cleareddeploy_step
-	case agentjob.EdgeOrganization:
-		return m.clearedorganization
-	}
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *AgentJobMutation) ClearEdge(name string) error {
-	switch name {
-	case agentjob.EdgeAgent:
-		m.ClearAgent()
-		return nil
-	case agentjob.EdgeDeploy:
-		m.ClearDeploy()
-		return nil
-	case agentjob.EdgeDeployStep:
-		m.ClearDeployStep()
-		return nil
-	case agentjob.EdgeOrganization:
-		m.ClearOrganization()
-		return nil
-	}
-	return fmt.Errorf("unknown AgentJob unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *AgentJobMutation) ResetEdge(name string) error {
-	switch name {
-	case agentjob.EdgeAgent:
-		m.ResetAgent()
-		return nil
-	case agentjob.EdgeDeploy:
-		m.ResetDeploy()
-		return nil
-	case agentjob.EdgeDeployStep:
-		m.ResetDeployStep()
-		return nil
-	case agentjob.EdgeOrganization:
-		m.ResetOrganization()
-		return nil
-	}
-	return fmt.Errorf("unknown AgentJob edge %s", name)
-}
-
-// AgentTokenMutation represents an operation that mutates the AgentToken nodes in the graph.
-type AgentTokenMutation struct {
-	config
-	op                  Op
-	typ                 string
-	id                  *int
-	token               *uuid.UUID
-	created_at          *time.Time
-	expires_at          *time.Time
-	used                *bool
-	clearedFields       map[string]struct{}
-	organization        *int
-	clearedorganization bool
-	done                bool
-	oldValue            func(context.Context) (*AgentToken, error)
-	predicates          []predicate.AgentToken
-}
-
-var _ ent.Mutation = (*AgentTokenMutation)(nil)
-
-// agenttokenOption allows management of the mutation configuration using functional options.
-type agenttokenOption func(*AgentTokenMutation)
-
-// newAgentTokenMutation creates new mutation for the AgentToken entity.
-func newAgentTokenMutation(c config, op Op, opts ...agenttokenOption) *AgentTokenMutation {
-	m := &AgentTokenMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeAgentToken,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withAgentTokenID sets the ID field of the mutation.
-func withAgentTokenID(id int) agenttokenOption {
-	return func(m *AgentTokenMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *AgentToken
-		)
-		m.oldValue = func(ctx context.Context) (*AgentToken, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().AgentToken.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withAgentToken sets the old AgentToken of the mutation.
-func withAgentToken(node *AgentToken) agenttokenOption {
-	return func(m *AgentTokenMutation) {
-		m.oldValue = func(context.Context) (*AgentToken, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m AgentTokenMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m AgentTokenMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of AgentToken entities.
-func (m *AgentTokenMutation) SetID(id int) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *AgentTokenMutation) ID() (id int, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *AgentTokenMutation) IDs(ctx context.Context) ([]int, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []int{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().AgentToken.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetToken sets the "token" field.
-func (m *AgentTokenMutation) SetToken(u uuid.UUID) {
-	m.token = &u
-}
-
-// Token returns the value of the "token" field in the mutation.
-func (m *AgentTokenMutation) Token() (r uuid.UUID, exists bool) {
-	v := m.token
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldToken returns the old "token" field's value of the AgentToken entity.
-// If the AgentToken object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentTokenMutation) OldToken(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldToken is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldToken requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldToken: %w", err)
-	}
-	return oldValue.Token, nil
-}
-
-// ResetToken resets all changes to the "token" field.
-func (m *AgentTokenMutation) ResetToken() {
-	m.token = nil
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *AgentTokenMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *AgentTokenMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the AgentToken entity.
-// If the AgentToken object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentTokenMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *AgentTokenMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetExpiresAt sets the "expires_at" field.
-func (m *AgentTokenMutation) SetExpiresAt(t time.Time) {
-	m.expires_at = &t
-}
-
-// ExpiresAt returns the value of the "expires_at" field in the mutation.
-func (m *AgentTokenMutation) ExpiresAt() (r time.Time, exists bool) {
-	v := m.expires_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldExpiresAt returns the old "expires_at" field's value of the AgentToken entity.
-// If the AgentToken object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentTokenMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
-	}
-	return oldValue.ExpiresAt, nil
-}
-
-// ResetExpiresAt resets all changes to the "expires_at" field.
-func (m *AgentTokenMutation) ResetExpiresAt() {
-	m.expires_at = nil
-}
-
-// SetUsed sets the "used" field.
-func (m *AgentTokenMutation) SetUsed(b bool) {
-	m.used = &b
-}
-
-// Used returns the value of the "used" field in the mutation.
-func (m *AgentTokenMutation) Used() (r bool, exists bool) {
-	v := m.used
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUsed returns the old "used" field's value of the AgentToken entity.
-// If the AgentToken object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentTokenMutation) OldUsed(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUsed is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUsed requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUsed: %w", err)
-	}
-	return oldValue.Used, nil
-}
-
-// ResetUsed resets all changes to the "used" field.
-func (m *AgentTokenMutation) ResetUsed() {
-	m.used = nil
-}
-
-// SetOrganizationID sets the "organization_id" field.
-func (m *AgentTokenMutation) SetOrganizationID(i int) {
-	m.organization = &i
-}
-
-// OrganizationID returns the value of the "organization_id" field in the mutation.
-func (m *AgentTokenMutation) OrganizationID() (r int, exists bool) {
-	v := m.organization
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldOrganizationID returns the old "organization_id" field's value of the AgentToken entity.
-// If the AgentToken object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentTokenMutation) OldOrganizationID(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldOrganizationID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldOrganizationID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldOrganizationID: %w", err)
-	}
-	return oldValue.OrganizationID, nil
-}
-
-// ResetOrganizationID resets all changes to the "organization_id" field.
-func (m *AgentTokenMutation) ResetOrganizationID() {
-	m.organization = nil
-}
-
-// ClearOrganization clears the "organization" edge to the Organization entity.
-func (m *AgentTokenMutation) ClearOrganization() {
-	m.clearedorganization = true
-	m.clearedFields[agenttoken.FieldOrganizationID] = struct{}{}
-}
-
-// OrganizationCleared reports if the "organization" edge to the Organization entity was cleared.
-func (m *AgentTokenMutation) OrganizationCleared() bool {
-	return m.clearedorganization
-}
-
-// OrganizationIDs returns the "organization" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// OrganizationID instead. It exists only for internal usage by the builders.
-func (m *AgentTokenMutation) OrganizationIDs() (ids []int) {
-	if id := m.organization; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetOrganization resets all changes to the "organization" edge.
-func (m *AgentTokenMutation) ResetOrganization() {
-	m.organization = nil
-	m.clearedorganization = false
-}
-
-// Where appends a list predicates to the AgentTokenMutation builder.
-func (m *AgentTokenMutation) Where(ps ...predicate.AgentToken) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the AgentTokenMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *AgentTokenMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.AgentToken, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *AgentTokenMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *AgentTokenMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (AgentToken).
-func (m *AgentTokenMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *AgentTokenMutation) Fields() []string {
-	fields := make([]string, 0, 5)
-	if m.token != nil {
-		fields = append(fields, agenttoken.FieldToken)
-	}
-	if m.created_at != nil {
-		fields = append(fields, agenttoken.FieldCreatedAt)
-	}
-	if m.expires_at != nil {
-		fields = append(fields, agenttoken.FieldExpiresAt)
-	}
-	if m.used != nil {
-		fields = append(fields, agenttoken.FieldUsed)
-	}
-	if m.organization != nil {
-		fields = append(fields, agenttoken.FieldOrganizationID)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *AgentTokenMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case agenttoken.FieldToken:
-		return m.Token()
-	case agenttoken.FieldCreatedAt:
-		return m.CreatedAt()
-	case agenttoken.FieldExpiresAt:
-		return m.ExpiresAt()
-	case agenttoken.FieldUsed:
-		return m.Used()
-	case agenttoken.FieldOrganizationID:
-		return m.OrganizationID()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *AgentTokenMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case agenttoken.FieldToken:
-		return m.OldToken(ctx)
-	case agenttoken.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case agenttoken.FieldExpiresAt:
-		return m.OldExpiresAt(ctx)
-	case agenttoken.FieldUsed:
-		return m.OldUsed(ctx)
-	case agenttoken.FieldOrganizationID:
-		return m.OldOrganizationID(ctx)
-	}
-	return nil, fmt.Errorf("unknown AgentToken field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *AgentTokenMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case agenttoken.FieldToken:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetToken(v)
-		return nil
-	case agenttoken.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case agenttoken.FieldExpiresAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetExpiresAt(v)
-		return nil
-	case agenttoken.FieldUsed:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUsed(v)
-		return nil
-	case agenttoken.FieldOrganizationID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetOrganizationID(v)
-		return nil
-	}
-	return fmt.Errorf("unknown AgentToken field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *AgentTokenMutation) AddedFields() []string {
-	var fields []string
-	return fields
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *AgentTokenMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	}
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *AgentTokenMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown AgentToken numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *AgentTokenMutation) ClearedFields() []string {
-	return nil
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *AgentTokenMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *AgentTokenMutation) ClearField(name string) error {
-	return fmt.Errorf("unknown AgentToken nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *AgentTokenMutation) ResetField(name string) error {
-	switch name {
-	case agenttoken.FieldToken:
-		m.ResetToken()
-		return nil
-	case agenttoken.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case agenttoken.FieldExpiresAt:
-		m.ResetExpiresAt()
-		return nil
-	case agenttoken.FieldUsed:
-		m.ResetUsed()
-		return nil
-	case agenttoken.FieldOrganizationID:
-		m.ResetOrganizationID()
-		return nil
-	}
-	return fmt.Errorf("unknown AgentToken field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *AgentTokenMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.organization != nil {
-		edges = append(edges, agenttoken.EdgeOrganization)
-	}
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *AgentTokenMutation) AddedIDs(name string) []ent.Value {
-	switch name {
-	case agenttoken.EdgeOrganization:
-		if id := m.organization; id != nil {
-			return []ent.Value{*id}
-		}
-	}
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *AgentTokenMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *AgentTokenMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *AgentTokenMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.clearedorganization {
-		edges = append(edges, agenttoken.EdgeOrganization)
-	}
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *AgentTokenMutation) EdgeCleared(name string) bool {
-	switch name {
-	case agenttoken.EdgeOrganization:
-		return m.clearedorganization
-	}
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *AgentTokenMutation) ClearEdge(name string) error {
-	switch name {
-	case agenttoken.EdgeOrganization:
-		m.ClearOrganization()
-		return nil
-	}
-	return fmt.Errorf("unknown AgentToken unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *AgentTokenMutation) ResetEdge(name string) error {
-	switch name {
-	case agenttoken.EdgeOrganization:
-		m.ResetOrganization()
-		return nil
-	}
-	return fmt.Errorf("unknown AgentToken edge %s", name)
 }
 
 // ApplicationMutation represents an operation that mutates the Application nodes in the graph.
@@ -11314,9 +8112,9 @@ type DeployMutation struct {
 	clearedconnected_app          bool
 	rollout_target                *int
 	clearedrollout_target         bool
-	agent_jobs                    map[int]struct{}
-	removedagent_jobs             map[int]struct{}
-	clearedagent_jobs             bool
+	satellite_jobs                map[int]struct{}
+	removedsatellite_jobs         map[int]struct{}
+	clearedsatellite_jobs         bool
 	steps                         map[int]struct{}
 	removedsteps                  map[int]struct{}
 	clearedsteps                  bool
@@ -12430,58 +9228,58 @@ func (m *DeployMutation) ResetRolloutTarget() {
 	m.clearedrollout_target = false
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by ids.
-func (m *DeployMutation) AddAgentJobIDs(ids ...int) {
-	if m.agent_jobs == nil {
-		m.agent_jobs = make(map[int]struct{})
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by ids.
+func (m *DeployMutation) AddSatelliteJobIDs(ids ...int) {
+	if m.satellite_jobs == nil {
+		m.satellite_jobs = make(map[int]struct{})
 	}
 	for i := range ids {
-		m.agent_jobs[ids[i]] = struct{}{}
+		m.satellite_jobs[ids[i]] = struct{}{}
 	}
 }
 
-// ClearAgentJobs clears the "agent_jobs" edge to the AgentJob entity.
-func (m *DeployMutation) ClearAgentJobs() {
-	m.clearedagent_jobs = true
+// ClearSatelliteJobs clears the "satellite_jobs" edge to the SatelliteJob entity.
+func (m *DeployMutation) ClearSatelliteJobs() {
+	m.clearedsatellite_jobs = true
 }
 
-// AgentJobsCleared reports if the "agent_jobs" edge to the AgentJob entity was cleared.
-func (m *DeployMutation) AgentJobsCleared() bool {
-	return m.clearedagent_jobs
+// SatelliteJobsCleared reports if the "satellite_jobs" edge to the SatelliteJob entity was cleared.
+func (m *DeployMutation) SatelliteJobsCleared() bool {
+	return m.clearedsatellite_jobs
 }
 
-// RemoveAgentJobIDs removes the "agent_jobs" edge to the AgentJob entity by IDs.
-func (m *DeployMutation) RemoveAgentJobIDs(ids ...int) {
-	if m.removedagent_jobs == nil {
-		m.removedagent_jobs = make(map[int]struct{})
+// RemoveSatelliteJobIDs removes the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (m *DeployMutation) RemoveSatelliteJobIDs(ids ...int) {
+	if m.removedsatellite_jobs == nil {
+		m.removedsatellite_jobs = make(map[int]struct{})
 	}
 	for i := range ids {
-		delete(m.agent_jobs, ids[i])
-		m.removedagent_jobs[ids[i]] = struct{}{}
+		delete(m.satellite_jobs, ids[i])
+		m.removedsatellite_jobs[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedAgentJobs returns the removed IDs of the "agent_jobs" edge to the AgentJob entity.
-func (m *DeployMutation) RemovedAgentJobsIDs() (ids []int) {
-	for id := range m.removedagent_jobs {
+// RemovedSatelliteJobs returns the removed IDs of the "satellite_jobs" edge to the SatelliteJob entity.
+func (m *DeployMutation) RemovedSatelliteJobsIDs() (ids []int) {
+	for id := range m.removedsatellite_jobs {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// AgentJobsIDs returns the "agent_jobs" edge IDs in the mutation.
-func (m *DeployMutation) AgentJobsIDs() (ids []int) {
-	for id := range m.agent_jobs {
+// SatelliteJobsIDs returns the "satellite_jobs" edge IDs in the mutation.
+func (m *DeployMutation) SatelliteJobsIDs() (ids []int) {
+	for id := range m.satellite_jobs {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetAgentJobs resets all changes to the "agent_jobs" edge.
-func (m *DeployMutation) ResetAgentJobs() {
-	m.agent_jobs = nil
-	m.clearedagent_jobs = false
-	m.removedagent_jobs = nil
+// ResetSatelliteJobs resets all changes to the "satellite_jobs" edge.
+func (m *DeployMutation) ResetSatelliteJobs() {
+	m.satellite_jobs = nil
+	m.clearedsatellite_jobs = false
+	m.removedsatellite_jobs = nil
 }
 
 // AddStepIDs adds the "steps" edge to the DeployStep entity by ids.
@@ -13211,8 +10009,8 @@ func (m *DeployMutation) AddedEdges() []string {
 	if m.rollout_target != nil {
 		edges = append(edges, deploy.EdgeRolloutTarget)
 	}
-	if m.agent_jobs != nil {
-		edges = append(edges, deploy.EdgeAgentJobs)
+	if m.satellite_jobs != nil {
+		edges = append(edges, deploy.EdgeSatelliteJobs)
 	}
 	if m.steps != nil {
 		edges = append(edges, deploy.EdgeSteps)
@@ -13253,9 +10051,9 @@ func (m *DeployMutation) AddedIDs(name string) []ent.Value {
 		if id := m.rollout_target; id != nil {
 			return []ent.Value{*id}
 		}
-	case deploy.EdgeAgentJobs:
-		ids := make([]ent.Value, 0, len(m.agent_jobs))
-		for id := range m.agent_jobs {
+	case deploy.EdgeSatelliteJobs:
+		ids := make([]ent.Value, 0, len(m.satellite_jobs))
+		for id := range m.satellite_jobs {
 			ids = append(ids, id)
 		}
 		return ids
@@ -13290,8 +10088,8 @@ func (m *DeployMutation) AddedIDs(name string) []ent.Value {
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *DeployMutation) RemovedEdges() []string {
 	edges := make([]string, 0, 10)
-	if m.removedagent_jobs != nil {
-		edges = append(edges, deploy.EdgeAgentJobs)
+	if m.removedsatellite_jobs != nil {
+		edges = append(edges, deploy.EdgeSatelliteJobs)
 	}
 	if m.removedsteps != nil {
 		edges = append(edges, deploy.EdgeSteps)
@@ -13312,9 +10110,9 @@ func (m *DeployMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *DeployMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
-	case deploy.EdgeAgentJobs:
-		ids := make([]ent.Value, 0, len(m.removedagent_jobs))
-		for id := range m.removedagent_jobs {
+	case deploy.EdgeSatelliteJobs:
+		ids := make([]ent.Value, 0, len(m.removedsatellite_jobs))
+		for id := range m.removedsatellite_jobs {
 			ids = append(ids, id)
 		}
 		return ids
@@ -13364,8 +10162,8 @@ func (m *DeployMutation) ClearedEdges() []string {
 	if m.clearedrollout_target {
 		edges = append(edges, deploy.EdgeRolloutTarget)
 	}
-	if m.clearedagent_jobs {
-		edges = append(edges, deploy.EdgeAgentJobs)
+	if m.clearedsatellite_jobs {
+		edges = append(edges, deploy.EdgeSatelliteJobs)
 	}
 	if m.clearedsteps {
 		edges = append(edges, deploy.EdgeSteps)
@@ -13396,8 +10194,8 @@ func (m *DeployMutation) EdgeCleared(name string) bool {
 		return m.clearedconnected_app
 	case deploy.EdgeRolloutTarget:
 		return m.clearedrollout_target
-	case deploy.EdgeAgentJobs:
-		return m.clearedagent_jobs
+	case deploy.EdgeSatelliteJobs:
+		return m.clearedsatellite_jobs
 	case deploy.EdgeSteps:
 		return m.clearedsteps
 	case deploy.EdgeCurrentForDimensions:
@@ -13452,8 +10250,8 @@ func (m *DeployMutation) ResetEdge(name string) error {
 	case deploy.EdgeRolloutTarget:
 		m.ResetRolloutTarget()
 		return nil
-	case deploy.EdgeAgentJobs:
-		m.ResetAgentJobs()
+	case deploy.EdgeSatelliteJobs:
+		m.ResetSatelliteJobs()
 		return nil
 	case deploy.EdgeSteps:
 		m.ResetSteps()
@@ -14205,35 +11003,35 @@ func (m *DeployLogMutation) ResetEdge(name string) error {
 // DeployStepMutation represents an operation that mutates the DeployStep nodes in the graph.
 type DeployStepMutation struct {
 	config
-	op                Op
-	typ               string
-	id                *int
-	public_id         *uuid.UUID
-	hook_name         *string
-	step_index        *int
-	addstep_index     *int
-	step_name         *string
-	step_type         *string
-	step_config       *map[string]interface{}
-	status            *deploystep.Status
-	output            *string
-	started_at        *time.Time
-	completed_at      *time.Time
-	error_message     *string
-	external_id       *string
-	created_at        *time.Time
-	clearedFields     map[string]struct{}
-	deploy            *int
-	cleareddeploy     bool
-	agent_jobs        map[int]struct{}
-	removedagent_jobs map[int]struct{}
-	clearedagent_jobs bool
-	log_lines         map[int]struct{}
-	removedlog_lines  map[int]struct{}
-	clearedlog_lines  bool
-	done              bool
-	oldValue          func(context.Context) (*DeployStep, error)
-	predicates        []predicate.DeployStep
+	op                    Op
+	typ                   string
+	id                    *int
+	public_id             *uuid.UUID
+	hook_name             *string
+	step_index            *int
+	addstep_index         *int
+	step_name             *string
+	step_type             *string
+	step_config           *map[string]interface{}
+	status                *deploystep.Status
+	output                *string
+	started_at            *time.Time
+	completed_at          *time.Time
+	error_message         *string
+	external_id           *string
+	created_at            *time.Time
+	clearedFields         map[string]struct{}
+	deploy                *int
+	cleareddeploy         bool
+	satellite_jobs        map[int]struct{}
+	removedsatellite_jobs map[int]struct{}
+	clearedsatellite_jobs bool
+	log_lines             map[int]struct{}
+	removedlog_lines      map[int]struct{}
+	clearedlog_lines      bool
+	done                  bool
+	oldValue              func(context.Context) (*DeployStep, error)
+	predicates            []predicate.DeployStep
 }
 
 var _ ent.Mutation = (*DeployStepMutation)(nil)
@@ -14945,58 +11743,58 @@ func (m *DeployStepMutation) ResetDeploy() {
 	m.cleareddeploy = false
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by ids.
-func (m *DeployStepMutation) AddAgentJobIDs(ids ...int) {
-	if m.agent_jobs == nil {
-		m.agent_jobs = make(map[int]struct{})
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by ids.
+func (m *DeployStepMutation) AddSatelliteJobIDs(ids ...int) {
+	if m.satellite_jobs == nil {
+		m.satellite_jobs = make(map[int]struct{})
 	}
 	for i := range ids {
-		m.agent_jobs[ids[i]] = struct{}{}
+		m.satellite_jobs[ids[i]] = struct{}{}
 	}
 }
 
-// ClearAgentJobs clears the "agent_jobs" edge to the AgentJob entity.
-func (m *DeployStepMutation) ClearAgentJobs() {
-	m.clearedagent_jobs = true
+// ClearSatelliteJobs clears the "satellite_jobs" edge to the SatelliteJob entity.
+func (m *DeployStepMutation) ClearSatelliteJobs() {
+	m.clearedsatellite_jobs = true
 }
 
-// AgentJobsCleared reports if the "agent_jobs" edge to the AgentJob entity was cleared.
-func (m *DeployStepMutation) AgentJobsCleared() bool {
-	return m.clearedagent_jobs
+// SatelliteJobsCleared reports if the "satellite_jobs" edge to the SatelliteJob entity was cleared.
+func (m *DeployStepMutation) SatelliteJobsCleared() bool {
+	return m.clearedsatellite_jobs
 }
 
-// RemoveAgentJobIDs removes the "agent_jobs" edge to the AgentJob entity by IDs.
-func (m *DeployStepMutation) RemoveAgentJobIDs(ids ...int) {
-	if m.removedagent_jobs == nil {
-		m.removedagent_jobs = make(map[int]struct{})
+// RemoveSatelliteJobIDs removes the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (m *DeployStepMutation) RemoveSatelliteJobIDs(ids ...int) {
+	if m.removedsatellite_jobs == nil {
+		m.removedsatellite_jobs = make(map[int]struct{})
 	}
 	for i := range ids {
-		delete(m.agent_jobs, ids[i])
-		m.removedagent_jobs[ids[i]] = struct{}{}
+		delete(m.satellite_jobs, ids[i])
+		m.removedsatellite_jobs[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedAgentJobs returns the removed IDs of the "agent_jobs" edge to the AgentJob entity.
-func (m *DeployStepMutation) RemovedAgentJobsIDs() (ids []int) {
-	for id := range m.removedagent_jobs {
+// RemovedSatelliteJobs returns the removed IDs of the "satellite_jobs" edge to the SatelliteJob entity.
+func (m *DeployStepMutation) RemovedSatelliteJobsIDs() (ids []int) {
+	for id := range m.removedsatellite_jobs {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// AgentJobsIDs returns the "agent_jobs" edge IDs in the mutation.
-func (m *DeployStepMutation) AgentJobsIDs() (ids []int) {
-	for id := range m.agent_jobs {
+// SatelliteJobsIDs returns the "satellite_jobs" edge IDs in the mutation.
+func (m *DeployStepMutation) SatelliteJobsIDs() (ids []int) {
+	for id := range m.satellite_jobs {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetAgentJobs resets all changes to the "agent_jobs" edge.
-func (m *DeployStepMutation) ResetAgentJobs() {
-	m.agent_jobs = nil
-	m.clearedagent_jobs = false
-	m.removedagent_jobs = nil
+// ResetSatelliteJobs resets all changes to the "satellite_jobs" edge.
+func (m *DeployStepMutation) ResetSatelliteJobs() {
+	m.satellite_jobs = nil
+	m.clearedsatellite_jobs = false
+	m.removedsatellite_jobs = nil
 }
 
 // AddLogLineIDs adds the "log_lines" edge to the LogLine entity by ids.
@@ -15448,8 +12246,8 @@ func (m *DeployStepMutation) AddedEdges() []string {
 	if m.deploy != nil {
 		edges = append(edges, deploystep.EdgeDeploy)
 	}
-	if m.agent_jobs != nil {
-		edges = append(edges, deploystep.EdgeAgentJobs)
+	if m.satellite_jobs != nil {
+		edges = append(edges, deploystep.EdgeSatelliteJobs)
 	}
 	if m.log_lines != nil {
 		edges = append(edges, deploystep.EdgeLogLines)
@@ -15465,9 +12263,9 @@ func (m *DeployStepMutation) AddedIDs(name string) []ent.Value {
 		if id := m.deploy; id != nil {
 			return []ent.Value{*id}
 		}
-	case deploystep.EdgeAgentJobs:
-		ids := make([]ent.Value, 0, len(m.agent_jobs))
-		for id := range m.agent_jobs {
+	case deploystep.EdgeSatelliteJobs:
+		ids := make([]ent.Value, 0, len(m.satellite_jobs))
+		for id := range m.satellite_jobs {
 			ids = append(ids, id)
 		}
 		return ids
@@ -15484,8 +12282,8 @@ func (m *DeployStepMutation) AddedIDs(name string) []ent.Value {
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *DeployStepMutation) RemovedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.removedagent_jobs != nil {
-		edges = append(edges, deploystep.EdgeAgentJobs)
+	if m.removedsatellite_jobs != nil {
+		edges = append(edges, deploystep.EdgeSatelliteJobs)
 	}
 	if m.removedlog_lines != nil {
 		edges = append(edges, deploystep.EdgeLogLines)
@@ -15497,9 +12295,9 @@ func (m *DeployStepMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *DeployStepMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
-	case deploystep.EdgeAgentJobs:
-		ids := make([]ent.Value, 0, len(m.removedagent_jobs))
-		for id := range m.removedagent_jobs {
+	case deploystep.EdgeSatelliteJobs:
+		ids := make([]ent.Value, 0, len(m.removedsatellite_jobs))
+		for id := range m.removedsatellite_jobs {
 			ids = append(ids, id)
 		}
 		return ids
@@ -15519,8 +12317,8 @@ func (m *DeployStepMutation) ClearedEdges() []string {
 	if m.cleareddeploy {
 		edges = append(edges, deploystep.EdgeDeploy)
 	}
-	if m.clearedagent_jobs {
-		edges = append(edges, deploystep.EdgeAgentJobs)
+	if m.clearedsatellite_jobs {
+		edges = append(edges, deploystep.EdgeSatelliteJobs)
 	}
 	if m.clearedlog_lines {
 		edges = append(edges, deploystep.EdgeLogLines)
@@ -15534,8 +12332,8 @@ func (m *DeployStepMutation) EdgeCleared(name string) bool {
 	switch name {
 	case deploystep.EdgeDeploy:
 		return m.cleareddeploy
-	case deploystep.EdgeAgentJobs:
-		return m.clearedagent_jobs
+	case deploystep.EdgeSatelliteJobs:
+		return m.clearedsatellite_jobs
 	case deploystep.EdgeLogLines:
 		return m.clearedlog_lines
 	}
@@ -15560,8 +12358,8 @@ func (m *DeployStepMutation) ResetEdge(name string) error {
 	case deploystep.EdgeDeploy:
 		m.ResetDeploy()
 		return nil
-	case deploystep.EdgeAgentJobs:
-		m.ResetAgentJobs()
+	case deploystep.EdgeSatelliteJobs:
+		m.ResetSatelliteJobs()
 		return nil
 	case deploystep.EdgeLogLines:
 		m.ResetLogLines()
@@ -17496,18 +14294,18 @@ func (m *GrantMutation) ResetEdge(name string) error {
 // InstanceMutation represents an operation that mutates the Instance nodes in the graph.
 type InstanceMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	api_id        *string
-	last_seen     *time.Time
-	clearedFields map[string]struct{}
-	agents        map[int]struct{}
-	removedagents map[int]struct{}
-	clearedagents bool
-	done          bool
-	oldValue      func(context.Context) (*Instance, error)
-	predicates    []predicate.Instance
+	op                Op
+	typ               string
+	id                *int
+	api_id            *string
+	last_seen         *time.Time
+	clearedFields     map[string]struct{}
+	satellites        map[int]struct{}
+	removedsatellites map[int]struct{}
+	clearedsatellites bool
+	done              bool
+	oldValue          func(context.Context) (*Instance, error)
+	predicates        []predicate.Instance
 }
 
 var _ ent.Mutation = (*InstanceMutation)(nil)
@@ -17686,58 +14484,58 @@ func (m *InstanceMutation) ResetLastSeen() {
 	m.last_seen = nil
 }
 
-// AddAgentIDs adds the "agents" edge to the Agent entity by ids.
-func (m *InstanceMutation) AddAgentIDs(ids ...int) {
-	if m.agents == nil {
-		m.agents = make(map[int]struct{})
+// AddSatelliteIDs adds the "satellites" edge to the Satellite entity by ids.
+func (m *InstanceMutation) AddSatelliteIDs(ids ...int) {
+	if m.satellites == nil {
+		m.satellites = make(map[int]struct{})
 	}
 	for i := range ids {
-		m.agents[ids[i]] = struct{}{}
+		m.satellites[ids[i]] = struct{}{}
 	}
 }
 
-// ClearAgents clears the "agents" edge to the Agent entity.
-func (m *InstanceMutation) ClearAgents() {
-	m.clearedagents = true
+// ClearSatellites clears the "satellites" edge to the Satellite entity.
+func (m *InstanceMutation) ClearSatellites() {
+	m.clearedsatellites = true
 }
 
-// AgentsCleared reports if the "agents" edge to the Agent entity was cleared.
-func (m *InstanceMutation) AgentsCleared() bool {
-	return m.clearedagents
+// SatellitesCleared reports if the "satellites" edge to the Satellite entity was cleared.
+func (m *InstanceMutation) SatellitesCleared() bool {
+	return m.clearedsatellites
 }
 
-// RemoveAgentIDs removes the "agents" edge to the Agent entity by IDs.
-func (m *InstanceMutation) RemoveAgentIDs(ids ...int) {
-	if m.removedagents == nil {
-		m.removedagents = make(map[int]struct{})
+// RemoveSatelliteIDs removes the "satellites" edge to the Satellite entity by IDs.
+func (m *InstanceMutation) RemoveSatelliteIDs(ids ...int) {
+	if m.removedsatellites == nil {
+		m.removedsatellites = make(map[int]struct{})
 	}
 	for i := range ids {
-		delete(m.agents, ids[i])
-		m.removedagents[ids[i]] = struct{}{}
+		delete(m.satellites, ids[i])
+		m.removedsatellites[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedAgents returns the removed IDs of the "agents" edge to the Agent entity.
-func (m *InstanceMutation) RemovedAgentsIDs() (ids []int) {
-	for id := range m.removedagents {
+// RemovedSatellites returns the removed IDs of the "satellites" edge to the Satellite entity.
+func (m *InstanceMutation) RemovedSatellitesIDs() (ids []int) {
+	for id := range m.removedsatellites {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// AgentsIDs returns the "agents" edge IDs in the mutation.
-func (m *InstanceMutation) AgentsIDs() (ids []int) {
-	for id := range m.agents {
+// SatellitesIDs returns the "satellites" edge IDs in the mutation.
+func (m *InstanceMutation) SatellitesIDs() (ids []int) {
+	for id := range m.satellites {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetAgents resets all changes to the "agents" edge.
-func (m *InstanceMutation) ResetAgents() {
-	m.agents = nil
-	m.clearedagents = false
-	m.removedagents = nil
+// ResetSatellites resets all changes to the "satellites" edge.
+func (m *InstanceMutation) ResetSatellites() {
+	m.satellites = nil
+	m.clearedsatellites = false
+	m.removedsatellites = nil
 }
 
 // Where appends a list predicates to the InstanceMutation builder.
@@ -17891,8 +14689,8 @@ func (m *InstanceMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *InstanceMutation) AddedEdges() []string {
 	edges := make([]string, 0, 1)
-	if m.agents != nil {
-		edges = append(edges, instance.EdgeAgents)
+	if m.satellites != nil {
+		edges = append(edges, instance.EdgeSatellites)
 	}
 	return edges
 }
@@ -17901,9 +14699,9 @@ func (m *InstanceMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *InstanceMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case instance.EdgeAgents:
-		ids := make([]ent.Value, 0, len(m.agents))
-		for id := range m.agents {
+	case instance.EdgeSatellites:
+		ids := make([]ent.Value, 0, len(m.satellites))
+		for id := range m.satellites {
 			ids = append(ids, id)
 		}
 		return ids
@@ -17914,8 +14712,8 @@ func (m *InstanceMutation) AddedIDs(name string) []ent.Value {
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *InstanceMutation) RemovedEdges() []string {
 	edges := make([]string, 0, 1)
-	if m.removedagents != nil {
-		edges = append(edges, instance.EdgeAgents)
+	if m.removedsatellites != nil {
+		edges = append(edges, instance.EdgeSatellites)
 	}
 	return edges
 }
@@ -17924,9 +14722,9 @@ func (m *InstanceMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *InstanceMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
-	case instance.EdgeAgents:
-		ids := make([]ent.Value, 0, len(m.removedagents))
-		for id := range m.removedagents {
+	case instance.EdgeSatellites:
+		ids := make([]ent.Value, 0, len(m.removedsatellites))
+		for id := range m.removedsatellites {
 			ids = append(ids, id)
 		}
 		return ids
@@ -17937,8 +14735,8 @@ func (m *InstanceMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *InstanceMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 1)
-	if m.clearedagents {
-		edges = append(edges, instance.EdgeAgents)
+	if m.clearedsatellites {
+		edges = append(edges, instance.EdgeSatellites)
 	}
 	return edges
 }
@@ -17947,8 +14745,8 @@ func (m *InstanceMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *InstanceMutation) EdgeCleared(name string) bool {
 	switch name {
-	case instance.EdgeAgents:
-		return m.clearedagents
+	case instance.EdgeSatellites:
+		return m.clearedsatellites
 	}
 	return false
 }
@@ -17965,8 +14763,8 @@ func (m *InstanceMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *InstanceMutation) ResetEdge(name string) error {
 	switch name {
-	case instance.EdgeAgents:
-		m.ResetAgents()
+	case instance.EdgeSatellites:
+		m.ResetSatellites()
 		return nil
 	}
 	return fmt.Errorf("unknown Instance edge %s", name)
@@ -19429,18 +16227,18 @@ type OrganizationMutation struct {
 	secretvalues                  map[int]struct{}
 	removedsecretvalues           map[int]struct{}
 	clearedsecretvalues           bool
-	agents                        map[int]struct{}
-	removedagents                 map[int]struct{}
-	clearedagents                 bool
+	satellites                    map[int]struct{}
+	removedsatellites             map[int]struct{}
+	clearedsatellites             bool
 	open_values                   map[int]struct{}
 	removedopen_values            map[int]struct{}
 	clearedopen_values            bool
 	rollouts                      map[int]struct{}
 	removedrollouts               map[int]struct{}
 	clearedrollouts               bool
-	agent_jobs                    map[int]struct{}
-	removedagent_jobs             map[int]struct{}
-	clearedagent_jobs             bool
+	satellite_jobs                map[int]struct{}
+	removedsatellite_jobs         map[int]struct{}
+	clearedsatellite_jobs         bool
 	connections                   map[int]struct{}
 	removedconnections            map[int]struct{}
 	clearedconnections            bool
@@ -19459,9 +16257,9 @@ type OrganizationMutation struct {
 	role_assignments              map[int]struct{}
 	removedrole_assignments       map[int]struct{}
 	clearedrole_assignments       bool
-	agent_tokens                  map[int]struct{}
-	removedagent_tokens           map[int]struct{}
-	clearedagent_tokens           bool
+	satellite_tokens              map[int]struct{}
+	removedsatellite_tokens       map[int]struct{}
+	clearedsatellite_tokens       bool
 	user_settings                 map[int]struct{}
 	removeduser_settings          map[int]struct{}
 	cleareduser_settings          bool
@@ -19961,58 +16759,58 @@ func (m *OrganizationMutation) ResetSecretvalues() {
 	m.removedsecretvalues = nil
 }
 
-// AddAgentIDs adds the "agents" edge to the Agent entity by ids.
-func (m *OrganizationMutation) AddAgentIDs(ids ...int) {
-	if m.agents == nil {
-		m.agents = make(map[int]struct{})
+// AddSatelliteIDs adds the "satellites" edge to the Satellite entity by ids.
+func (m *OrganizationMutation) AddSatelliteIDs(ids ...int) {
+	if m.satellites == nil {
+		m.satellites = make(map[int]struct{})
 	}
 	for i := range ids {
-		m.agents[ids[i]] = struct{}{}
+		m.satellites[ids[i]] = struct{}{}
 	}
 }
 
-// ClearAgents clears the "agents" edge to the Agent entity.
-func (m *OrganizationMutation) ClearAgents() {
-	m.clearedagents = true
+// ClearSatellites clears the "satellites" edge to the Satellite entity.
+func (m *OrganizationMutation) ClearSatellites() {
+	m.clearedsatellites = true
 }
 
-// AgentsCleared reports if the "agents" edge to the Agent entity was cleared.
-func (m *OrganizationMutation) AgentsCleared() bool {
-	return m.clearedagents
+// SatellitesCleared reports if the "satellites" edge to the Satellite entity was cleared.
+func (m *OrganizationMutation) SatellitesCleared() bool {
+	return m.clearedsatellites
 }
 
-// RemoveAgentIDs removes the "agents" edge to the Agent entity by IDs.
-func (m *OrganizationMutation) RemoveAgentIDs(ids ...int) {
-	if m.removedagents == nil {
-		m.removedagents = make(map[int]struct{})
+// RemoveSatelliteIDs removes the "satellites" edge to the Satellite entity by IDs.
+func (m *OrganizationMutation) RemoveSatelliteIDs(ids ...int) {
+	if m.removedsatellites == nil {
+		m.removedsatellites = make(map[int]struct{})
 	}
 	for i := range ids {
-		delete(m.agents, ids[i])
-		m.removedagents[ids[i]] = struct{}{}
+		delete(m.satellites, ids[i])
+		m.removedsatellites[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedAgents returns the removed IDs of the "agents" edge to the Agent entity.
-func (m *OrganizationMutation) RemovedAgentsIDs() (ids []int) {
-	for id := range m.removedagents {
+// RemovedSatellites returns the removed IDs of the "satellites" edge to the Satellite entity.
+func (m *OrganizationMutation) RemovedSatellitesIDs() (ids []int) {
+	for id := range m.removedsatellites {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// AgentsIDs returns the "agents" edge IDs in the mutation.
-func (m *OrganizationMutation) AgentsIDs() (ids []int) {
-	for id := range m.agents {
+// SatellitesIDs returns the "satellites" edge IDs in the mutation.
+func (m *OrganizationMutation) SatellitesIDs() (ids []int) {
+	for id := range m.satellites {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetAgents resets all changes to the "agents" edge.
-func (m *OrganizationMutation) ResetAgents() {
-	m.agents = nil
-	m.clearedagents = false
-	m.removedagents = nil
+// ResetSatellites resets all changes to the "satellites" edge.
+func (m *OrganizationMutation) ResetSatellites() {
+	m.satellites = nil
+	m.clearedsatellites = false
+	m.removedsatellites = nil
 }
 
 // AddOpenValueIDs adds the "open_values" edge to the OpenValue entity by ids.
@@ -20123,58 +16921,58 @@ func (m *OrganizationMutation) ResetRollouts() {
 	m.removedrollouts = nil
 }
 
-// AddAgentJobIDs adds the "agent_jobs" edge to the AgentJob entity by ids.
-func (m *OrganizationMutation) AddAgentJobIDs(ids ...int) {
-	if m.agent_jobs == nil {
-		m.agent_jobs = make(map[int]struct{})
+// AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by ids.
+func (m *OrganizationMutation) AddSatelliteJobIDs(ids ...int) {
+	if m.satellite_jobs == nil {
+		m.satellite_jobs = make(map[int]struct{})
 	}
 	for i := range ids {
-		m.agent_jobs[ids[i]] = struct{}{}
+		m.satellite_jobs[ids[i]] = struct{}{}
 	}
 }
 
-// ClearAgentJobs clears the "agent_jobs" edge to the AgentJob entity.
-func (m *OrganizationMutation) ClearAgentJobs() {
-	m.clearedagent_jobs = true
+// ClearSatelliteJobs clears the "satellite_jobs" edge to the SatelliteJob entity.
+func (m *OrganizationMutation) ClearSatelliteJobs() {
+	m.clearedsatellite_jobs = true
 }
 
-// AgentJobsCleared reports if the "agent_jobs" edge to the AgentJob entity was cleared.
-func (m *OrganizationMutation) AgentJobsCleared() bool {
-	return m.clearedagent_jobs
+// SatelliteJobsCleared reports if the "satellite_jobs" edge to the SatelliteJob entity was cleared.
+func (m *OrganizationMutation) SatelliteJobsCleared() bool {
+	return m.clearedsatellite_jobs
 }
 
-// RemoveAgentJobIDs removes the "agent_jobs" edge to the AgentJob entity by IDs.
-func (m *OrganizationMutation) RemoveAgentJobIDs(ids ...int) {
-	if m.removedagent_jobs == nil {
-		m.removedagent_jobs = make(map[int]struct{})
+// RemoveSatelliteJobIDs removes the "satellite_jobs" edge to the SatelliteJob entity by IDs.
+func (m *OrganizationMutation) RemoveSatelliteJobIDs(ids ...int) {
+	if m.removedsatellite_jobs == nil {
+		m.removedsatellite_jobs = make(map[int]struct{})
 	}
 	for i := range ids {
-		delete(m.agent_jobs, ids[i])
-		m.removedagent_jobs[ids[i]] = struct{}{}
+		delete(m.satellite_jobs, ids[i])
+		m.removedsatellite_jobs[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedAgentJobs returns the removed IDs of the "agent_jobs" edge to the AgentJob entity.
-func (m *OrganizationMutation) RemovedAgentJobsIDs() (ids []int) {
-	for id := range m.removedagent_jobs {
+// RemovedSatelliteJobs returns the removed IDs of the "satellite_jobs" edge to the SatelliteJob entity.
+func (m *OrganizationMutation) RemovedSatelliteJobsIDs() (ids []int) {
+	for id := range m.removedsatellite_jobs {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// AgentJobsIDs returns the "agent_jobs" edge IDs in the mutation.
-func (m *OrganizationMutation) AgentJobsIDs() (ids []int) {
-	for id := range m.agent_jobs {
+// SatelliteJobsIDs returns the "satellite_jobs" edge IDs in the mutation.
+func (m *OrganizationMutation) SatelliteJobsIDs() (ids []int) {
+	for id := range m.satellite_jobs {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetAgentJobs resets all changes to the "agent_jobs" edge.
-func (m *OrganizationMutation) ResetAgentJobs() {
-	m.agent_jobs = nil
-	m.clearedagent_jobs = false
-	m.removedagent_jobs = nil
+// ResetSatelliteJobs resets all changes to the "satellite_jobs" edge.
+func (m *OrganizationMutation) ResetSatelliteJobs() {
+	m.satellite_jobs = nil
+	m.clearedsatellite_jobs = false
+	m.removedsatellite_jobs = nil
 }
 
 // AddConnectionIDs adds the "connections" edge to the Connection entity by ids.
@@ -20501,58 +17299,58 @@ func (m *OrganizationMutation) ResetRoleAssignments() {
 	m.removedrole_assignments = nil
 }
 
-// AddAgentTokenIDs adds the "agent_tokens" edge to the AgentToken entity by ids.
-func (m *OrganizationMutation) AddAgentTokenIDs(ids ...int) {
-	if m.agent_tokens == nil {
-		m.agent_tokens = make(map[int]struct{})
+// AddSatelliteTokenIDs adds the "satellite_tokens" edge to the SatelliteToken entity by ids.
+func (m *OrganizationMutation) AddSatelliteTokenIDs(ids ...int) {
+	if m.satellite_tokens == nil {
+		m.satellite_tokens = make(map[int]struct{})
 	}
 	for i := range ids {
-		m.agent_tokens[ids[i]] = struct{}{}
+		m.satellite_tokens[ids[i]] = struct{}{}
 	}
 }
 
-// ClearAgentTokens clears the "agent_tokens" edge to the AgentToken entity.
-func (m *OrganizationMutation) ClearAgentTokens() {
-	m.clearedagent_tokens = true
+// ClearSatelliteTokens clears the "satellite_tokens" edge to the SatelliteToken entity.
+func (m *OrganizationMutation) ClearSatelliteTokens() {
+	m.clearedsatellite_tokens = true
 }
 
-// AgentTokensCleared reports if the "agent_tokens" edge to the AgentToken entity was cleared.
-func (m *OrganizationMutation) AgentTokensCleared() bool {
-	return m.clearedagent_tokens
+// SatelliteTokensCleared reports if the "satellite_tokens" edge to the SatelliteToken entity was cleared.
+func (m *OrganizationMutation) SatelliteTokensCleared() bool {
+	return m.clearedsatellite_tokens
 }
 
-// RemoveAgentTokenIDs removes the "agent_tokens" edge to the AgentToken entity by IDs.
-func (m *OrganizationMutation) RemoveAgentTokenIDs(ids ...int) {
-	if m.removedagent_tokens == nil {
-		m.removedagent_tokens = make(map[int]struct{})
+// RemoveSatelliteTokenIDs removes the "satellite_tokens" edge to the SatelliteToken entity by IDs.
+func (m *OrganizationMutation) RemoveSatelliteTokenIDs(ids ...int) {
+	if m.removedsatellite_tokens == nil {
+		m.removedsatellite_tokens = make(map[int]struct{})
 	}
 	for i := range ids {
-		delete(m.agent_tokens, ids[i])
-		m.removedagent_tokens[ids[i]] = struct{}{}
+		delete(m.satellite_tokens, ids[i])
+		m.removedsatellite_tokens[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedAgentTokens returns the removed IDs of the "agent_tokens" edge to the AgentToken entity.
-func (m *OrganizationMutation) RemovedAgentTokensIDs() (ids []int) {
-	for id := range m.removedagent_tokens {
+// RemovedSatelliteTokens returns the removed IDs of the "satellite_tokens" edge to the SatelliteToken entity.
+func (m *OrganizationMutation) RemovedSatelliteTokensIDs() (ids []int) {
+	for id := range m.removedsatellite_tokens {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// AgentTokensIDs returns the "agent_tokens" edge IDs in the mutation.
-func (m *OrganizationMutation) AgentTokensIDs() (ids []int) {
-	for id := range m.agent_tokens {
+// SatelliteTokensIDs returns the "satellite_tokens" edge IDs in the mutation.
+func (m *OrganizationMutation) SatelliteTokensIDs() (ids []int) {
+	for id := range m.satellite_tokens {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetAgentTokens resets all changes to the "agent_tokens" edge.
-func (m *OrganizationMutation) ResetAgentTokens() {
-	m.agent_tokens = nil
-	m.clearedagent_tokens = false
-	m.removedagent_tokens = nil
+// ResetSatelliteTokens resets all changes to the "satellite_tokens" edge.
+func (m *OrganizationMutation) ResetSatelliteTokens() {
+	m.satellite_tokens = nil
+	m.clearedsatellite_tokens = false
+	m.removedsatellite_tokens = nil
 }
 
 // AddUserSettingIDs adds the "user_settings" edge to the UserSettings entity by ids.
@@ -20954,8 +17752,8 @@ func (m *OrganizationMutation) AddedEdges() []string {
 	if m.secretvalues != nil {
 		edges = append(edges, organization.EdgeSecretvalues)
 	}
-	if m.agents != nil {
-		edges = append(edges, organization.EdgeAgents)
+	if m.satellites != nil {
+		edges = append(edges, organization.EdgeSatellites)
 	}
 	if m.open_values != nil {
 		edges = append(edges, organization.EdgeOpenValues)
@@ -20963,8 +17761,8 @@ func (m *OrganizationMutation) AddedEdges() []string {
 	if m.rollouts != nil {
 		edges = append(edges, organization.EdgeRollouts)
 	}
-	if m.agent_jobs != nil {
-		edges = append(edges, organization.EdgeAgentJobs)
+	if m.satellite_jobs != nil {
+		edges = append(edges, organization.EdgeSatelliteJobs)
 	}
 	if m.connections != nil {
 		edges = append(edges, organization.EdgeConnections)
@@ -20984,8 +17782,8 @@ func (m *OrganizationMutation) AddedEdges() []string {
 	if m.role_assignments != nil {
 		edges = append(edges, organization.EdgeRoleAssignments)
 	}
-	if m.agent_tokens != nil {
-		edges = append(edges, organization.EdgeAgentTokens)
+	if m.satellite_tokens != nil {
+		edges = append(edges, organization.EdgeSatelliteTokens)
 	}
 	if m.user_settings != nil {
 		edges = append(edges, organization.EdgeUserSettings)
@@ -21036,9 +17834,9 @@ func (m *OrganizationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case organization.EdgeAgents:
-		ids := make([]ent.Value, 0, len(m.agents))
-		for id := range m.agents {
+	case organization.EdgeSatellites:
+		ids := make([]ent.Value, 0, len(m.satellites))
+		for id := range m.satellites {
 			ids = append(ids, id)
 		}
 		return ids
@@ -21054,9 +17852,9 @@ func (m *OrganizationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case organization.EdgeAgentJobs:
-		ids := make([]ent.Value, 0, len(m.agent_jobs))
-		for id := range m.agent_jobs {
+	case organization.EdgeSatelliteJobs:
+		ids := make([]ent.Value, 0, len(m.satellite_jobs))
+		for id := range m.satellite_jobs {
 			ids = append(ids, id)
 		}
 		return ids
@@ -21096,9 +17894,9 @@ func (m *OrganizationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case organization.EdgeAgentTokens:
-		ids := make([]ent.Value, 0, len(m.agent_tokens))
-		for id := range m.agent_tokens {
+	case organization.EdgeSatelliteTokens:
+		ids := make([]ent.Value, 0, len(m.satellite_tokens))
+		for id := range m.satellite_tokens {
 			ids = append(ids, id)
 		}
 		return ids
@@ -21148,8 +17946,8 @@ func (m *OrganizationMutation) RemovedEdges() []string {
 	if m.removedsecretvalues != nil {
 		edges = append(edges, organization.EdgeSecretvalues)
 	}
-	if m.removedagents != nil {
-		edges = append(edges, organization.EdgeAgents)
+	if m.removedsatellites != nil {
+		edges = append(edges, organization.EdgeSatellites)
 	}
 	if m.removedopen_values != nil {
 		edges = append(edges, organization.EdgeOpenValues)
@@ -21157,8 +17955,8 @@ func (m *OrganizationMutation) RemovedEdges() []string {
 	if m.removedrollouts != nil {
 		edges = append(edges, organization.EdgeRollouts)
 	}
-	if m.removedagent_jobs != nil {
-		edges = append(edges, organization.EdgeAgentJobs)
+	if m.removedsatellite_jobs != nil {
+		edges = append(edges, organization.EdgeSatelliteJobs)
 	}
 	if m.removedconnections != nil {
 		edges = append(edges, organization.EdgeConnections)
@@ -21178,8 +17976,8 @@ func (m *OrganizationMutation) RemovedEdges() []string {
 	if m.removedrole_assignments != nil {
 		edges = append(edges, organization.EdgeRoleAssignments)
 	}
-	if m.removedagent_tokens != nil {
-		edges = append(edges, organization.EdgeAgentTokens)
+	if m.removedsatellite_tokens != nil {
+		edges = append(edges, organization.EdgeSatelliteTokens)
 	}
 	if m.removeduser_settings != nil {
 		edges = append(edges, organization.EdgeUserSettings)
@@ -21230,9 +18028,9 @@ func (m *OrganizationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case organization.EdgeAgents:
-		ids := make([]ent.Value, 0, len(m.removedagents))
-		for id := range m.removedagents {
+	case organization.EdgeSatellites:
+		ids := make([]ent.Value, 0, len(m.removedsatellites))
+		for id := range m.removedsatellites {
 			ids = append(ids, id)
 		}
 		return ids
@@ -21248,9 +18046,9 @@ func (m *OrganizationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case organization.EdgeAgentJobs:
-		ids := make([]ent.Value, 0, len(m.removedagent_jobs))
-		for id := range m.removedagent_jobs {
+	case organization.EdgeSatelliteJobs:
+		ids := make([]ent.Value, 0, len(m.removedsatellite_jobs))
+		for id := range m.removedsatellite_jobs {
 			ids = append(ids, id)
 		}
 		return ids
@@ -21290,9 +18088,9 @@ func (m *OrganizationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case organization.EdgeAgentTokens:
-		ids := make([]ent.Value, 0, len(m.removedagent_tokens))
-		for id := range m.removedagent_tokens {
+	case organization.EdgeSatelliteTokens:
+		ids := make([]ent.Value, 0, len(m.removedsatellite_tokens))
+		for id := range m.removedsatellite_tokens {
 			ids = append(ids, id)
 		}
 		return ids
@@ -21342,8 +18140,8 @@ func (m *OrganizationMutation) ClearedEdges() []string {
 	if m.clearedsecretvalues {
 		edges = append(edges, organization.EdgeSecretvalues)
 	}
-	if m.clearedagents {
-		edges = append(edges, organization.EdgeAgents)
+	if m.clearedsatellites {
+		edges = append(edges, organization.EdgeSatellites)
 	}
 	if m.clearedopen_values {
 		edges = append(edges, organization.EdgeOpenValues)
@@ -21351,8 +18149,8 @@ func (m *OrganizationMutation) ClearedEdges() []string {
 	if m.clearedrollouts {
 		edges = append(edges, organization.EdgeRollouts)
 	}
-	if m.clearedagent_jobs {
-		edges = append(edges, organization.EdgeAgentJobs)
+	if m.clearedsatellite_jobs {
+		edges = append(edges, organization.EdgeSatelliteJobs)
 	}
 	if m.clearedconnections {
 		edges = append(edges, organization.EdgeConnections)
@@ -21372,8 +18170,8 @@ func (m *OrganizationMutation) ClearedEdges() []string {
 	if m.clearedrole_assignments {
 		edges = append(edges, organization.EdgeRoleAssignments)
 	}
-	if m.clearedagent_tokens {
-		edges = append(edges, organization.EdgeAgentTokens)
+	if m.clearedsatellite_tokens {
+		edges = append(edges, organization.EdgeSatelliteTokens)
 	}
 	if m.cleareduser_settings {
 		edges = append(edges, organization.EdgeUserSettings)
@@ -21404,14 +18202,14 @@ func (m *OrganizationMutation) EdgeCleared(name string) bool {
 		return m.clearedsecrets
 	case organization.EdgeSecretvalues:
 		return m.clearedsecretvalues
-	case organization.EdgeAgents:
-		return m.clearedagents
+	case organization.EdgeSatellites:
+		return m.clearedsatellites
 	case organization.EdgeOpenValues:
 		return m.clearedopen_values
 	case organization.EdgeRollouts:
 		return m.clearedrollouts
-	case organization.EdgeAgentJobs:
-		return m.clearedagent_jobs
+	case organization.EdgeSatelliteJobs:
+		return m.clearedsatellite_jobs
 	case organization.EdgeConnections:
 		return m.clearedconnections
 	case organization.EdgeStepTypeRegistries:
@@ -21424,8 +18222,8 @@ func (m *OrganizationMutation) EdgeCleared(name string) bool {
 		return m.clearedroles
 	case organization.EdgeRoleAssignments:
 		return m.clearedrole_assignments
-	case organization.EdgeAgentTokens:
-		return m.clearedagent_tokens
+	case organization.EdgeSatelliteTokens:
+		return m.clearedsatellite_tokens
 	case organization.EdgeUserSettings:
 		return m.cleareduser_settings
 	case organization.EdgeGrants:
@@ -21465,8 +18263,8 @@ func (m *OrganizationMutation) ResetEdge(name string) error {
 	case organization.EdgeSecretvalues:
 		m.ResetSecretvalues()
 		return nil
-	case organization.EdgeAgents:
-		m.ResetAgents()
+	case organization.EdgeSatellites:
+		m.ResetSatellites()
 		return nil
 	case organization.EdgeOpenValues:
 		m.ResetOpenValues()
@@ -21474,8 +18272,8 @@ func (m *OrganizationMutation) ResetEdge(name string) error {
 	case organization.EdgeRollouts:
 		m.ResetRollouts()
 		return nil
-	case organization.EdgeAgentJobs:
-		m.ResetAgentJobs()
+	case organization.EdgeSatelliteJobs:
+		m.ResetSatelliteJobs()
 		return nil
 	case organization.EdgeConnections:
 		m.ResetConnections()
@@ -21495,8 +18293,8 @@ func (m *OrganizationMutation) ResetEdge(name string) error {
 	case organization.EdgeRoleAssignments:
 		m.ResetRoleAssignments()
 		return nil
-	case organization.EdgeAgentTokens:
-		m.ResetAgentTokens()
+	case organization.EdgeSatelliteTokens:
+		m.ResetSatelliteTokens()
 		return nil
 	case organization.EdgeUserSettings:
 		m.ResetUserSettings()
@@ -27597,6 +24395,3208 @@ func (m *RolloutTargetMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown RolloutTarget edge %s", name)
+}
+
+// SatelliteMutation represents an operation that mutates the Satellite nodes in the graph.
+type SatelliteMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *int
+	public_id           *uuid.UUID
+	name                *string
+	is_active           *bool
+	first_seen          *time.Time
+	last_seen           *time.Time
+	targets             *map[string][]string
+	capabilities        *[]string
+	appendcapabilities  []string
+	clearedFields       map[string]struct{}
+	organization        *int
+	clearedorganization bool
+	instance            *int
+	clearedinstance     bool
+	jobs                map[int]struct{}
+	removedjobs         map[int]struct{}
+	clearedjobs         bool
+	done                bool
+	oldValue            func(context.Context) (*Satellite, error)
+	predicates          []predicate.Satellite
+}
+
+var _ ent.Mutation = (*SatelliteMutation)(nil)
+
+// satelliteOption allows management of the mutation configuration using functional options.
+type satelliteOption func(*SatelliteMutation)
+
+// newSatelliteMutation creates new mutation for the Satellite entity.
+func newSatelliteMutation(c config, op Op, opts ...satelliteOption) *SatelliteMutation {
+	m := &SatelliteMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSatellite,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSatelliteID sets the ID field of the mutation.
+func withSatelliteID(id int) satelliteOption {
+	return func(m *SatelliteMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Satellite
+		)
+		m.oldValue = func(ctx context.Context) (*Satellite, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Satellite.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSatellite sets the old Satellite of the mutation.
+func withSatellite(node *Satellite) satelliteOption {
+	return func(m *SatelliteMutation) {
+		m.oldValue = func(context.Context) (*Satellite, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SatelliteMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SatelliteMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Satellite entities.
+func (m *SatelliteMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SatelliteMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SatelliteMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Satellite.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetPublicID sets the "public_id" field.
+func (m *SatelliteMutation) SetPublicID(u uuid.UUID) {
+	m.public_id = &u
+}
+
+// PublicID returns the value of the "public_id" field in the mutation.
+func (m *SatelliteMutation) PublicID() (r uuid.UUID, exists bool) {
+	v := m.public_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublicID returns the old "public_id" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldPublicID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublicID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublicID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublicID: %w", err)
+	}
+	return oldValue.PublicID, nil
+}
+
+// ResetPublicID resets all changes to the "public_id" field.
+func (m *SatelliteMutation) ResetPublicID() {
+	m.public_id = nil
+}
+
+// SetName sets the "name" field.
+func (m *SatelliteMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *SatelliteMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *SatelliteMutation) ResetName() {
+	m.name = nil
+}
+
+// SetIsActive sets the "is_active" field.
+func (m *SatelliteMutation) SetIsActive(b bool) {
+	m.is_active = &b
+}
+
+// IsActive returns the value of the "is_active" field in the mutation.
+func (m *SatelliteMutation) IsActive() (r bool, exists bool) {
+	v := m.is_active
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsActive returns the old "is_active" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldIsActive(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsActive is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsActive requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsActive: %w", err)
+	}
+	return oldValue.IsActive, nil
+}
+
+// ResetIsActive resets all changes to the "is_active" field.
+func (m *SatelliteMutation) ResetIsActive() {
+	m.is_active = nil
+}
+
+// SetOrganizationID sets the "organization_id" field.
+func (m *SatelliteMutation) SetOrganizationID(i int) {
+	m.organization = &i
+}
+
+// OrganizationID returns the value of the "organization_id" field in the mutation.
+func (m *SatelliteMutation) OrganizationID() (r int, exists bool) {
+	v := m.organization
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrganizationID returns the old "organization_id" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldOrganizationID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrganizationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrganizationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrganizationID: %w", err)
+	}
+	return oldValue.OrganizationID, nil
+}
+
+// ResetOrganizationID resets all changes to the "organization_id" field.
+func (m *SatelliteMutation) ResetOrganizationID() {
+	m.organization = nil
+}
+
+// SetInstanceID sets the "instance_id" field.
+func (m *SatelliteMutation) SetInstanceID(i int) {
+	m.instance = &i
+}
+
+// InstanceID returns the value of the "instance_id" field in the mutation.
+func (m *SatelliteMutation) InstanceID() (r int, exists bool) {
+	v := m.instance
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInstanceID returns the old "instance_id" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldInstanceID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInstanceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInstanceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInstanceID: %w", err)
+	}
+	return oldValue.InstanceID, nil
+}
+
+// ClearInstanceID clears the value of the "instance_id" field.
+func (m *SatelliteMutation) ClearInstanceID() {
+	m.instance = nil
+	m.clearedFields[satellite.FieldInstanceID] = struct{}{}
+}
+
+// InstanceIDCleared returns if the "instance_id" field was cleared in this mutation.
+func (m *SatelliteMutation) InstanceIDCleared() bool {
+	_, ok := m.clearedFields[satellite.FieldInstanceID]
+	return ok
+}
+
+// ResetInstanceID resets all changes to the "instance_id" field.
+func (m *SatelliteMutation) ResetInstanceID() {
+	m.instance = nil
+	delete(m.clearedFields, satellite.FieldInstanceID)
+}
+
+// SetFirstSeen sets the "first_seen" field.
+func (m *SatelliteMutation) SetFirstSeen(t time.Time) {
+	m.first_seen = &t
+}
+
+// FirstSeen returns the value of the "first_seen" field in the mutation.
+func (m *SatelliteMutation) FirstSeen() (r time.Time, exists bool) {
+	v := m.first_seen
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirstSeen returns the old "first_seen" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldFirstSeen(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirstSeen is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirstSeen requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirstSeen: %w", err)
+	}
+	return oldValue.FirstSeen, nil
+}
+
+// ClearFirstSeen clears the value of the "first_seen" field.
+func (m *SatelliteMutation) ClearFirstSeen() {
+	m.first_seen = nil
+	m.clearedFields[satellite.FieldFirstSeen] = struct{}{}
+}
+
+// FirstSeenCleared returns if the "first_seen" field was cleared in this mutation.
+func (m *SatelliteMutation) FirstSeenCleared() bool {
+	_, ok := m.clearedFields[satellite.FieldFirstSeen]
+	return ok
+}
+
+// ResetFirstSeen resets all changes to the "first_seen" field.
+func (m *SatelliteMutation) ResetFirstSeen() {
+	m.first_seen = nil
+	delete(m.clearedFields, satellite.FieldFirstSeen)
+}
+
+// SetLastSeen sets the "last_seen" field.
+func (m *SatelliteMutation) SetLastSeen(t time.Time) {
+	m.last_seen = &t
+}
+
+// LastSeen returns the value of the "last_seen" field in the mutation.
+func (m *SatelliteMutation) LastSeen() (r time.Time, exists bool) {
+	v := m.last_seen
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastSeen returns the old "last_seen" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldLastSeen(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastSeen is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastSeen requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastSeen: %w", err)
+	}
+	return oldValue.LastSeen, nil
+}
+
+// ClearLastSeen clears the value of the "last_seen" field.
+func (m *SatelliteMutation) ClearLastSeen() {
+	m.last_seen = nil
+	m.clearedFields[satellite.FieldLastSeen] = struct{}{}
+}
+
+// LastSeenCleared returns if the "last_seen" field was cleared in this mutation.
+func (m *SatelliteMutation) LastSeenCleared() bool {
+	_, ok := m.clearedFields[satellite.FieldLastSeen]
+	return ok
+}
+
+// ResetLastSeen resets all changes to the "last_seen" field.
+func (m *SatelliteMutation) ResetLastSeen() {
+	m.last_seen = nil
+	delete(m.clearedFields, satellite.FieldLastSeen)
+}
+
+// SetTargets sets the "targets" field.
+func (m *SatelliteMutation) SetTargets(value map[string][]string) {
+	m.targets = &value
+}
+
+// Targets returns the value of the "targets" field in the mutation.
+func (m *SatelliteMutation) Targets() (r map[string][]string, exists bool) {
+	v := m.targets
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTargets returns the old "targets" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldTargets(ctx context.Context) (v map[string][]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTargets is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTargets requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTargets: %w", err)
+	}
+	return oldValue.Targets, nil
+}
+
+// ClearTargets clears the value of the "targets" field.
+func (m *SatelliteMutation) ClearTargets() {
+	m.targets = nil
+	m.clearedFields[satellite.FieldTargets] = struct{}{}
+}
+
+// TargetsCleared returns if the "targets" field was cleared in this mutation.
+func (m *SatelliteMutation) TargetsCleared() bool {
+	_, ok := m.clearedFields[satellite.FieldTargets]
+	return ok
+}
+
+// ResetTargets resets all changes to the "targets" field.
+func (m *SatelliteMutation) ResetTargets() {
+	m.targets = nil
+	delete(m.clearedFields, satellite.FieldTargets)
+}
+
+// SetCapabilities sets the "capabilities" field.
+func (m *SatelliteMutation) SetCapabilities(s []string) {
+	m.capabilities = &s
+	m.appendcapabilities = nil
+}
+
+// Capabilities returns the value of the "capabilities" field in the mutation.
+func (m *SatelliteMutation) Capabilities() (r []string, exists bool) {
+	v := m.capabilities
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCapabilities returns the old "capabilities" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldCapabilities(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCapabilities is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCapabilities requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCapabilities: %w", err)
+	}
+	return oldValue.Capabilities, nil
+}
+
+// AppendCapabilities adds s to the "capabilities" field.
+func (m *SatelliteMutation) AppendCapabilities(s []string) {
+	m.appendcapabilities = append(m.appendcapabilities, s...)
+}
+
+// AppendedCapabilities returns the list of values that were appended to the "capabilities" field in this mutation.
+func (m *SatelliteMutation) AppendedCapabilities() ([]string, bool) {
+	if len(m.appendcapabilities) == 0 {
+		return nil, false
+	}
+	return m.appendcapabilities, true
+}
+
+// ClearCapabilities clears the value of the "capabilities" field.
+func (m *SatelliteMutation) ClearCapabilities() {
+	m.capabilities = nil
+	m.appendcapabilities = nil
+	m.clearedFields[satellite.FieldCapabilities] = struct{}{}
+}
+
+// CapabilitiesCleared returns if the "capabilities" field was cleared in this mutation.
+func (m *SatelliteMutation) CapabilitiesCleared() bool {
+	_, ok := m.clearedFields[satellite.FieldCapabilities]
+	return ok
+}
+
+// ResetCapabilities resets all changes to the "capabilities" field.
+func (m *SatelliteMutation) ResetCapabilities() {
+	m.capabilities = nil
+	m.appendcapabilities = nil
+	delete(m.clearedFields, satellite.FieldCapabilities)
+}
+
+// ClearOrganization clears the "organization" edge to the Organization entity.
+func (m *SatelliteMutation) ClearOrganization() {
+	m.clearedorganization = true
+	m.clearedFields[satellite.FieldOrganizationID] = struct{}{}
+}
+
+// OrganizationCleared reports if the "organization" edge to the Organization entity was cleared.
+func (m *SatelliteMutation) OrganizationCleared() bool {
+	return m.clearedorganization
+}
+
+// OrganizationIDs returns the "organization" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OrganizationID instead. It exists only for internal usage by the builders.
+func (m *SatelliteMutation) OrganizationIDs() (ids []int) {
+	if id := m.organization; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOrganization resets all changes to the "organization" edge.
+func (m *SatelliteMutation) ResetOrganization() {
+	m.organization = nil
+	m.clearedorganization = false
+}
+
+// ClearInstance clears the "instance" edge to the Instance entity.
+func (m *SatelliteMutation) ClearInstance() {
+	m.clearedinstance = true
+	m.clearedFields[satellite.FieldInstanceID] = struct{}{}
+}
+
+// InstanceCleared reports if the "instance" edge to the Instance entity was cleared.
+func (m *SatelliteMutation) InstanceCleared() bool {
+	return m.InstanceIDCleared() || m.clearedinstance
+}
+
+// InstanceIDs returns the "instance" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// InstanceID instead. It exists only for internal usage by the builders.
+func (m *SatelliteMutation) InstanceIDs() (ids []int) {
+	if id := m.instance; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetInstance resets all changes to the "instance" edge.
+func (m *SatelliteMutation) ResetInstance() {
+	m.instance = nil
+	m.clearedinstance = false
+}
+
+// AddJobIDs adds the "jobs" edge to the SatelliteJob entity by ids.
+func (m *SatelliteMutation) AddJobIDs(ids ...int) {
+	if m.jobs == nil {
+		m.jobs = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.jobs[ids[i]] = struct{}{}
+	}
+}
+
+// ClearJobs clears the "jobs" edge to the SatelliteJob entity.
+func (m *SatelliteMutation) ClearJobs() {
+	m.clearedjobs = true
+}
+
+// JobsCleared reports if the "jobs" edge to the SatelliteJob entity was cleared.
+func (m *SatelliteMutation) JobsCleared() bool {
+	return m.clearedjobs
+}
+
+// RemoveJobIDs removes the "jobs" edge to the SatelliteJob entity by IDs.
+func (m *SatelliteMutation) RemoveJobIDs(ids ...int) {
+	if m.removedjobs == nil {
+		m.removedjobs = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.jobs, ids[i])
+		m.removedjobs[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedJobs returns the removed IDs of the "jobs" edge to the SatelliteJob entity.
+func (m *SatelliteMutation) RemovedJobsIDs() (ids []int) {
+	for id := range m.removedjobs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// JobsIDs returns the "jobs" edge IDs in the mutation.
+func (m *SatelliteMutation) JobsIDs() (ids []int) {
+	for id := range m.jobs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetJobs resets all changes to the "jobs" edge.
+func (m *SatelliteMutation) ResetJobs() {
+	m.jobs = nil
+	m.clearedjobs = false
+	m.removedjobs = nil
+}
+
+// Where appends a list predicates to the SatelliteMutation builder.
+func (m *SatelliteMutation) Where(ps ...predicate.Satellite) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SatelliteMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SatelliteMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Satellite, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SatelliteMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SatelliteMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Satellite).
+func (m *SatelliteMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SatelliteMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.public_id != nil {
+		fields = append(fields, satellite.FieldPublicID)
+	}
+	if m.name != nil {
+		fields = append(fields, satellite.FieldName)
+	}
+	if m.is_active != nil {
+		fields = append(fields, satellite.FieldIsActive)
+	}
+	if m.organization != nil {
+		fields = append(fields, satellite.FieldOrganizationID)
+	}
+	if m.instance != nil {
+		fields = append(fields, satellite.FieldInstanceID)
+	}
+	if m.first_seen != nil {
+		fields = append(fields, satellite.FieldFirstSeen)
+	}
+	if m.last_seen != nil {
+		fields = append(fields, satellite.FieldLastSeen)
+	}
+	if m.targets != nil {
+		fields = append(fields, satellite.FieldTargets)
+	}
+	if m.capabilities != nil {
+		fields = append(fields, satellite.FieldCapabilities)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SatelliteMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case satellite.FieldPublicID:
+		return m.PublicID()
+	case satellite.FieldName:
+		return m.Name()
+	case satellite.FieldIsActive:
+		return m.IsActive()
+	case satellite.FieldOrganizationID:
+		return m.OrganizationID()
+	case satellite.FieldInstanceID:
+		return m.InstanceID()
+	case satellite.FieldFirstSeen:
+		return m.FirstSeen()
+	case satellite.FieldLastSeen:
+		return m.LastSeen()
+	case satellite.FieldTargets:
+		return m.Targets()
+	case satellite.FieldCapabilities:
+		return m.Capabilities()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SatelliteMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case satellite.FieldPublicID:
+		return m.OldPublicID(ctx)
+	case satellite.FieldName:
+		return m.OldName(ctx)
+	case satellite.FieldIsActive:
+		return m.OldIsActive(ctx)
+	case satellite.FieldOrganizationID:
+		return m.OldOrganizationID(ctx)
+	case satellite.FieldInstanceID:
+		return m.OldInstanceID(ctx)
+	case satellite.FieldFirstSeen:
+		return m.OldFirstSeen(ctx)
+	case satellite.FieldLastSeen:
+		return m.OldLastSeen(ctx)
+	case satellite.FieldTargets:
+		return m.OldTargets(ctx)
+	case satellite.FieldCapabilities:
+		return m.OldCapabilities(ctx)
+	}
+	return nil, fmt.Errorf("unknown Satellite field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SatelliteMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case satellite.FieldPublicID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublicID(v)
+		return nil
+	case satellite.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case satellite.FieldIsActive:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsActive(v)
+		return nil
+	case satellite.FieldOrganizationID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrganizationID(v)
+		return nil
+	case satellite.FieldInstanceID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInstanceID(v)
+		return nil
+	case satellite.FieldFirstSeen:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirstSeen(v)
+		return nil
+	case satellite.FieldLastSeen:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastSeen(v)
+		return nil
+	case satellite.FieldTargets:
+		v, ok := value.(map[string][]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTargets(v)
+		return nil
+	case satellite.FieldCapabilities:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCapabilities(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Satellite field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SatelliteMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SatelliteMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SatelliteMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Satellite numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SatelliteMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(satellite.FieldInstanceID) {
+		fields = append(fields, satellite.FieldInstanceID)
+	}
+	if m.FieldCleared(satellite.FieldFirstSeen) {
+		fields = append(fields, satellite.FieldFirstSeen)
+	}
+	if m.FieldCleared(satellite.FieldLastSeen) {
+		fields = append(fields, satellite.FieldLastSeen)
+	}
+	if m.FieldCleared(satellite.FieldTargets) {
+		fields = append(fields, satellite.FieldTargets)
+	}
+	if m.FieldCleared(satellite.FieldCapabilities) {
+		fields = append(fields, satellite.FieldCapabilities)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SatelliteMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SatelliteMutation) ClearField(name string) error {
+	switch name {
+	case satellite.FieldInstanceID:
+		m.ClearInstanceID()
+		return nil
+	case satellite.FieldFirstSeen:
+		m.ClearFirstSeen()
+		return nil
+	case satellite.FieldLastSeen:
+		m.ClearLastSeen()
+		return nil
+	case satellite.FieldTargets:
+		m.ClearTargets()
+		return nil
+	case satellite.FieldCapabilities:
+		m.ClearCapabilities()
+		return nil
+	}
+	return fmt.Errorf("unknown Satellite nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SatelliteMutation) ResetField(name string) error {
+	switch name {
+	case satellite.FieldPublicID:
+		m.ResetPublicID()
+		return nil
+	case satellite.FieldName:
+		m.ResetName()
+		return nil
+	case satellite.FieldIsActive:
+		m.ResetIsActive()
+		return nil
+	case satellite.FieldOrganizationID:
+		m.ResetOrganizationID()
+		return nil
+	case satellite.FieldInstanceID:
+		m.ResetInstanceID()
+		return nil
+	case satellite.FieldFirstSeen:
+		m.ResetFirstSeen()
+		return nil
+	case satellite.FieldLastSeen:
+		m.ResetLastSeen()
+		return nil
+	case satellite.FieldTargets:
+		m.ResetTargets()
+		return nil
+	case satellite.FieldCapabilities:
+		m.ResetCapabilities()
+		return nil
+	}
+	return fmt.Errorf("unknown Satellite field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SatelliteMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.organization != nil {
+		edges = append(edges, satellite.EdgeOrganization)
+	}
+	if m.instance != nil {
+		edges = append(edges, satellite.EdgeInstance)
+	}
+	if m.jobs != nil {
+		edges = append(edges, satellite.EdgeJobs)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SatelliteMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case satellite.EdgeOrganization:
+		if id := m.organization; id != nil {
+			return []ent.Value{*id}
+		}
+	case satellite.EdgeInstance:
+		if id := m.instance; id != nil {
+			return []ent.Value{*id}
+		}
+	case satellite.EdgeJobs:
+		ids := make([]ent.Value, 0, len(m.jobs))
+		for id := range m.jobs {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SatelliteMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.removedjobs != nil {
+		edges = append(edges, satellite.EdgeJobs)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SatelliteMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case satellite.EdgeJobs:
+		ids := make([]ent.Value, 0, len(m.removedjobs))
+		for id := range m.removedjobs {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SatelliteMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedorganization {
+		edges = append(edges, satellite.EdgeOrganization)
+	}
+	if m.clearedinstance {
+		edges = append(edges, satellite.EdgeInstance)
+	}
+	if m.clearedjobs {
+		edges = append(edges, satellite.EdgeJobs)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SatelliteMutation) EdgeCleared(name string) bool {
+	switch name {
+	case satellite.EdgeOrganization:
+		return m.clearedorganization
+	case satellite.EdgeInstance:
+		return m.clearedinstance
+	case satellite.EdgeJobs:
+		return m.clearedjobs
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SatelliteMutation) ClearEdge(name string) error {
+	switch name {
+	case satellite.EdgeOrganization:
+		m.ClearOrganization()
+		return nil
+	case satellite.EdgeInstance:
+		m.ClearInstance()
+		return nil
+	}
+	return fmt.Errorf("unknown Satellite unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SatelliteMutation) ResetEdge(name string) error {
+	switch name {
+	case satellite.EdgeOrganization:
+		m.ResetOrganization()
+		return nil
+	case satellite.EdgeInstance:
+		m.ResetInstance()
+		return nil
+	case satellite.EdgeJobs:
+		m.ResetJobs()
+		return nil
+	}
+	return fmt.Errorf("unknown Satellite edge %s", name)
+}
+
+// SatelliteJobMutation represents an operation that mutates the SatelliteJob nodes in the graph.
+type SatelliteJobMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int
+	public_id            *uuid.UUID
+	status               *string
+	assigned_at          *time.Time
+	started_at           *time.Time
+	completed_at         *time.Time
+	job_type             *string
+	job_token            *uuid.UUID
+	job_token_expires_at *time.Time
+	secret_tokens        *map[string]secretref.TokenRef
+	job_config           *map[string]interface{}
+	result_output        *string
+	result_error         *string
+	clearedFields        map[string]struct{}
+	satellite            *int
+	clearedsatellite     bool
+	deploy               *int
+	cleareddeploy        bool
+	deploy_step          *int
+	cleareddeploy_step   bool
+	organization         *int
+	clearedorganization  bool
+	done                 bool
+	oldValue             func(context.Context) (*SatelliteJob, error)
+	predicates           []predicate.SatelliteJob
+}
+
+var _ ent.Mutation = (*SatelliteJobMutation)(nil)
+
+// satellitejobOption allows management of the mutation configuration using functional options.
+type satellitejobOption func(*SatelliteJobMutation)
+
+// newSatelliteJobMutation creates new mutation for the SatelliteJob entity.
+func newSatelliteJobMutation(c config, op Op, opts ...satellitejobOption) *SatelliteJobMutation {
+	m := &SatelliteJobMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSatelliteJob,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSatelliteJobID sets the ID field of the mutation.
+func withSatelliteJobID(id int) satellitejobOption {
+	return func(m *SatelliteJobMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SatelliteJob
+		)
+		m.oldValue = func(ctx context.Context) (*SatelliteJob, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SatelliteJob.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSatelliteJob sets the old SatelliteJob of the mutation.
+func withSatelliteJob(node *SatelliteJob) satellitejobOption {
+	return func(m *SatelliteJobMutation) {
+		m.oldValue = func(context.Context) (*SatelliteJob, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SatelliteJobMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SatelliteJobMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SatelliteJob entities.
+func (m *SatelliteJobMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SatelliteJobMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SatelliteJobMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SatelliteJob.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetPublicID sets the "public_id" field.
+func (m *SatelliteJobMutation) SetPublicID(u uuid.UUID) {
+	m.public_id = &u
+}
+
+// PublicID returns the value of the "public_id" field in the mutation.
+func (m *SatelliteJobMutation) PublicID() (r uuid.UUID, exists bool) {
+	v := m.public_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublicID returns the old "public_id" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldPublicID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublicID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublicID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublicID: %w", err)
+	}
+	return oldValue.PublicID, nil
+}
+
+// ResetPublicID resets all changes to the "public_id" field.
+func (m *SatelliteJobMutation) ResetPublicID() {
+	m.public_id = nil
+}
+
+// SetSatelliteID sets the "satellite_id" field.
+func (m *SatelliteJobMutation) SetSatelliteID(i int) {
+	m.satellite = &i
+}
+
+// SatelliteID returns the value of the "satellite_id" field in the mutation.
+func (m *SatelliteJobMutation) SatelliteID() (r int, exists bool) {
+	v := m.satellite
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSatelliteID returns the old "satellite_id" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldSatelliteID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSatelliteID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSatelliteID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSatelliteID: %w", err)
+	}
+	return oldValue.SatelliteID, nil
+}
+
+// ResetSatelliteID resets all changes to the "satellite_id" field.
+func (m *SatelliteJobMutation) ResetSatelliteID() {
+	m.satellite = nil
+}
+
+// SetDeployID sets the "deploy_id" field.
+func (m *SatelliteJobMutation) SetDeployID(i int) {
+	m.deploy = &i
+}
+
+// DeployID returns the value of the "deploy_id" field in the mutation.
+func (m *SatelliteJobMutation) DeployID() (r int, exists bool) {
+	v := m.deploy
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeployID returns the old "deploy_id" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldDeployID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeployID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeployID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeployID: %w", err)
+	}
+	return oldValue.DeployID, nil
+}
+
+// ResetDeployID resets all changes to the "deploy_id" field.
+func (m *SatelliteJobMutation) ResetDeployID() {
+	m.deploy = nil
+}
+
+// SetDeployStepID sets the "deploy_step_id" field.
+func (m *SatelliteJobMutation) SetDeployStepID(i int) {
+	m.deploy_step = &i
+}
+
+// DeployStepID returns the value of the "deploy_step_id" field in the mutation.
+func (m *SatelliteJobMutation) DeployStepID() (r int, exists bool) {
+	v := m.deploy_step
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeployStepID returns the old "deploy_step_id" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldDeployStepID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeployStepID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeployStepID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeployStepID: %w", err)
+	}
+	return oldValue.DeployStepID, nil
+}
+
+// ClearDeployStepID clears the value of the "deploy_step_id" field.
+func (m *SatelliteJobMutation) ClearDeployStepID() {
+	m.deploy_step = nil
+	m.clearedFields[satellitejob.FieldDeployStepID] = struct{}{}
+}
+
+// DeployStepIDCleared returns if the "deploy_step_id" field was cleared in this mutation.
+func (m *SatelliteJobMutation) DeployStepIDCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldDeployStepID]
+	return ok
+}
+
+// ResetDeployStepID resets all changes to the "deploy_step_id" field.
+func (m *SatelliteJobMutation) ResetDeployStepID() {
+	m.deploy_step = nil
+	delete(m.clearedFields, satellitejob.FieldDeployStepID)
+}
+
+// SetOrganizationID sets the "organization_id" field.
+func (m *SatelliteJobMutation) SetOrganizationID(i int) {
+	m.organization = &i
+}
+
+// OrganizationID returns the value of the "organization_id" field in the mutation.
+func (m *SatelliteJobMutation) OrganizationID() (r int, exists bool) {
+	v := m.organization
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrganizationID returns the old "organization_id" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldOrganizationID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrganizationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrganizationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrganizationID: %w", err)
+	}
+	return oldValue.OrganizationID, nil
+}
+
+// ResetOrganizationID resets all changes to the "organization_id" field.
+func (m *SatelliteJobMutation) ResetOrganizationID() {
+	m.organization = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *SatelliteJobMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *SatelliteJobMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *SatelliteJobMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetAssignedAt sets the "assigned_at" field.
+func (m *SatelliteJobMutation) SetAssignedAt(t time.Time) {
+	m.assigned_at = &t
+}
+
+// AssignedAt returns the value of the "assigned_at" field in the mutation.
+func (m *SatelliteJobMutation) AssignedAt() (r time.Time, exists bool) {
+	v := m.assigned_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAssignedAt returns the old "assigned_at" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldAssignedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAssignedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAssignedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAssignedAt: %w", err)
+	}
+	return oldValue.AssignedAt, nil
+}
+
+// ResetAssignedAt resets all changes to the "assigned_at" field.
+func (m *SatelliteJobMutation) ResetAssignedAt() {
+	m.assigned_at = nil
+}
+
+// SetStartedAt sets the "started_at" field.
+func (m *SatelliteJobMutation) SetStartedAt(t time.Time) {
+	m.started_at = &t
+}
+
+// StartedAt returns the value of the "started_at" field in the mutation.
+func (m *SatelliteJobMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "started_at" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldStartedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ClearStartedAt clears the value of the "started_at" field.
+func (m *SatelliteJobMutation) ClearStartedAt() {
+	m.started_at = nil
+	m.clearedFields[satellitejob.FieldStartedAt] = struct{}{}
+}
+
+// StartedAtCleared returns if the "started_at" field was cleared in this mutation.
+func (m *SatelliteJobMutation) StartedAtCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldStartedAt]
+	return ok
+}
+
+// ResetStartedAt resets all changes to the "started_at" field.
+func (m *SatelliteJobMutation) ResetStartedAt() {
+	m.started_at = nil
+	delete(m.clearedFields, satellitejob.FieldStartedAt)
+}
+
+// SetCompletedAt sets the "completed_at" field.
+func (m *SatelliteJobMutation) SetCompletedAt(t time.Time) {
+	m.completed_at = &t
+}
+
+// CompletedAt returns the value of the "completed_at" field in the mutation.
+func (m *SatelliteJobMutation) CompletedAt() (r time.Time, exists bool) {
+	v := m.completed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompletedAt returns the old "completed_at" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldCompletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompletedAt: %w", err)
+	}
+	return oldValue.CompletedAt, nil
+}
+
+// ClearCompletedAt clears the value of the "completed_at" field.
+func (m *SatelliteJobMutation) ClearCompletedAt() {
+	m.completed_at = nil
+	m.clearedFields[satellitejob.FieldCompletedAt] = struct{}{}
+}
+
+// CompletedAtCleared returns if the "completed_at" field was cleared in this mutation.
+func (m *SatelliteJobMutation) CompletedAtCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldCompletedAt]
+	return ok
+}
+
+// ResetCompletedAt resets all changes to the "completed_at" field.
+func (m *SatelliteJobMutation) ResetCompletedAt() {
+	m.completed_at = nil
+	delete(m.clearedFields, satellitejob.FieldCompletedAt)
+}
+
+// SetJobType sets the "job_type" field.
+func (m *SatelliteJobMutation) SetJobType(s string) {
+	m.job_type = &s
+}
+
+// JobType returns the value of the "job_type" field in the mutation.
+func (m *SatelliteJobMutation) JobType() (r string, exists bool) {
+	v := m.job_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJobType returns the old "job_type" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldJobType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJobType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJobType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJobType: %w", err)
+	}
+	return oldValue.JobType, nil
+}
+
+// ClearJobType clears the value of the "job_type" field.
+func (m *SatelliteJobMutation) ClearJobType() {
+	m.job_type = nil
+	m.clearedFields[satellitejob.FieldJobType] = struct{}{}
+}
+
+// JobTypeCleared returns if the "job_type" field was cleared in this mutation.
+func (m *SatelliteJobMutation) JobTypeCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldJobType]
+	return ok
+}
+
+// ResetJobType resets all changes to the "job_type" field.
+func (m *SatelliteJobMutation) ResetJobType() {
+	m.job_type = nil
+	delete(m.clearedFields, satellitejob.FieldJobType)
+}
+
+// SetJobToken sets the "job_token" field.
+func (m *SatelliteJobMutation) SetJobToken(u uuid.UUID) {
+	m.job_token = &u
+}
+
+// JobToken returns the value of the "job_token" field in the mutation.
+func (m *SatelliteJobMutation) JobToken() (r uuid.UUID, exists bool) {
+	v := m.job_token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJobToken returns the old "job_token" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldJobToken(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJobToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJobToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJobToken: %w", err)
+	}
+	return oldValue.JobToken, nil
+}
+
+// ClearJobToken clears the value of the "job_token" field.
+func (m *SatelliteJobMutation) ClearJobToken() {
+	m.job_token = nil
+	m.clearedFields[satellitejob.FieldJobToken] = struct{}{}
+}
+
+// JobTokenCleared returns if the "job_token" field was cleared in this mutation.
+func (m *SatelliteJobMutation) JobTokenCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldJobToken]
+	return ok
+}
+
+// ResetJobToken resets all changes to the "job_token" field.
+func (m *SatelliteJobMutation) ResetJobToken() {
+	m.job_token = nil
+	delete(m.clearedFields, satellitejob.FieldJobToken)
+}
+
+// SetJobTokenExpiresAt sets the "job_token_expires_at" field.
+func (m *SatelliteJobMutation) SetJobTokenExpiresAt(t time.Time) {
+	m.job_token_expires_at = &t
+}
+
+// JobTokenExpiresAt returns the value of the "job_token_expires_at" field in the mutation.
+func (m *SatelliteJobMutation) JobTokenExpiresAt() (r time.Time, exists bool) {
+	v := m.job_token_expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJobTokenExpiresAt returns the old "job_token_expires_at" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldJobTokenExpiresAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJobTokenExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJobTokenExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJobTokenExpiresAt: %w", err)
+	}
+	return oldValue.JobTokenExpiresAt, nil
+}
+
+// ClearJobTokenExpiresAt clears the value of the "job_token_expires_at" field.
+func (m *SatelliteJobMutation) ClearJobTokenExpiresAt() {
+	m.job_token_expires_at = nil
+	m.clearedFields[satellitejob.FieldJobTokenExpiresAt] = struct{}{}
+}
+
+// JobTokenExpiresAtCleared returns if the "job_token_expires_at" field was cleared in this mutation.
+func (m *SatelliteJobMutation) JobTokenExpiresAtCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldJobTokenExpiresAt]
+	return ok
+}
+
+// ResetJobTokenExpiresAt resets all changes to the "job_token_expires_at" field.
+func (m *SatelliteJobMutation) ResetJobTokenExpiresAt() {
+	m.job_token_expires_at = nil
+	delete(m.clearedFields, satellitejob.FieldJobTokenExpiresAt)
+}
+
+// SetSecretTokens sets the "secret_tokens" field.
+func (m *SatelliteJobMutation) SetSecretTokens(mr map[string]secretref.TokenRef) {
+	m.secret_tokens = &mr
+}
+
+// SecretTokens returns the value of the "secret_tokens" field in the mutation.
+func (m *SatelliteJobMutation) SecretTokens() (r map[string]secretref.TokenRef, exists bool) {
+	v := m.secret_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSecretTokens returns the old "secret_tokens" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldSecretTokens(ctx context.Context) (v map[string]secretref.TokenRef, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSecretTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSecretTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSecretTokens: %w", err)
+	}
+	return oldValue.SecretTokens, nil
+}
+
+// ClearSecretTokens clears the value of the "secret_tokens" field.
+func (m *SatelliteJobMutation) ClearSecretTokens() {
+	m.secret_tokens = nil
+	m.clearedFields[satellitejob.FieldSecretTokens] = struct{}{}
+}
+
+// SecretTokensCleared returns if the "secret_tokens" field was cleared in this mutation.
+func (m *SatelliteJobMutation) SecretTokensCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldSecretTokens]
+	return ok
+}
+
+// ResetSecretTokens resets all changes to the "secret_tokens" field.
+func (m *SatelliteJobMutation) ResetSecretTokens() {
+	m.secret_tokens = nil
+	delete(m.clearedFields, satellitejob.FieldSecretTokens)
+}
+
+// SetJobConfig sets the "job_config" field.
+func (m *SatelliteJobMutation) SetJobConfig(value map[string]interface{}) {
+	m.job_config = &value
+}
+
+// JobConfig returns the value of the "job_config" field in the mutation.
+func (m *SatelliteJobMutation) JobConfig() (r map[string]interface{}, exists bool) {
+	v := m.job_config
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJobConfig returns the old "job_config" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldJobConfig(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJobConfig is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJobConfig requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJobConfig: %w", err)
+	}
+	return oldValue.JobConfig, nil
+}
+
+// ClearJobConfig clears the value of the "job_config" field.
+func (m *SatelliteJobMutation) ClearJobConfig() {
+	m.job_config = nil
+	m.clearedFields[satellitejob.FieldJobConfig] = struct{}{}
+}
+
+// JobConfigCleared returns if the "job_config" field was cleared in this mutation.
+func (m *SatelliteJobMutation) JobConfigCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldJobConfig]
+	return ok
+}
+
+// ResetJobConfig resets all changes to the "job_config" field.
+func (m *SatelliteJobMutation) ResetJobConfig() {
+	m.job_config = nil
+	delete(m.clearedFields, satellitejob.FieldJobConfig)
+}
+
+// SetResultOutput sets the "result_output" field.
+func (m *SatelliteJobMutation) SetResultOutput(s string) {
+	m.result_output = &s
+}
+
+// ResultOutput returns the value of the "result_output" field in the mutation.
+func (m *SatelliteJobMutation) ResultOutput() (r string, exists bool) {
+	v := m.result_output
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResultOutput returns the old "result_output" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldResultOutput(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResultOutput is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResultOutput requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResultOutput: %w", err)
+	}
+	return oldValue.ResultOutput, nil
+}
+
+// ClearResultOutput clears the value of the "result_output" field.
+func (m *SatelliteJobMutation) ClearResultOutput() {
+	m.result_output = nil
+	m.clearedFields[satellitejob.FieldResultOutput] = struct{}{}
+}
+
+// ResultOutputCleared returns if the "result_output" field was cleared in this mutation.
+func (m *SatelliteJobMutation) ResultOutputCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldResultOutput]
+	return ok
+}
+
+// ResetResultOutput resets all changes to the "result_output" field.
+func (m *SatelliteJobMutation) ResetResultOutput() {
+	m.result_output = nil
+	delete(m.clearedFields, satellitejob.FieldResultOutput)
+}
+
+// SetResultError sets the "result_error" field.
+func (m *SatelliteJobMutation) SetResultError(s string) {
+	m.result_error = &s
+}
+
+// ResultError returns the value of the "result_error" field in the mutation.
+func (m *SatelliteJobMutation) ResultError() (r string, exists bool) {
+	v := m.result_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResultError returns the old "result_error" field's value of the SatelliteJob entity.
+// If the SatelliteJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteJobMutation) OldResultError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResultError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResultError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResultError: %w", err)
+	}
+	return oldValue.ResultError, nil
+}
+
+// ClearResultError clears the value of the "result_error" field.
+func (m *SatelliteJobMutation) ClearResultError() {
+	m.result_error = nil
+	m.clearedFields[satellitejob.FieldResultError] = struct{}{}
+}
+
+// ResultErrorCleared returns if the "result_error" field was cleared in this mutation.
+func (m *SatelliteJobMutation) ResultErrorCleared() bool {
+	_, ok := m.clearedFields[satellitejob.FieldResultError]
+	return ok
+}
+
+// ResetResultError resets all changes to the "result_error" field.
+func (m *SatelliteJobMutation) ResetResultError() {
+	m.result_error = nil
+	delete(m.clearedFields, satellitejob.FieldResultError)
+}
+
+// ClearSatellite clears the "satellite" edge to the Satellite entity.
+func (m *SatelliteJobMutation) ClearSatellite() {
+	m.clearedsatellite = true
+	m.clearedFields[satellitejob.FieldSatelliteID] = struct{}{}
+}
+
+// SatelliteCleared reports if the "satellite" edge to the Satellite entity was cleared.
+func (m *SatelliteJobMutation) SatelliteCleared() bool {
+	return m.clearedsatellite
+}
+
+// SatelliteIDs returns the "satellite" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SatelliteID instead. It exists only for internal usage by the builders.
+func (m *SatelliteJobMutation) SatelliteIDs() (ids []int) {
+	if id := m.satellite; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSatellite resets all changes to the "satellite" edge.
+func (m *SatelliteJobMutation) ResetSatellite() {
+	m.satellite = nil
+	m.clearedsatellite = false
+}
+
+// ClearDeploy clears the "deploy" edge to the Deploy entity.
+func (m *SatelliteJobMutation) ClearDeploy() {
+	m.cleareddeploy = true
+	m.clearedFields[satellitejob.FieldDeployID] = struct{}{}
+}
+
+// DeployCleared reports if the "deploy" edge to the Deploy entity was cleared.
+func (m *SatelliteJobMutation) DeployCleared() bool {
+	return m.cleareddeploy
+}
+
+// DeployIDs returns the "deploy" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DeployID instead. It exists only for internal usage by the builders.
+func (m *SatelliteJobMutation) DeployIDs() (ids []int) {
+	if id := m.deploy; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDeploy resets all changes to the "deploy" edge.
+func (m *SatelliteJobMutation) ResetDeploy() {
+	m.deploy = nil
+	m.cleareddeploy = false
+}
+
+// ClearDeployStep clears the "deploy_step" edge to the DeployStep entity.
+func (m *SatelliteJobMutation) ClearDeployStep() {
+	m.cleareddeploy_step = true
+	m.clearedFields[satellitejob.FieldDeployStepID] = struct{}{}
+}
+
+// DeployStepCleared reports if the "deploy_step" edge to the DeployStep entity was cleared.
+func (m *SatelliteJobMutation) DeployStepCleared() bool {
+	return m.DeployStepIDCleared() || m.cleareddeploy_step
+}
+
+// DeployStepIDs returns the "deploy_step" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DeployStepID instead. It exists only for internal usage by the builders.
+func (m *SatelliteJobMutation) DeployStepIDs() (ids []int) {
+	if id := m.deploy_step; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDeployStep resets all changes to the "deploy_step" edge.
+func (m *SatelliteJobMutation) ResetDeployStep() {
+	m.deploy_step = nil
+	m.cleareddeploy_step = false
+}
+
+// ClearOrganization clears the "organization" edge to the Organization entity.
+func (m *SatelliteJobMutation) ClearOrganization() {
+	m.clearedorganization = true
+	m.clearedFields[satellitejob.FieldOrganizationID] = struct{}{}
+}
+
+// OrganizationCleared reports if the "organization" edge to the Organization entity was cleared.
+func (m *SatelliteJobMutation) OrganizationCleared() bool {
+	return m.clearedorganization
+}
+
+// OrganizationIDs returns the "organization" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OrganizationID instead. It exists only for internal usage by the builders.
+func (m *SatelliteJobMutation) OrganizationIDs() (ids []int) {
+	if id := m.organization; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOrganization resets all changes to the "organization" edge.
+func (m *SatelliteJobMutation) ResetOrganization() {
+	m.organization = nil
+	m.clearedorganization = false
+}
+
+// Where appends a list predicates to the SatelliteJobMutation builder.
+func (m *SatelliteJobMutation) Where(ps ...predicate.SatelliteJob) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SatelliteJobMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SatelliteJobMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SatelliteJob, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SatelliteJobMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SatelliteJobMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SatelliteJob).
+func (m *SatelliteJobMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SatelliteJobMutation) Fields() []string {
+	fields := make([]string, 0, 16)
+	if m.public_id != nil {
+		fields = append(fields, satellitejob.FieldPublicID)
+	}
+	if m.satellite != nil {
+		fields = append(fields, satellitejob.FieldSatelliteID)
+	}
+	if m.deploy != nil {
+		fields = append(fields, satellitejob.FieldDeployID)
+	}
+	if m.deploy_step != nil {
+		fields = append(fields, satellitejob.FieldDeployStepID)
+	}
+	if m.organization != nil {
+		fields = append(fields, satellitejob.FieldOrganizationID)
+	}
+	if m.status != nil {
+		fields = append(fields, satellitejob.FieldStatus)
+	}
+	if m.assigned_at != nil {
+		fields = append(fields, satellitejob.FieldAssignedAt)
+	}
+	if m.started_at != nil {
+		fields = append(fields, satellitejob.FieldStartedAt)
+	}
+	if m.completed_at != nil {
+		fields = append(fields, satellitejob.FieldCompletedAt)
+	}
+	if m.job_type != nil {
+		fields = append(fields, satellitejob.FieldJobType)
+	}
+	if m.job_token != nil {
+		fields = append(fields, satellitejob.FieldJobToken)
+	}
+	if m.job_token_expires_at != nil {
+		fields = append(fields, satellitejob.FieldJobTokenExpiresAt)
+	}
+	if m.secret_tokens != nil {
+		fields = append(fields, satellitejob.FieldSecretTokens)
+	}
+	if m.job_config != nil {
+		fields = append(fields, satellitejob.FieldJobConfig)
+	}
+	if m.result_output != nil {
+		fields = append(fields, satellitejob.FieldResultOutput)
+	}
+	if m.result_error != nil {
+		fields = append(fields, satellitejob.FieldResultError)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SatelliteJobMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case satellitejob.FieldPublicID:
+		return m.PublicID()
+	case satellitejob.FieldSatelliteID:
+		return m.SatelliteID()
+	case satellitejob.FieldDeployID:
+		return m.DeployID()
+	case satellitejob.FieldDeployStepID:
+		return m.DeployStepID()
+	case satellitejob.FieldOrganizationID:
+		return m.OrganizationID()
+	case satellitejob.FieldStatus:
+		return m.Status()
+	case satellitejob.FieldAssignedAt:
+		return m.AssignedAt()
+	case satellitejob.FieldStartedAt:
+		return m.StartedAt()
+	case satellitejob.FieldCompletedAt:
+		return m.CompletedAt()
+	case satellitejob.FieldJobType:
+		return m.JobType()
+	case satellitejob.FieldJobToken:
+		return m.JobToken()
+	case satellitejob.FieldJobTokenExpiresAt:
+		return m.JobTokenExpiresAt()
+	case satellitejob.FieldSecretTokens:
+		return m.SecretTokens()
+	case satellitejob.FieldJobConfig:
+		return m.JobConfig()
+	case satellitejob.FieldResultOutput:
+		return m.ResultOutput()
+	case satellitejob.FieldResultError:
+		return m.ResultError()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SatelliteJobMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case satellitejob.FieldPublicID:
+		return m.OldPublicID(ctx)
+	case satellitejob.FieldSatelliteID:
+		return m.OldSatelliteID(ctx)
+	case satellitejob.FieldDeployID:
+		return m.OldDeployID(ctx)
+	case satellitejob.FieldDeployStepID:
+		return m.OldDeployStepID(ctx)
+	case satellitejob.FieldOrganizationID:
+		return m.OldOrganizationID(ctx)
+	case satellitejob.FieldStatus:
+		return m.OldStatus(ctx)
+	case satellitejob.FieldAssignedAt:
+		return m.OldAssignedAt(ctx)
+	case satellitejob.FieldStartedAt:
+		return m.OldStartedAt(ctx)
+	case satellitejob.FieldCompletedAt:
+		return m.OldCompletedAt(ctx)
+	case satellitejob.FieldJobType:
+		return m.OldJobType(ctx)
+	case satellitejob.FieldJobToken:
+		return m.OldJobToken(ctx)
+	case satellitejob.FieldJobTokenExpiresAt:
+		return m.OldJobTokenExpiresAt(ctx)
+	case satellitejob.FieldSecretTokens:
+		return m.OldSecretTokens(ctx)
+	case satellitejob.FieldJobConfig:
+		return m.OldJobConfig(ctx)
+	case satellitejob.FieldResultOutput:
+		return m.OldResultOutput(ctx)
+	case satellitejob.FieldResultError:
+		return m.OldResultError(ctx)
+	}
+	return nil, fmt.Errorf("unknown SatelliteJob field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SatelliteJobMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case satellitejob.FieldPublicID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublicID(v)
+		return nil
+	case satellitejob.FieldSatelliteID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSatelliteID(v)
+		return nil
+	case satellitejob.FieldDeployID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeployID(v)
+		return nil
+	case satellitejob.FieldDeployStepID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeployStepID(v)
+		return nil
+	case satellitejob.FieldOrganizationID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrganizationID(v)
+		return nil
+	case satellitejob.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case satellitejob.FieldAssignedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAssignedAt(v)
+		return nil
+	case satellitejob.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
+		return nil
+	case satellitejob.FieldCompletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompletedAt(v)
+		return nil
+	case satellitejob.FieldJobType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJobType(v)
+		return nil
+	case satellitejob.FieldJobToken:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJobToken(v)
+		return nil
+	case satellitejob.FieldJobTokenExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJobTokenExpiresAt(v)
+		return nil
+	case satellitejob.FieldSecretTokens:
+		v, ok := value.(map[string]secretref.TokenRef)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSecretTokens(v)
+		return nil
+	case satellitejob.FieldJobConfig:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJobConfig(v)
+		return nil
+	case satellitejob.FieldResultOutput:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResultOutput(v)
+		return nil
+	case satellitejob.FieldResultError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResultError(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteJob field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SatelliteJobMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SatelliteJobMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SatelliteJobMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown SatelliteJob numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SatelliteJobMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(satellitejob.FieldDeployStepID) {
+		fields = append(fields, satellitejob.FieldDeployStepID)
+	}
+	if m.FieldCleared(satellitejob.FieldStartedAt) {
+		fields = append(fields, satellitejob.FieldStartedAt)
+	}
+	if m.FieldCleared(satellitejob.FieldCompletedAt) {
+		fields = append(fields, satellitejob.FieldCompletedAt)
+	}
+	if m.FieldCleared(satellitejob.FieldJobType) {
+		fields = append(fields, satellitejob.FieldJobType)
+	}
+	if m.FieldCleared(satellitejob.FieldJobToken) {
+		fields = append(fields, satellitejob.FieldJobToken)
+	}
+	if m.FieldCleared(satellitejob.FieldJobTokenExpiresAt) {
+		fields = append(fields, satellitejob.FieldJobTokenExpiresAt)
+	}
+	if m.FieldCleared(satellitejob.FieldSecretTokens) {
+		fields = append(fields, satellitejob.FieldSecretTokens)
+	}
+	if m.FieldCleared(satellitejob.FieldJobConfig) {
+		fields = append(fields, satellitejob.FieldJobConfig)
+	}
+	if m.FieldCleared(satellitejob.FieldResultOutput) {
+		fields = append(fields, satellitejob.FieldResultOutput)
+	}
+	if m.FieldCleared(satellitejob.FieldResultError) {
+		fields = append(fields, satellitejob.FieldResultError)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SatelliteJobMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SatelliteJobMutation) ClearField(name string) error {
+	switch name {
+	case satellitejob.FieldDeployStepID:
+		m.ClearDeployStepID()
+		return nil
+	case satellitejob.FieldStartedAt:
+		m.ClearStartedAt()
+		return nil
+	case satellitejob.FieldCompletedAt:
+		m.ClearCompletedAt()
+		return nil
+	case satellitejob.FieldJobType:
+		m.ClearJobType()
+		return nil
+	case satellitejob.FieldJobToken:
+		m.ClearJobToken()
+		return nil
+	case satellitejob.FieldJobTokenExpiresAt:
+		m.ClearJobTokenExpiresAt()
+		return nil
+	case satellitejob.FieldSecretTokens:
+		m.ClearSecretTokens()
+		return nil
+	case satellitejob.FieldJobConfig:
+		m.ClearJobConfig()
+		return nil
+	case satellitejob.FieldResultOutput:
+		m.ClearResultOutput()
+		return nil
+	case satellitejob.FieldResultError:
+		m.ClearResultError()
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteJob nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SatelliteJobMutation) ResetField(name string) error {
+	switch name {
+	case satellitejob.FieldPublicID:
+		m.ResetPublicID()
+		return nil
+	case satellitejob.FieldSatelliteID:
+		m.ResetSatelliteID()
+		return nil
+	case satellitejob.FieldDeployID:
+		m.ResetDeployID()
+		return nil
+	case satellitejob.FieldDeployStepID:
+		m.ResetDeployStepID()
+		return nil
+	case satellitejob.FieldOrganizationID:
+		m.ResetOrganizationID()
+		return nil
+	case satellitejob.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case satellitejob.FieldAssignedAt:
+		m.ResetAssignedAt()
+		return nil
+	case satellitejob.FieldStartedAt:
+		m.ResetStartedAt()
+		return nil
+	case satellitejob.FieldCompletedAt:
+		m.ResetCompletedAt()
+		return nil
+	case satellitejob.FieldJobType:
+		m.ResetJobType()
+		return nil
+	case satellitejob.FieldJobToken:
+		m.ResetJobToken()
+		return nil
+	case satellitejob.FieldJobTokenExpiresAt:
+		m.ResetJobTokenExpiresAt()
+		return nil
+	case satellitejob.FieldSecretTokens:
+		m.ResetSecretTokens()
+		return nil
+	case satellitejob.FieldJobConfig:
+		m.ResetJobConfig()
+		return nil
+	case satellitejob.FieldResultOutput:
+		m.ResetResultOutput()
+		return nil
+	case satellitejob.FieldResultError:
+		m.ResetResultError()
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteJob field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SatelliteJobMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.satellite != nil {
+		edges = append(edges, satellitejob.EdgeSatellite)
+	}
+	if m.deploy != nil {
+		edges = append(edges, satellitejob.EdgeDeploy)
+	}
+	if m.deploy_step != nil {
+		edges = append(edges, satellitejob.EdgeDeployStep)
+	}
+	if m.organization != nil {
+		edges = append(edges, satellitejob.EdgeOrganization)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SatelliteJobMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case satellitejob.EdgeSatellite:
+		if id := m.satellite; id != nil {
+			return []ent.Value{*id}
+		}
+	case satellitejob.EdgeDeploy:
+		if id := m.deploy; id != nil {
+			return []ent.Value{*id}
+		}
+	case satellitejob.EdgeDeployStep:
+		if id := m.deploy_step; id != nil {
+			return []ent.Value{*id}
+		}
+	case satellitejob.EdgeOrganization:
+		if id := m.organization; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SatelliteJobMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SatelliteJobMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SatelliteJobMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedsatellite {
+		edges = append(edges, satellitejob.EdgeSatellite)
+	}
+	if m.cleareddeploy {
+		edges = append(edges, satellitejob.EdgeDeploy)
+	}
+	if m.cleareddeploy_step {
+		edges = append(edges, satellitejob.EdgeDeployStep)
+	}
+	if m.clearedorganization {
+		edges = append(edges, satellitejob.EdgeOrganization)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SatelliteJobMutation) EdgeCleared(name string) bool {
+	switch name {
+	case satellitejob.EdgeSatellite:
+		return m.clearedsatellite
+	case satellitejob.EdgeDeploy:
+		return m.cleareddeploy
+	case satellitejob.EdgeDeployStep:
+		return m.cleareddeploy_step
+	case satellitejob.EdgeOrganization:
+		return m.clearedorganization
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SatelliteJobMutation) ClearEdge(name string) error {
+	switch name {
+	case satellitejob.EdgeSatellite:
+		m.ClearSatellite()
+		return nil
+	case satellitejob.EdgeDeploy:
+		m.ClearDeploy()
+		return nil
+	case satellitejob.EdgeDeployStep:
+		m.ClearDeployStep()
+		return nil
+	case satellitejob.EdgeOrganization:
+		m.ClearOrganization()
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteJob unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SatelliteJobMutation) ResetEdge(name string) error {
+	switch name {
+	case satellitejob.EdgeSatellite:
+		m.ResetSatellite()
+		return nil
+	case satellitejob.EdgeDeploy:
+		m.ResetDeploy()
+		return nil
+	case satellitejob.EdgeDeployStep:
+		m.ResetDeployStep()
+		return nil
+	case satellitejob.EdgeOrganization:
+		m.ResetOrganization()
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteJob edge %s", name)
+}
+
+// SatelliteTokenMutation represents an operation that mutates the SatelliteToken nodes in the graph.
+type SatelliteTokenMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *int
+	token               *uuid.UUID
+	created_at          *time.Time
+	expires_at          *time.Time
+	used                *bool
+	clearedFields       map[string]struct{}
+	organization        *int
+	clearedorganization bool
+	done                bool
+	oldValue            func(context.Context) (*SatelliteToken, error)
+	predicates          []predicate.SatelliteToken
+}
+
+var _ ent.Mutation = (*SatelliteTokenMutation)(nil)
+
+// satellitetokenOption allows management of the mutation configuration using functional options.
+type satellitetokenOption func(*SatelliteTokenMutation)
+
+// newSatelliteTokenMutation creates new mutation for the SatelliteToken entity.
+func newSatelliteTokenMutation(c config, op Op, opts ...satellitetokenOption) *SatelliteTokenMutation {
+	m := &SatelliteTokenMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSatelliteToken,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSatelliteTokenID sets the ID field of the mutation.
+func withSatelliteTokenID(id int) satellitetokenOption {
+	return func(m *SatelliteTokenMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SatelliteToken
+		)
+		m.oldValue = func(ctx context.Context) (*SatelliteToken, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SatelliteToken.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSatelliteToken sets the old SatelliteToken of the mutation.
+func withSatelliteToken(node *SatelliteToken) satellitetokenOption {
+	return func(m *SatelliteTokenMutation) {
+		m.oldValue = func(context.Context) (*SatelliteToken, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SatelliteTokenMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SatelliteTokenMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SatelliteToken entities.
+func (m *SatelliteTokenMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SatelliteTokenMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SatelliteTokenMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SatelliteToken.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetToken sets the "token" field.
+func (m *SatelliteTokenMutation) SetToken(u uuid.UUID) {
+	m.token = &u
+}
+
+// Token returns the value of the "token" field in the mutation.
+func (m *SatelliteTokenMutation) Token() (r uuid.UUID, exists bool) {
+	v := m.token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToken returns the old "token" field's value of the SatelliteToken entity.
+// If the SatelliteToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteTokenMutation) OldToken(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToken: %w", err)
+	}
+	return oldValue.Token, nil
+}
+
+// ResetToken resets all changes to the "token" field.
+func (m *SatelliteTokenMutation) ResetToken() {
+	m.token = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SatelliteTokenMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SatelliteTokenMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SatelliteToken entity.
+// If the SatelliteToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteTokenMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SatelliteTokenMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *SatelliteTokenMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *SatelliteTokenMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the SatelliteToken entity.
+// If the SatelliteToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteTokenMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *SatelliteTokenMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// SetUsed sets the "used" field.
+func (m *SatelliteTokenMutation) SetUsed(b bool) {
+	m.used = &b
+}
+
+// Used returns the value of the "used" field in the mutation.
+func (m *SatelliteTokenMutation) Used() (r bool, exists bool) {
+	v := m.used
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsed returns the old "used" field's value of the SatelliteToken entity.
+// If the SatelliteToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteTokenMutation) OldUsed(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsed: %w", err)
+	}
+	return oldValue.Used, nil
+}
+
+// ResetUsed resets all changes to the "used" field.
+func (m *SatelliteTokenMutation) ResetUsed() {
+	m.used = nil
+}
+
+// SetOrganizationID sets the "organization_id" field.
+func (m *SatelliteTokenMutation) SetOrganizationID(i int) {
+	m.organization = &i
+}
+
+// OrganizationID returns the value of the "organization_id" field in the mutation.
+func (m *SatelliteTokenMutation) OrganizationID() (r int, exists bool) {
+	v := m.organization
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrganizationID returns the old "organization_id" field's value of the SatelliteToken entity.
+// If the SatelliteToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteTokenMutation) OldOrganizationID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrganizationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrganizationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrganizationID: %w", err)
+	}
+	return oldValue.OrganizationID, nil
+}
+
+// ResetOrganizationID resets all changes to the "organization_id" field.
+func (m *SatelliteTokenMutation) ResetOrganizationID() {
+	m.organization = nil
+}
+
+// ClearOrganization clears the "organization" edge to the Organization entity.
+func (m *SatelliteTokenMutation) ClearOrganization() {
+	m.clearedorganization = true
+	m.clearedFields[satellitetoken.FieldOrganizationID] = struct{}{}
+}
+
+// OrganizationCleared reports if the "organization" edge to the Organization entity was cleared.
+func (m *SatelliteTokenMutation) OrganizationCleared() bool {
+	return m.clearedorganization
+}
+
+// OrganizationIDs returns the "organization" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OrganizationID instead. It exists only for internal usage by the builders.
+func (m *SatelliteTokenMutation) OrganizationIDs() (ids []int) {
+	if id := m.organization; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOrganization resets all changes to the "organization" edge.
+func (m *SatelliteTokenMutation) ResetOrganization() {
+	m.organization = nil
+	m.clearedorganization = false
+}
+
+// Where appends a list predicates to the SatelliteTokenMutation builder.
+func (m *SatelliteTokenMutation) Where(ps ...predicate.SatelliteToken) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SatelliteTokenMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SatelliteTokenMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SatelliteToken, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SatelliteTokenMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SatelliteTokenMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SatelliteToken).
+func (m *SatelliteTokenMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SatelliteTokenMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.token != nil {
+		fields = append(fields, satellitetoken.FieldToken)
+	}
+	if m.created_at != nil {
+		fields = append(fields, satellitetoken.FieldCreatedAt)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, satellitetoken.FieldExpiresAt)
+	}
+	if m.used != nil {
+		fields = append(fields, satellitetoken.FieldUsed)
+	}
+	if m.organization != nil {
+		fields = append(fields, satellitetoken.FieldOrganizationID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SatelliteTokenMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case satellitetoken.FieldToken:
+		return m.Token()
+	case satellitetoken.FieldCreatedAt:
+		return m.CreatedAt()
+	case satellitetoken.FieldExpiresAt:
+		return m.ExpiresAt()
+	case satellitetoken.FieldUsed:
+		return m.Used()
+	case satellitetoken.FieldOrganizationID:
+		return m.OrganizationID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SatelliteTokenMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case satellitetoken.FieldToken:
+		return m.OldToken(ctx)
+	case satellitetoken.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case satellitetoken.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case satellitetoken.FieldUsed:
+		return m.OldUsed(ctx)
+	case satellitetoken.FieldOrganizationID:
+		return m.OldOrganizationID(ctx)
+	}
+	return nil, fmt.Errorf("unknown SatelliteToken field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SatelliteTokenMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case satellitetoken.FieldToken:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToken(v)
+		return nil
+	case satellitetoken.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case satellitetoken.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case satellitetoken.FieldUsed:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsed(v)
+		return nil
+	case satellitetoken.FieldOrganizationID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrganizationID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteToken field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SatelliteTokenMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SatelliteTokenMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SatelliteTokenMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown SatelliteToken numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SatelliteTokenMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SatelliteTokenMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SatelliteTokenMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown SatelliteToken nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SatelliteTokenMutation) ResetField(name string) error {
+	switch name {
+	case satellitetoken.FieldToken:
+		m.ResetToken()
+		return nil
+	case satellitetoken.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case satellitetoken.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case satellitetoken.FieldUsed:
+		m.ResetUsed()
+		return nil
+	case satellitetoken.FieldOrganizationID:
+		m.ResetOrganizationID()
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteToken field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SatelliteTokenMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.organization != nil {
+		edges = append(edges, satellitetoken.EdgeOrganization)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SatelliteTokenMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case satellitetoken.EdgeOrganization:
+		if id := m.organization; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SatelliteTokenMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SatelliteTokenMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SatelliteTokenMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedorganization {
+		edges = append(edges, satellitetoken.EdgeOrganization)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SatelliteTokenMutation) EdgeCleared(name string) bool {
+	switch name {
+	case satellitetoken.EdgeOrganization:
+		return m.clearedorganization
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SatelliteTokenMutation) ClearEdge(name string) error {
+	switch name {
+	case satellitetoken.EdgeOrganization:
+		m.ClearOrganization()
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteToken unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SatelliteTokenMutation) ResetEdge(name string) error {
+	switch name {
+	case satellitetoken.EdgeOrganization:
+		m.ResetOrganization()
+		return nil
+	}
+	return fmt.Errorf("unknown SatelliteToken edge %s", name)
 }
 
 // SecretMutation represents an operation that mutates the Secret nodes in the graph.

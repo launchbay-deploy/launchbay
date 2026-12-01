@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 	"launchbay/ent"
-	"launchbay/internal/agentmsg"
 	"launchbay/internal/logic"
 	"launchbay/internal/repository"
+	"launchbay/internal/satellitemsg"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -19,15 +19,15 @@ import (
 // This worker is kept for backwards compatibility and testing purposes.
 type DeployWorker struct {
 	river.WorkerDefaults[DeployJobArgs]
-	deployRepo repository.DeployRepository
-	agentRepo  repository.AgentRepository
+	deployRepo    repository.DeployRepository
+	satelliteRepo repository.SatelliteRepository
 }
 
 // NewDeployWorker creates a new deploy worker
-func NewDeployWorker(deployRepo repository.DeployRepository, agentRepo repository.AgentRepository) *DeployWorker {
+func NewDeployWorker(deployRepo repository.DeployRepository, satelliteRepo repository.SatelliteRepository) *DeployWorker {
 	return &DeployWorker{
-		deployRepo: deployRepo,
-		agentRepo:  agentRepo,
+		deployRepo:    deployRepo,
+		satelliteRepo: satelliteRepo,
 	}
 }
 
@@ -84,59 +84,59 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployJobArgs]) 
 
 	orgID := appGroup.OrganizationID
 
-	// Get all agents for this organization
-	allAgents, err := w.agentRepo.GetAllByOrganizationID(ctx, orgID)
+	// Get all satellites for this organization
+	allSatellites, err := w.satelliteRepo.GetAllByOrganizationID(ctx, orgID)
 	if err != nil {
 		return fmt.Errorf("failed to get agents: %w", err)
 	}
 
-	// Filter to active agents
-	var activeAgents []*ent.Agent
-	for _, agent := range allAgents {
-		if agent.IsActive {
-			activeAgents = append(activeAgents, agent)
+	// Filter to active satellites
+	var activeSatellites []*ent.Satellite
+	for _, satellite := range allSatellites {
+		if satellite.IsActive {
+			activeSatellites = append(activeSatellites, satellite)
 		}
 	}
 
-	slog.Info("Found active agents", "count", len(activeAgents), "total_agents", len(allAgents))
+	slog.Info("Found active agents", "count", len(activeSatellites), "total_agents", len(allSatellites))
 
-	if len(activeAgents) == 0 {
+	if len(activeSatellites) == 0 {
 		return fmt.Errorf("no active agents found for organization")
 	}
 
-	// Find agents that match the deploy targets
-	matchingAgent := w.findMatchingAgent(activeAgents, deploy.Targets)
-	if matchingAgent == nil {
+	// Find satellites that match the deploy targets
+	matchingSatellite := w.findMatchingSatellite(activeSatellites, deploy.Targets)
+	if matchingSatellite == nil {
 		return fmt.Errorf("no agents match the deploy targets: %v", deploy.Targets)
 	}
 
 	slog.Info("Found matching agent for deploy",
-		"agent_id", matchingAgent.PublicID,
-		"agent_name", matchingAgent.Name,
-		"agent_targets", matchingAgent.Targets,
+		"agent_id", matchingSatellite.PublicID,
+		"agent_name", matchingSatellite.Name,
+		"agent_targets", matchingSatellite.Targets,
 		"deploy_targets", deploy.Targets,
 	)
 
-	// Create a SimpleDeployJobMessage for the agent
-	deployJobMsg := &agentmsg.SimpleDeployJobMessage{
-		BaseMessage: agentmsg.BaseMessage{Type: agentmsg.TypeSimpleDeployJob},
+	// Create a SimpleDeployJobMessage for the satellite
+	deployJobMsg := &satellitemsg.SimpleDeployJobMessage{
+		BaseMessage: satellitemsg.BaseMessage{Type: satellitemsg.TypeSimpleDeployJob},
 		DeployID:    deploy.PublicID.String(),
 	}
 
 	slog.Info("Broadcasting deploy job to agent",
 		"deploy_id", deployJobMsg.DeployID,
-		"agent_id", matchingAgent.PublicID.String(),
+		"agent_id", matchingSatellite.PublicID.String(),
 	)
 
 	// Marshal the message to JSON
-	messageJSON, err := agentmsg.MarshalMessage(deployJobMsg)
+	messageJSON, err := satellitemsg.MarshalMessage(deployJobMsg)
 	if err != nil {
 		return fmt.Errorf("failed to marshal deploy job message: %w", err)
 	}
 
-	// Send the JSON string and agent ID via NATS broadcast
-	// Note: This still uses NATS for agent communication
-	if err := PublishBroadcastToAgent(ctx, matchingAgent.PublicID.String(), string(messageJSON)); err != nil {
+	// Send the JSON string and satellite ID via NATS broadcast
+	// Note: This still uses NATS for satellite communication
+	if err := PublishBroadcastToSatellite(ctx, matchingSatellite.PublicID.String(), string(messageJSON)); err != nil {
 		return fmt.Errorf("failed to broadcast deploy job: %w", err)
 	}
 
@@ -149,12 +149,12 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployJobArgs]) 
 	return nil
 }
 
-// findMatchingAgent finds an agent that can handle the given deploy targets
-// Returns nil if no suitable agent is found
-func (w *DeployWorker) findMatchingAgent(agents []*ent.Agent, deployTargets map[string]string) *ent.Agent {
-	for _, agent := range agents {
-		if logic.AgentMatchesDeployTarget(agent.Targets, deployTargets) {
-			return agent
+// findMatchingSatellite finds a satellite that can handle the given deploy targets
+// Returns nil if no suitable satellite is found
+func (w *DeployWorker) findMatchingSatellite(satellites []*ent.Satellite, deployTargets map[string]string) *ent.Satellite {
+	for _, satellite := range satellites {
+		if logic.SatelliteMatchesDeployTarget(satellite.Targets, deployTargets) {
+			return satellite
 		}
 	}
 	return nil

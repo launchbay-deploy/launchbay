@@ -113,7 +113,7 @@ func TestOrganizationBackends_CollidingNameIsRefused(t *testing.T) {
 		assert.Contains(t, recorder.Body.String(), "this organization already has")
 	})
 
-	// The prefix is the real constraint: an agent reads a backend from
+	// The prefix is the real constraint: a satellite reads a backend from
 	// settings named after it, and these two names would name the same settings.
 	t.Run("after the environment-prefix transformation", func(t *testing.T) {
 		recorder := declareBackend(t, fixture, "team_vault", "agent-only")
@@ -210,10 +210,10 @@ func TestOrganizationBackends_DeclarableTypesExcludeTheOnesOnlyLaunchbayReaches(
 	assert.False(t, offered["database"], "the built-in is not, so the form cannot offer what creation refuses")
 }
 
-// TestOrganizationBackends_TypesCarryTheAgentSettingsTheyNeed is what the
-// create form prints: declaring a backend does nothing to an agent, so the
+// TestOrganizationBackends_TypesCarryTheSatelliteSettingsTheyNeed is what the
+// create form prints: declaring a backend does nothing to a satellite, so the
 // form has to say what the person declaring it now has to go and set.
-func TestOrganizationBackends_TypesCarryTheAgentSettingsTheyNeed(t *testing.T) {
+func TestOrganizationBackends_TypesCarryTheSatelliteSettingsTheyNeed(t *testing.T) {
 	fixture, _, cleanup := setupBackendFixture(t)
 	defer cleanup()
 
@@ -226,7 +226,7 @@ func TestOrganizationBackends_TypesCarryTheAgentSettingsTheyNeed(t *testing.T) {
 
 	byType := map[string][]dto.AgentSettingResponseModel{}
 	for _, available := range types {
-		byType[available.Type] = available.AgentSettings
+		byType[available.Type] = available.SatelliteSettings
 	}
 
 	vault := byType[secretref.VaultBackendType]
@@ -254,11 +254,11 @@ func TestOrganizationBackends_TypesCarryTheAgentSettingsTheyNeed(t *testing.T) {
 		"an agent reads a Kubernetes Secret from the cluster it already runs in, so there is nothing to set")
 }
 
-// TestOrganizationBackends_ListingCarriesResolvedAgentSettings is the same
+// TestOrganizationBackends_ListingCarriesResolvedSatelliteSettings is the same
 // information once the backend exists, with its own prefix applied. It is
-// resolved by the server so a listing carries the variables an agent actually
+// resolved by the server so a listing carries the variables a satellite actually
 // reads rather than a rule for building them.
-func TestOrganizationBackends_ListingCarriesResolvedAgentSettings(t *testing.T) {
+func TestOrganizationBackends_ListingCarriesResolvedSatelliteSettings(t *testing.T) {
 	fixture, _, cleanup := setupBackendFixture(t)
 	defer cleanup()
 
@@ -268,7 +268,7 @@ func TestOrganizationBackends_ListingCarriesResolvedAgentSettings(t *testing.T) 
 	declared, found := backendByName(t, fixture, "team-vault")
 	require.True(t, found)
 	named := map[string]bool{}
-	for _, setting := range declared.AgentSettings {
+	for _, setting := range declared.SatelliteSettings {
 		named[setting.Name] = true
 	}
 	assert.True(t, named["AGENT_TEAM_VAULT_VAULT_ADDR"],
@@ -279,7 +279,7 @@ func TestOrganizationBackends_ListingCarriesResolvedAgentSettings(t *testing.T) 
 
 	database, found := backendByName(t, fixture, "database")
 	require.True(t, found)
-	assert.Empty(t, database.AgentSettings, "no agent ever reads the built-in backend")
+	assert.Empty(t, database.SatelliteSettings, "no agent ever reads the built-in backend")
 }
 
 // TestOrganizationBackends_ABadRowIsSetAsideNotFatal covers the reason
@@ -325,11 +325,11 @@ func TestOrganizationBackends_ABadRowIsSetAsideNotFatal(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, recorder.Code, recorder.Body.String())
 }
 
-// TestOrganizationBackends_SecretInOneResolvesOnTheAgent is the control-plane
+// TestOrganizationBackends_SecretInOneResolvesOnTheSatellite is the control-plane
 // half of resolution: the token minted for a deploy names this backend, and
-// asking Launchbay for its value is refused, because only the agent can read
+// asking Launchbay for its value is refused, because only the satellite can read
 // a store Launchbay was never given access to.
-func TestOrganizationBackends_SecretInOneResolvesOnTheAgent(t *testing.T) {
+func TestOrganizationBackends_SecretInOneResolvesOnTheSatellite(t *testing.T) {
 	store := newRecordingBackend()
 	fixture, cleanup := setupPullFixture(t, backendCatalogue(store), nil)
 	defer cleanup()
@@ -348,7 +348,7 @@ func TestOrganizationBackends_SecretInOneResolvesOnTheAgent(t *testing.T) {
 		Backend: "team-vault", BackendType: "agent-only",
 		BackendKey: "ns/name/key", SecretName: "CLUSTER_KEY", Scope: "organization",
 	}
-	_, err = fixture.client.AgentJob.UpdateOneID(fixture.job.ID).SetSecretTokens(tokens).Save(ctx)
+	_, err = fixture.client.SatelliteJob.UpdateOneID(fixture.job.ID).SetSecretTokens(tokens).Save(ctx)
 	require.NoError(t, err)
 
 	recorder = fixture.pull(t, *fixture.job.JobToken, token)
@@ -361,7 +361,7 @@ func TestOrganizationBackends_SecretInOneResolvesOnTheAgent(t *testing.T) {
 
 // TestOrganizationBackends_AStdlibStepCannotReferenceOne is the other side of
 // the same boundary: a step that runs inside Launchbay cannot reference a
-// secret only an agent can read, and the save-time rule has to see the
+// secret only a satellite can read, and the save-time rule has to see the
 // organization's own backends to say so.
 func TestOrganizationBackends_AStdlibStepCannotReferenceOne(t *testing.T) {
 	store := newRecordingBackend()

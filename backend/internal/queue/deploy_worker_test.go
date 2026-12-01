@@ -23,9 +23,9 @@ func setupDeployTestWorker(t *testing.T) (*DeployWorker, *ent.Client, context.Co
 	ctx := context.Background()
 
 	deployRepo := repository.NewDeployRepository(client)
-	agentRepo := repository.NewAgentRepository(client)
+	satelliteRepo := repository.NewSatelliteRepository(client)
 
-	worker := NewDeployWorker(deployRepo, agentRepo)
+	worker := NewDeployWorker(deployRepo, satelliteRepo)
 
 	return worker, client, ctx
 }
@@ -96,9 +96,9 @@ func createDeployTestOrganizationStructure(t *testing.T, ctx context.Context, cl
 	return dep, org
 }
 
-// createTestAgent creates an agent for testing
-func createTestAgent(t *testing.T, ctx context.Context, client *ent.Client, orgID int, name string, isActive bool, targets map[string][]string) *ent.Agent {
-	agent, err := client.Agent.Create().
+// createTestSatellite creates a satellite for testing
+func createTestSatellite(t *testing.T, ctx context.Context, client *ent.Client, orgID int, name string, isActive bool, targets map[string][]string) *ent.Satellite {
+	satellite, err := client.Satellite.Create().
 		SetPublicID(uuid.New()).
 		SetName(name).
 		SetOrganizationID(orgID).
@@ -107,7 +107,7 @@ func createTestAgent(t *testing.T, ctx context.Context, client *ent.Client, orgI
 		SetLastSeen(time.Now()).
 		Save(ctx)
 	require.NoError(t, err)
-	return agent
+	return satellite
 }
 
 // createMockDeployJob creates a mock River job for deploy worker testing
@@ -161,15 +161,15 @@ func TestDeployWorker_DeployNotFound(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to get deploy from database")
 }
 
-// TestDeployWorker_NoActiveAgents tests error handling when no active agents exist
-func TestDeployWorker_NoActiveAgents(t *testing.T) {
+// TestDeployWorker_NoActiveSatellites tests error handling when no active satellites exist
+func TestDeployWorker_NoActiveSatellites(t *testing.T) {
 	worker, client, ctx := setupDeployTestWorker(t)
 	defer client.Close()
 
 	deploy, org := createDeployTestOrganizationStructure(t, ctx, client, nil)
 
-	// Create an inactive agent
-	createTestAgent(t, ctx, client, org.ID, "inactive-agent", false, map[string][]string{
+	// Create an inactive satellite
+	createTestSatellite(t, ctx, client, org.ID, "inactive-agent", false, map[string][]string{
 		"env": {"test"},
 	})
 
@@ -183,8 +183,8 @@ func TestDeployWorker_NoActiveAgents(t *testing.T) {
 	assert.Contains(t, err.Error(), "no active agents found")
 }
 
-// TestDeployWorker_NoMatchingAgents tests error handling when no agents match the targets
-func TestDeployWorker_NoMatchingAgents(t *testing.T) {
+// TestDeployWorker_NoMatchingSatellites tests error handling when no satellites match the targets
+func TestDeployWorker_NoMatchingSatellites(t *testing.T) {
 	worker, client, ctx := setupDeployTestWorker(t)
 	defer client.Close()
 
@@ -192,8 +192,8 @@ func TestDeployWorker_NoMatchingAgents(t *testing.T) {
 		"env": "production",
 	})
 
-	// Create an active agent but with different targets
-	createTestAgent(t, ctx, client, org.ID, "test-agent", true, map[string][]string{
+	// Create an active satellite but with different targets
+	createTestSatellite(t, ctx, client, org.ID, "test-agent", true, map[string][]string{
 		"env": {"staging", "dev"},
 	})
 
@@ -207,8 +207,8 @@ func TestDeployWorker_NoMatchingAgents(t *testing.T) {
 	assert.Contains(t, err.Error(), "no agents match the deploy targets")
 }
 
-// TestDeployWorker_MatchingAgent_Success tests successful deploy processing with matching agent
-func TestDeployWorker_MatchingAgent_Success(t *testing.T) {
+// TestDeployWorker_MatchingSatellite_Success tests successful deploy processing with matching satellite
+func TestDeployWorker_MatchingSatellite_Success(t *testing.T) {
 	worker, client, ctx := setupDeployTestWorker(t)
 	defer client.Close()
 
@@ -216,8 +216,8 @@ func TestDeployWorker_MatchingAgent_Success(t *testing.T) {
 		"env": "production",
 	})
 
-	// Create an active agent with matching targets
-	agent := createTestAgent(t, ctx, client, org.ID, "prod-agent", true, map[string][]string{
+	// Create an active satellite with matching targets
+	satellite := createTestSatellite(t, ctx, client, org.ID, "prod-agent", true, map[string][]string{
 		"env": {"production", "staging"},
 	})
 
@@ -235,13 +235,13 @@ func TestDeployWorker_MatchingAgent_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "pending", updatedDeploy.Status.String())
 
-	// Verify the correct agent was selected (implicitly tested by no error before NATS call)
-	_ = agent
+	// Verify the correct satellite was selected (implicitly tested by no error before NATS call)
+	_ = satellite
 }
 
-// TestDeployWorker_MultipleAgents_SelectsCorrectOne tests that the worker selects
-// the first matching agent when multiple agents match
-func TestDeployWorker_MultipleAgents_SelectsCorrectOne(t *testing.T) {
+// TestDeployWorker_MultipleSatellites_SelectsCorrectOne tests that the worker selects
+// the first matching satellite when multiple satellites match
+func TestDeployWorker_MultipleSatellites_SelectsCorrectOne(t *testing.T) {
 	worker, client, ctx := setupDeployTestWorker(t)
 	defer client.Close()
 
@@ -249,11 +249,11 @@ func TestDeployWorker_MultipleAgents_SelectsCorrectOne(t *testing.T) {
 		"env": "staging",
 	})
 
-	// Create multiple active agents with matching targets
-	createTestAgent(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
+	// Create multiple active satellites with matching targets
+	createTestSatellite(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
 		"env": {"staging"},
 	})
-	createTestAgent(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
+	createTestSatellite(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
 		"env": {"staging", "production"},
 	})
 
@@ -272,8 +272,8 @@ func TestDeployWorker_MultipleAgents_SelectsCorrectOne(t *testing.T) {
 	assert.Equal(t, "pending", updatedDeploy.Status.String())
 }
 
-// TestDeployWorker_WildcardAgent tests that an agent with no target restrictions matches all deploys
-func TestDeployWorker_WildcardAgent(t *testing.T) {
+// TestDeployWorker_WildcardSatellite tests that a satellite with no target restrictions matches all deploys
+func TestDeployWorker_WildcardSatellite(t *testing.T) {
 	worker, client, ctx := setupDeployTestWorker(t)
 	defer client.Close()
 
@@ -282,8 +282,8 @@ func TestDeployWorker_WildcardAgent(t *testing.T) {
 		"region": "us-west-2",
 	})
 
-	// Create an agent with no target restrictions (wildcard)
-	createTestAgent(t, ctx, client, org.ID, "wildcard-agent", true, map[string][]string{})
+	// Create a satellite with no target restrictions (wildcard)
+	createTestSatellite(t, ctx, client, org.ID, "wildcard-agent", true, map[string][]string{})
 
 	job := createMockDeployJob(DeployJobArgs{
 		OrganizationID: org.PublicID.String(),
@@ -300,18 +300,18 @@ func TestDeployWorker_WildcardAgent(t *testing.T) {
 	assert.Equal(t, "pending", updatedDeploy.Status.String())
 }
 
-// TestFindMatchingAgent_NoMatch tests that findMatchingAgent returns nil when no agents match
-func TestFindMatchingAgent_NoMatch(t *testing.T) {
+// TestFindMatchingSatellite_NoMatch tests that findMatchingSatellite returns nil when no satellites match
+func TestFindMatchingSatellite_NoMatch(t *testing.T) {
 	worker, client, ctx := setupDeployTestWorker(t)
 	defer client.Close()
 
 	_, org := createDeployTestOrganizationStructure(t, ctx, client, nil)
 
-	agents := []*ent.Agent{
-		createTestAgent(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
+	satellites := []*ent.Satellite{
+		createTestSatellite(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
 			"env": {"production"},
 		}),
-		createTestAgent(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
+		createTestSatellite(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
 			"env": {"staging"},
 		}),
 	}
@@ -320,31 +320,31 @@ func TestFindMatchingAgent_NoMatch(t *testing.T) {
 		"env": "development",
 	}
 
-	result := worker.findMatchingAgent(agents, deployTargets)
+	result := worker.findMatchingSatellite(satellites, deployTargets)
 	assert.Nil(t, result)
 }
 
-// TestFindMatchingAgent_FirstMatch tests that findMatchingAgent returns the first matching agent
-func TestFindMatchingAgent_FirstMatch(t *testing.T) {
+// TestFindMatchingSatellite_FirstMatch tests that findMatchingSatellite returns the first matching satellite
+func TestFindMatchingSatellite_FirstMatch(t *testing.T) {
 	worker, client, ctx := setupDeployTestWorker(t)
 	defer client.Close()
 
 	_, org := createDeployTestOrganizationStructure(t, ctx, client, nil)
 
-	agent1 := createTestAgent(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
+	satellite1 := createTestSatellite(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
 		"env": {"production"},
 	})
-	agent2 := createTestAgent(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
+	satellite2 := createTestSatellite(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
 		"env": {"production", "staging"},
 	})
 
-	agents := []*ent.Agent{agent1, agent2}
+	satellites := []*ent.Satellite{satellite1, satellite2}
 
 	deployTargets := map[string]string{
 		"env": "production",
 	}
 
-	result := worker.findMatchingAgent(agents, deployTargets)
+	result := worker.findMatchingSatellite(satellites, deployTargets)
 	assert.NotNil(t, result)
-	assert.Equal(t, agent1.ID, result.ID)
+	assert.Equal(t, satellite1.ID, result.ID)
 }

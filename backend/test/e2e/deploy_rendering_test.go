@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"launchbay/ent/agentjob"
+	"launchbay/ent/satellitejob"
 	"launchbay/internal/dto"
 
 	"github.com/google/uuid"
@@ -90,7 +90,7 @@ func TestDeployRendering_ARegistryStepTypeGetsItsInputsExactlyAsWritten(t *testi
 	fixture, cleanup := withAwkwardValues(t)
 	defer cleanup()
 	ctx := context.Background()
-	fixture.client.Agent.Create().
+	fixture.client.Satellite.Create().
 		SetPublicID(uuid.New()).SetName("agent").SetIsActive(true).
 		SetTargets(map[string][]string{}).SetLastSeen(time.Now()).
 		SetOrganizationID(fixture.org.ID).
@@ -121,7 +121,7 @@ func TestDeployRendering_ARegistryStepTypeGetsItsInputsExactlyAsWritten(t *testi
 		"greeting": "{{ target.environment }}|{{ version.metadata.note }}|{{ vars.greeting }}",
 	}, fixture.backends)
 
-	job := fixture.client.AgentJob.Query().Where(agentjob.OrganizationID(fixture.org.ID)).OnlyX(ctx)
+	job := fixture.client.SatelliteJob.Query().Where(satellitejob.OrganizationID(fixture.org.ID)).OnlyX(ctx)
 	want := awkwardValue + "|" + awkwardValue + "|" + awkwardValue
 	assert.Equal(t, []interface{}{"echo", want}, job.JobConfig["command"])
 	assert.Equal(t, want, job.JobConfig["environment"].(map[string]interface{})["GREETING"],

@@ -169,11 +169,11 @@ func TestTypeChange_FixedToOpenIsRefusedWithEveryBlocker(t *testing.T) {
 	assert.Equal(t, logic.DimensionTypeFixed, decodeJSON[dto.DimensionGroupDetailResponseModel](t, resp).Config.DimensionTypes["branch"])
 }
 
-func TestTypeChange_AnAgentNamingABranchDoesNotBlockOpeningIt(t *testing.T) {
-	// An agent may name open values (see "Open Dimension" in the backend
+func TestTypeChange_AnSatelliteNamingABranchDoesNotBlockOpeningIt(t *testing.T) {
+	// A satellite may name open values (see "Open Dimension" in the backend
 	// glossary), so one naming a branch stays valid after the change.
 	f := setupFixedBranch(t)
-	_, err := f.client.Agent.Create().
+	_, err := f.client.Satellite.Create().
 		SetPublicID(uuid.New()).SetName("main-agent").SetIsActive(true).
 		SetTargets(map[string][]string{"branch": {"main"}}).SetLastSeen(time.Now()).
 		SetOrganizationID(f.alpha.org.ID).Save(context.Background())

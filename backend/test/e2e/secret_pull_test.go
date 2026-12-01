@@ -23,15 +23,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// pullFixture is a secret fixture with an agent and a dispatched job whose
+// pullFixture is a secret fixture with a satellite and a dispatched job whose
 // config carries placeholder tokens, as the worker would have produced.
 type pullFixture struct {
 	*secretFixture
-	agent    *ent.Agent
-	job      *ent.AgentJob
-	token    string // the placeholder in the job config
-	value    string // what it stands for
-	pullPath string
+	satellite *ent.Satellite
+	job       *ent.SatelliteJob
+	token     string // the placeholder in the job config
+	value     string // what it stands for
+	pullPath  string
 }
 
 func setupPullFixture(t *testing.T, extraTypes map[string]secrets.TypeDefinition, extraBackends []secrets.InstanceConfig) (*pullFixture, func()) {
@@ -43,7 +43,7 @@ func setupPullFixture(t *testing.T, extraTypes map[string]secrets.TypeDefinition
 	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
 	secret := decodeSecret(t, created)
 
-	agent, err := fixture.client.Agent.Create().
+	satellite, err := fixture.client.Satellite.Create().
 		SetPublicID(uuid.New()).
 		SetName("agent").
 		SetIsActive(true).
@@ -65,8 +65,8 @@ func setupPullFixture(t *testing.T, extraTypes map[string]secrets.TypeDefinition
 
 	token, err := secretref.NewToken()
 	require.NoError(t, err)
-	job, err := repository.NewAgentJobRepository(fixture.client).CreateForExternalStep(ctx,
-		agent.ID, deploy.ID, step.ID, fixture.org.ID, "docker",
+	job, err := repository.NewSatelliteJobRepository(fixture.client).CreateForExternalStep(ctx,
+		satellite.ID, deploy.ID, step.ID, fixture.org.ID, "docker",
 		map[string]interface{}{"image": "alpine", "environment": map[string]string{"DATABASE_URL": "postgres://app:" + token + "@db"}},
 		map[string]secretref.TokenRef{
 			token: {Backend: secret.Backend, BackendType: "database", BackendKey: secret.BackendKey, SecretName: "DB_PASSWORD", Scope: "application"},
@@ -76,7 +76,7 @@ func setupPullFixture(t *testing.T, extraTypes map[string]secrets.TypeDefinition
 
 	return &pullFixture{
 		secretFixture: fixture,
-		agent:         agent,
+		satellite:     satellite,
 		job:           job,
 		token:         token,
 		value:         "hunter2",
@@ -84,7 +84,7 @@ func setupPullFixture(t *testing.T, extraTypes map[string]secrets.TypeDefinition
 	}, cleanup
 }
 
-// pull requests values the way an agent does: authenticated by API key, with
+// pull requests values the way a satellite does: authenticated by API key, with
 // the job token in the body.
 func (f *pullFixture) pull(t *testing.T, jobToken uuid.UUID, tokens ...string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -117,7 +117,7 @@ func TestPullJobSecrets_ServesARunningJobItsOwnTokens(t *testing.T) {
 
 	for _, status := range []string{"pending", "running"} {
 		t.Run(status, func(t *testing.T) {
-			_, err := fixture.client.AgentJob.UpdateOneID(fixture.job.ID).SetStatus(status).Save(context.Background())
+			_, err := fixture.client.SatelliteJob.UpdateOneID(fixture.job.ID).SetStatus(status).Save(context.Background())
 			require.NoError(t, err)
 
 			recorder := fixture.pull(t, *fixture.job.JobToken, fixture.token)
@@ -133,7 +133,7 @@ func TestPullJobSecrets_ServesARunningJobItsOwnTokens(t *testing.T) {
 
 	// Nor did serving it write it anywhere. The job row is the only thing the
 	// endpoint touches, and the stored value stays ciphertext.
-	job, err := fixture.client.AgentJob.Get(context.Background(), fixture.job.ID)
+	job, err := fixture.client.SatelliteJob.Get(context.Background(), fixture.job.ID)
 	require.NoError(t, err)
 	rowJSON, err := json.Marshal(job)
 	require.NoError(t, err)
@@ -164,7 +164,7 @@ func TestPullJobSecrets_RefusesAFinishedJob(t *testing.T) {
 			fixture, cleanup := setupPullFixture(t, nil, nil)
 			defer cleanup()
 
-			_, err := fixture.client.AgentJob.UpdateOneID(fixture.job.ID).SetStatus(status).Save(context.Background())
+			_, err := fixture.client.SatelliteJob.UpdateOneID(fixture.job.ID).SetStatus(status).Save(context.Background())
 			require.NoError(t, err)
 
 			recorder := fixture.pull(t, *fixture.job.JobToken, fixture.token)
@@ -187,7 +187,7 @@ func TestPullJobSecrets_RefusesAWrongOrExpiredJobToken(t *testing.T) {
 	})
 
 	t.Run("expired token", func(t *testing.T) {
-		_, err := fixture.client.AgentJob.UpdateOneID(fixture.job.ID).
+		_, err := fixture.client.SatelliteJob.UpdateOneID(fixture.job.ID).
 			SetJobTokenExpiresAt(time.Now().Add(-time.Minute)).Save(ctx)
 		require.NoError(t, err)
 
@@ -203,7 +203,7 @@ func TestPullJobSecrets_RefusesAWrongOrExpiredJobToken(t *testing.T) {
 	})
 }
 
-// TestPullJobSecrets_RefusesAUserBearerToken: agents hold API keys. A user's
+// TestPullJobSecrets_RefusesAUserBearerToken: satellites hold API keys. A user's
 // session presenting a job token can only mean the token leaked, so it is
 // refused rather than spent.
 func TestPullJobSecrets_RefusesAUserBearerToken(t *testing.T) {
@@ -218,7 +218,7 @@ func TestPullJobSecrets_RefusesAUserBearerToken(t *testing.T) {
 
 // TestPullJobSecrets_RefusesADecentralizedBackend is the boundary the ADR
 // draws: a value the control plane cannot reach is not one it can be tricked
-// into fetching. The agent resolves those itself.
+// into fetching. The satellite resolves those itself.
 func TestPullJobSecrets_RefusesADecentralizedBackend(t *testing.T) {
 	store := newRecordingBackend()
 	fixture, cleanup := setupPullFixture(t, backendCatalogue(store), []secrets.InstanceConfig{
@@ -231,7 +231,7 @@ func TestPullJobSecrets_RefusesADecentralizedBackend(t *testing.T) {
 	require.NoError(t, err)
 	tokens := fixture.job.SecretTokens
 	tokens[tenantToken] = secretref.TokenRef{Backend: "tenant", BackendType: "agent-only", BackendKey: "ns/name/key", SecretName: "CLUSTER_KEY", Scope: "organization"}
-	_, err = fixture.client.AgentJob.UpdateOneID(fixture.job.ID).SetSecretTokens(tokens).Save(ctx)
+	_, err = fixture.client.SatelliteJob.UpdateOneID(fixture.job.ID).SetSecretTokens(tokens).Save(ctx)
 	require.NoError(t, err)
 
 	recorder := fixture.pull(t, *fixture.job.JobToken, tenantToken)
@@ -246,7 +246,7 @@ func TestPullJobSecrets_AJobWithoutSecretsHasNoToken(t *testing.T) {
 	defer cleanup()
 	ctx := context.Background()
 
-	agent, err := fixture.client.Agent.Create().
+	satellite, err := fixture.client.Satellite.Create().
 		SetPublicID(uuid.New()).SetName("agent").SetIsActive(true).
 		SetTargets(map[string][]string{}).SetLastSeen(time.Now()).
 		SetOrganizationID(fixture.org.ID).Save(ctx)
@@ -260,8 +260,8 @@ func TestPullJobSecrets_AJobWithoutSecretsHasNoToken(t *testing.T) {
 	step, err := repository.NewDeployStepRepository(fixture.client).Create(ctx, deploy.ID, "execute", 0, "run", "registry.docker", map[string]interface{}{})
 	require.NoError(t, err)
 
-	job, err := repository.NewAgentJobRepository(fixture.client).CreateForExternalStep(ctx,
-		agent.ID, deploy.ID, step.ID, fixture.org.ID, "docker", map[string]interface{}{"image": "alpine"}, nil)
+	job, err := repository.NewSatelliteJobRepository(fixture.client).CreateForExternalStep(ctx,
+		satellite.ID, deploy.ID, step.ID, fixture.org.ID, "docker", map[string]interface{}{"image": "alpine"}, nil)
 	require.NoError(t, err)
 
 	assert.Nil(t, job.JobToken, "a credential exists only when there is something to fetch with it")
@@ -269,7 +269,7 @@ func TestPullJobSecrets_AJobWithoutSecretsHasNoToken(t *testing.T) {
 }
 
 // TestPullJobSecrets_RefusesAVaultBackend is the same boundary for the Vault
-// type specifically: an agent that reads from Vault does so with its own Vault
+// type specifically: a satellite that reads from Vault does so with its own Vault
 // token, and cannot fall back to asking Launchbay.
 func TestPullJobSecrets_RefusesAVaultBackend(t *testing.T) {
 	fixture, cleanup := setupPullFixture(t, nil, []secrets.InstanceConfig{{Name: "team-vault", Type: "vault"}})
@@ -283,7 +283,7 @@ func TestPullJobSecrets_RefusesAVaultBackend(t *testing.T) {
 		Backend: "team-vault", BackendType: secretref.VaultBackendType,
 		BackendKey: "secret/app/db#password", SecretName: "VAULT_PASSWORD", Scope: "organization",
 	}
-	_, err = fixture.client.AgentJob.UpdateOneID(fixture.job.ID).SetSecretTokens(tokens).Save(ctx)
+	_, err = fixture.client.SatelliteJob.UpdateOneID(fixture.job.ID).SetSecretTokens(tokens).Save(ctx)
 	require.NoError(t, err)
 
 	recorder := fixture.pull(t, *fixture.job.JobToken, vaultToken)

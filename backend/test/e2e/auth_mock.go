@@ -62,7 +62,7 @@ func MockAuthMiddleware(t *testing.T, client *ent.Client) func(http.Handler) htt
 // TestAuthHeader lets a test choose how it is authenticated. Requests carry
 // the test user's bearer identity unless the header names "api_key", which
 // turns the same organization membership into an API-key principal, as an
-// agent would present.
+// satellite would present.
 const TestAuthHeader = "X-Test-Auth"
 
 func asRequested(r *http.Request, user *auth.AuthContext) *auth.AuthContext {

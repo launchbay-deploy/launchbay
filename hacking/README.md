@@ -373,7 +373,7 @@ against; this one proves that protocol is the one Vault actually speaks:
 cd backend
 LAUNCHBAY_VAULT_ADDR=http://launchbay-vault.localhost:8080 \
 LAUNCHBAY_VAULT_TOKEN_PATH="$(../hacking/vault.sh token)" \
-  go test ./internal/agentexec -run Live -v
+  go test ./internal/satelliteexec -run Live -v
 ```
 
 It skips when those variables are unset, so it costs nothing in CI.

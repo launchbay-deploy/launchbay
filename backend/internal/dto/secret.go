@@ -82,23 +82,23 @@ type SecretBackendResponseModel struct {
 	// cannot offer, most often because its name has since been taken by an
 	// installation backend. It is listed anyway, so it can be deleted.
 	UnusableReason string `json:"unusable_reason,omitempty" doc:"Why this backend cannot currently be used. Empty when it can. Secrets recorded as living in it will not resolve until it is fixed or deleted."`
-	// AgentSettings are the variables for *this* backend, with its own prefix
+	// SatelliteSettings are the variables for *this* backend, with its own prefix
 	// already applied, so a listing needs no knowledge of how a name becomes a
 	// prefix.
-	AgentSettings []AgentSettingResponseModel `json:"agent_settings" doc:"The environment variables an agent must be equipped with for this backend, fully named. Empty when the type needs none."`
+	SatelliteSettings []AgentSettingResponseModel `json:"agent_settings" doc:"The environment variables an agent must be equipped with for this backend, fully named. Empty when the type needs none."`
 }
 
 // SecretBackendTypeResponseModel is one type an organization may declare a
-// backend with, and what an agent must be equipped with to reach one.
+// backend with, and what a satellite must be equipped with to reach one.
 type SecretBackendTypeResponseModel struct {
 	Type string `json:"type" doc:"The backend type, as a secret's backend records it"`
-	// AgentSettings is empty for a type that needs none, which is a different
+	// SatelliteSettings is empty for a type that needs none, which is a different
 	// thing from a type whose settings are unknown: a Kubernetes Secret
-	// backend is read from the cluster the agent already runs in.
-	AgentSettings []AgentSettingResponseModel `json:"agent_settings" doc:"The environment variables an agent reads to reach a backend of this type. Empty when it needs none."`
+	// backend is read from the cluster the satellite already runs in.
+	SatelliteSettings []AgentSettingResponseModel `json:"agent_settings" doc:"The environment variables an agent reads to reach a backend of this type. Empty when it needs none."`
 }
 
-// AgentSettingResponseModel is one environment variable an agent reads.
+// AgentSettingResponseModel is one environment variable a satellite reads.
 //
 // Name is fully resolved wherever the backend is known, which is everywhere a
 // backend itself is listed. The one exception is the backend-types endpoint,
@@ -168,7 +168,7 @@ type UpdateSecretRequestModel struct {
 	BackendKey *string `json:"backend_key,omitempty" doc:"Repoints the secret at a different path in its backend, in that backend type's own syntax. Only for a registered secret: a path Launchbay derives and owns cannot be moved. Omit to leave it unchanged."`
 }
 
-// PullJobSecretsRequestModel is what an agent sends to fetch the values behind
+// PullJobSecretsRequestModel is what a satellite sends to fetch the values behind
 // the placeholder tokens in one of its jobs. The job token is the credential:
 // it was issued for exactly this job and is refused once the job has ended.
 type PullJobSecretsRequestModel struct {
@@ -176,7 +176,7 @@ type PullJobSecretsRequestModel struct {
 	Tokens   []string  `json:"tokens" minItems:"1" doc:"Placeholder tokens to fetch values for; each must belong to this job"`
 }
 
-// PullJobSecretsResponseModel carries values to the agent. This is the one
+// PullJobSecretsResponseModel carries values to the satellite. This is the one
 // response in the API that contains secret values, and it is never logged.
 type PullJobSecretsResponseModel struct {
 	Values map[string]string `json:"values" doc:"Placeholder token to value"`

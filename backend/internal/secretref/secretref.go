@@ -1,7 +1,7 @@
 // Package secretref holds the shapes a resolved secret reference travels in:
 // what a deploy recorded when it resolved a name, and what a placeholder token
 // in a job stands for. It is a leaf package with no dependencies inside the
-// repo, because both the ent schema and the agent message contract need these
+// repo, because both the ent schema and the satellite message contract need these
 // types and neither may import the secrets domain package (which reaches the
 // ent client through the dimension logic).
 //
@@ -37,7 +37,7 @@ type DeployReference struct {
 // failure to resolve it can be reported without naming the key.
 type TokenRef struct {
 	Backend     string `json:"backend"`      // instance name, as configured
-	BackendType string `json:"backend_type"` // type name, which chooses the agent's resolver
+	BackendType string `json:"backend_type"` // type name, which chooses the satellite's resolver
 	BackendKey  string `json:"backend_key"`  // address of the value within the backend
 	SecretName  string `json:"secret_name"`  // for messages
 	Scope       string `json:"scope"`        // for messages
@@ -70,7 +70,7 @@ func ByTargetVariable(refs []DeployReference) map[string]DeployReference {
 }
 
 // tokenPrefix and tokenSuffix frame a placeholder so it cannot be mistaken for
-// a value, and so the agent can recognise one in output it is masking.
+// a value, and so the satellite can recognise one in output it is masking.
 const (
 	tokenPrefix = "__LB_SECRET_"
 	tokenSuffix = "__"

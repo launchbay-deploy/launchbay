@@ -64,7 +64,7 @@ func (DeployStep) Edges() []ent.Edge {
 			Ref("steps").
 			Unique().
 			Required(),
-		edge.To("agent_jobs", AgentJob.Type),
+		edge.To("satellite_jobs", SatelliteJob.Type),
 		edge.To("log_lines", LogLine.Type),
 	}
 }

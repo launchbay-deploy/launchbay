@@ -16,12 +16,6 @@ type Tx struct {
 	config
 	// APIKey is the client for interacting with the APIKey builders.
 	APIKey *APIKeyClient
-	// Agent is the client for interacting with the Agent builders.
-	Agent *AgentClient
-	// AgentJob is the client for interacting with the AgentJob builders.
-	AgentJob *AgentJobClient
-	// AgentToken is the client for interacting with the AgentToken builders.
-	AgentToken *AgentTokenClient
 	// Application is the client for interacting with the Application builders.
 	Application *ApplicationClient
 	// ApplicationCurrentVersion is the client for interacting with the ApplicationCurrentVersion builders.
@@ -68,6 +62,12 @@ type Tx struct {
 	Rollout *RolloutClient
 	// RolloutTarget is the client for interacting with the RolloutTarget builders.
 	RolloutTarget *RolloutTargetClient
+	// Satellite is the client for interacting with the Satellite builders.
+	Satellite *SatelliteClient
+	// SatelliteJob is the client for interacting with the SatelliteJob builders.
+	SatelliteJob *SatelliteJobClient
+	// SatelliteToken is the client for interacting with the SatelliteToken builders.
+	SatelliteToken *SatelliteTokenClient
 	// Secret is the client for interacting with the Secret builders.
 	Secret *SecretClient
 	// SecretValue is the client for interacting with the SecretValue builders.
@@ -214,9 +214,6 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.APIKey = NewAPIKeyClient(tx.config)
-	tx.Agent = NewAgentClient(tx.config)
-	tx.AgentJob = NewAgentJobClient(tx.config)
-	tx.AgentToken = NewAgentTokenClient(tx.config)
 	tx.Application = NewApplicationClient(tx.config)
 	tx.ApplicationCurrentVersion = NewApplicationCurrentVersionClient(tx.config)
 	tx.ApplicationGroup = NewApplicationGroupClient(tx.config)
@@ -240,6 +237,9 @@ func (tx *Tx) init() {
 	tx.RoleAssignment = NewRoleAssignmentClient(tx.config)
 	tx.Rollout = NewRolloutClient(tx.config)
 	tx.RolloutTarget = NewRolloutTargetClient(tx.config)
+	tx.Satellite = NewSatelliteClient(tx.config)
+	tx.SatelliteJob = NewSatelliteJobClient(tx.config)
+	tx.SatelliteToken = NewSatelliteTokenClient(tx.config)
 	tx.Secret = NewSecretClient(tx.config)
 	tx.SecretValue = NewSecretValueClient(tx.config)
 	tx.StepTypeRegistry = NewStepTypeRegistryClient(tx.config)

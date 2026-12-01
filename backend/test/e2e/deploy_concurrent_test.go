@@ -49,11 +49,11 @@ func setupDeployRouterWithClient(t *testing.T, client *ent.Client) http.Handler 
 	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo)
 	versionHandler := handler.NewVersionHandler(versionService)
 
-	agentRepo := repository.NewAgentRepository(client)
-	agentJobRepo := repository.NewAgentJobRepository(client)
+	satelliteRepo := repository.NewSatelliteRepository(client)
+	satelliteJobRepo := repository.NewSatelliteJobRepository(client)
 	deployStepRepo := repository.NewDeployStepRepository(client)
 	userRepo := repository.NewUserRepository(client)
-	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimGroupRepo, agentRepo, agentJobRepo, currentVersionRepo, deployStepRepo, userRepo, stepSequenceSchemaService, nil, nil)
+	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimGroupRepo, satelliteRepo, satelliteJobRepo, currentVersionRepo, deployStepRepo, userRepo, stepSequenceSchemaService, nil, nil)
 	deployHandler := handler.NewDeployHandler(deployService)
 
 	// Setup router - match production setup

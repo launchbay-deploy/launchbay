@@ -9,15 +9,6 @@ import (
 // APIKey is the predicate function for apikey builders.
 type APIKey func(*sql.Selector)
 
-// Agent is the predicate function for agent builders.
-type Agent func(*sql.Selector)
-
-// AgentJob is the predicate function for agentjob builders.
-type AgentJob func(*sql.Selector)
-
-// AgentToken is the predicate function for agenttoken builders.
-type AgentToken func(*sql.Selector)
-
 // Application is the predicate function for application builders.
 type Application func(*sql.Selector)
 
@@ -86,6 +77,15 @@ type Rollout func(*sql.Selector)
 
 // RolloutTarget is the predicate function for rollouttarget builders.
 type RolloutTarget func(*sql.Selector)
+
+// Satellite is the predicate function for satellite builders.
+type Satellite func(*sql.Selector)
+
+// SatelliteJob is the predicate function for satellitejob builders.
+type SatelliteJob func(*sql.Selector)
+
+// SatelliteToken is the predicate function for satellitetoken builders.
+type SatelliteToken func(*sql.Selector)
 
 // Secret is the predicate function for secret builders.
 type Secret func(*sql.Selector)

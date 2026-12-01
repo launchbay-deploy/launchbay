@@ -125,7 +125,7 @@ func setupReassignFixture(t *testing.T) *reassignFixture {
 	require.NoError(t, err)
 	secretService := service.NewSecretService(
 		repository.NewSecretRepository(client), orgRepo, repository.NewOrganizationBackendRepository(client),
-		appGroupRepo, appRepo, dimGroupRepo, repository.NewAgentJobRepository(client),
+		appGroupRepo, appRepo, dimGroupRepo, repository.NewSatelliteJobRepository(client),
 		service.NewStepTypeRegistryService(repository.NewStepTypeRegistryRepository(client), orgRepo), registry)
 
 	objects := &recordedObjects{}

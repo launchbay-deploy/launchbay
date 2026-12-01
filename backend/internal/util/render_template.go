@@ -15,7 +15,7 @@ import (
 
 // RenderTemplates renders the pongo2 template in every string value of the
 // config, at any depth, and returns the rendered copy. The config is not
-// modified. It is used by both worker-run and agent-run steps, for a step's own
+// modified. It is used by both worker-run and satellite-run steps, for a step's own
 // config and for a registry step type's spec.
 //
 // Values are inserted as they are. pongo2 escapes for HTML by default, which
@@ -119,7 +119,7 @@ func (r renderer) renderNode(value interface{}, path string) (interface{}, error
 
 // autoescapeOff and autoescapeEnd wrap every template. pongo2's only other
 // switch for escaping is process-wide, and this package is shared by the API,
-// the worker and the agent; the tag keeps the choice to this renderer.
+// the worker and the satellite; the tag keeps the choice to this renderer.
 const (
 	autoescapeOff = "{% autoescape off %}"
 	autoescapeEnd = "{% endautoescape %}"

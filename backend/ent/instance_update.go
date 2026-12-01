@@ -6,9 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agent"
 	"launchbay/ent/instance"
 	"launchbay/ent/predicate"
+	"launchbay/ent/satellite"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -57,19 +57,19 @@ func (_u *InstanceUpdate) SetNillableLastSeen(v *time.Time) *InstanceUpdate {
 	return _u
 }
 
-// AddAgentIDs adds the "agents" edge to the Agent entity by IDs.
-func (_u *InstanceUpdate) AddAgentIDs(ids ...int) *InstanceUpdate {
-	_u.mutation.AddAgentIDs(ids...)
+// AddSatelliteIDs adds the "satellites" edge to the Satellite entity by IDs.
+func (_u *InstanceUpdate) AddSatelliteIDs(ids ...int) *InstanceUpdate {
+	_u.mutation.AddSatelliteIDs(ids...)
 	return _u
 }
 
-// AddAgents adds the "agents" edges to the Agent entity.
-func (_u *InstanceUpdate) AddAgents(v ...*Agent) *InstanceUpdate {
+// AddSatellites adds the "satellites" edges to the Satellite entity.
+func (_u *InstanceUpdate) AddSatellites(v ...*Satellite) *InstanceUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentIDs(ids...)
+	return _u.AddSatelliteIDs(ids...)
 }
 
 // Mutation returns the InstanceMutation object of the builder.
@@ -77,25 +77,25 @@ func (_u *InstanceUpdate) Mutation() *InstanceMutation {
 	return _u.mutation
 }
 
-// ClearAgents clears all "agents" edges to the Agent entity.
-func (_u *InstanceUpdate) ClearAgents() *InstanceUpdate {
-	_u.mutation.ClearAgents()
+// ClearSatellites clears all "satellites" edges to the Satellite entity.
+func (_u *InstanceUpdate) ClearSatellites() *InstanceUpdate {
+	_u.mutation.ClearSatellites()
 	return _u
 }
 
-// RemoveAgentIDs removes the "agents" edge to Agent entities by IDs.
-func (_u *InstanceUpdate) RemoveAgentIDs(ids ...int) *InstanceUpdate {
-	_u.mutation.RemoveAgentIDs(ids...)
+// RemoveSatelliteIDs removes the "satellites" edge to Satellite entities by IDs.
+func (_u *InstanceUpdate) RemoveSatelliteIDs(ids ...int) *InstanceUpdate {
+	_u.mutation.RemoveSatelliteIDs(ids...)
 	return _u
 }
 
-// RemoveAgents removes "agents" edges to Agent entities.
-func (_u *InstanceUpdate) RemoveAgents(v ...*Agent) *InstanceUpdate {
+// RemoveSatellites removes "satellites" edges to Satellite entities.
+func (_u *InstanceUpdate) RemoveSatellites(v ...*Satellite) *InstanceUpdate {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentIDs(ids...)
+	return _u.RemoveSatelliteIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -153,28 +153,28 @@ func (_u *InstanceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.LastSeen(); ok {
 		_spec.SetField(instance.FieldLastSeen, field.TypeTime, value)
 	}
-	if _u.mutation.AgentsCleared() {
+	if _u.mutation.SatellitesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   instance.AgentsTable,
-			Columns: []string{instance.AgentsColumn},
+			Table:   instance.SatellitesTable,
+			Columns: []string{instance.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentsIDs(); len(nodes) > 0 && !_u.mutation.AgentsCleared() {
+	if nodes := _u.mutation.RemovedSatellitesIDs(); len(nodes) > 0 && !_u.mutation.SatellitesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   instance.AgentsTable,
-			Columns: []string{instance.AgentsColumn},
+			Table:   instance.SatellitesTable,
+			Columns: []string{instance.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -182,15 +182,15 @@ func (_u *InstanceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatellitesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   instance.AgentsTable,
-			Columns: []string{instance.AgentsColumn},
+			Table:   instance.SatellitesTable,
+			Columns: []string{instance.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -246,19 +246,19 @@ func (_u *InstanceUpdateOne) SetNillableLastSeen(v *time.Time) *InstanceUpdateOn
 	return _u
 }
 
-// AddAgentIDs adds the "agents" edge to the Agent entity by IDs.
-func (_u *InstanceUpdateOne) AddAgentIDs(ids ...int) *InstanceUpdateOne {
-	_u.mutation.AddAgentIDs(ids...)
+// AddSatelliteIDs adds the "satellites" edge to the Satellite entity by IDs.
+func (_u *InstanceUpdateOne) AddSatelliteIDs(ids ...int) *InstanceUpdateOne {
+	_u.mutation.AddSatelliteIDs(ids...)
 	return _u
 }
 
-// AddAgents adds the "agents" edges to the Agent entity.
-func (_u *InstanceUpdateOne) AddAgents(v ...*Agent) *InstanceUpdateOne {
+// AddSatellites adds the "satellites" edges to the Satellite entity.
+func (_u *InstanceUpdateOne) AddSatellites(v ...*Satellite) *InstanceUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddAgentIDs(ids...)
+	return _u.AddSatelliteIDs(ids...)
 }
 
 // Mutation returns the InstanceMutation object of the builder.
@@ -266,25 +266,25 @@ func (_u *InstanceUpdateOne) Mutation() *InstanceMutation {
 	return _u.mutation
 }
 
-// ClearAgents clears all "agents" edges to the Agent entity.
-func (_u *InstanceUpdateOne) ClearAgents() *InstanceUpdateOne {
-	_u.mutation.ClearAgents()
+// ClearSatellites clears all "satellites" edges to the Satellite entity.
+func (_u *InstanceUpdateOne) ClearSatellites() *InstanceUpdateOne {
+	_u.mutation.ClearSatellites()
 	return _u
 }
 
-// RemoveAgentIDs removes the "agents" edge to Agent entities by IDs.
-func (_u *InstanceUpdateOne) RemoveAgentIDs(ids ...int) *InstanceUpdateOne {
-	_u.mutation.RemoveAgentIDs(ids...)
+// RemoveSatelliteIDs removes the "satellites" edge to Satellite entities by IDs.
+func (_u *InstanceUpdateOne) RemoveSatelliteIDs(ids ...int) *InstanceUpdateOne {
+	_u.mutation.RemoveSatelliteIDs(ids...)
 	return _u
 }
 
-// RemoveAgents removes "agents" edges to Agent entities.
-func (_u *InstanceUpdateOne) RemoveAgents(v ...*Agent) *InstanceUpdateOne {
+// RemoveSatellites removes "satellites" edges to Satellite entities.
+func (_u *InstanceUpdateOne) RemoveSatellites(v ...*Satellite) *InstanceUpdateOne {
 	ids := make([]int, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveAgentIDs(ids...)
+	return _u.RemoveSatelliteIDs(ids...)
 }
 
 // Where appends a list predicates to the InstanceUpdate builder.
@@ -372,28 +372,28 @@ func (_u *InstanceUpdateOne) sqlSave(ctx context.Context) (_node *Instance, err 
 	if value, ok := _u.mutation.LastSeen(); ok {
 		_spec.SetField(instance.FieldLastSeen, field.TypeTime, value)
 	}
-	if _u.mutation.AgentsCleared() {
+	if _u.mutation.SatellitesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   instance.AgentsTable,
-			Columns: []string{instance.AgentsColumn},
+			Table:   instance.SatellitesTable,
+			Columns: []string{instance.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedAgentsIDs(); len(nodes) > 0 && !_u.mutation.AgentsCleared() {
+	if nodes := _u.mutation.RemovedSatellitesIDs(); len(nodes) > 0 && !_u.mutation.SatellitesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   instance.AgentsTable,
-			Columns: []string{instance.AgentsColumn},
+			Table:   instance.SatellitesTable,
+			Columns: []string{instance.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -401,15 +401,15 @@ func (_u *InstanceUpdateOne) sqlSave(ctx context.Context) (_node *Instance, err 
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.AgentsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.SatellitesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   instance.AgentsTable,
-			Columns: []string{instance.AgentsColumn},
+			Table:   instance.SatellitesTable,
+			Columns: []string{instance.SatellitesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(agent.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(satellite.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"launchbay/ent/agentjob"
+	"launchbay/ent/satellitejob"
 	"launchbay/internal/dto"
 
 	"github.com/google/uuid"
@@ -222,7 +222,7 @@ func TestUndefinedVariables_ARenderableInputReachesTheStepTypesSpec(t *testing.T
 	fixture, cleanup := setupSecretDeployFixture(t)
 	defer cleanup()
 	ctx := context.Background()
-	fixture.client.Agent.Create().
+	fixture.client.Satellite.Create().
 		SetPublicID(uuid.New()).SetName("agent").SetIsActive(true).
 		SetTargets(map[string][]string{}).SetLastSeen(time.Now()).
 		SetOrganizationID(fixture.org.ID).
@@ -242,7 +242,7 @@ func TestUndefinedVariables_ARenderableInputReachesTheStepTypesSpec(t *testing.T
 	require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
 
 	fixture.runStep(t, created.ID, "registry.echo", config, fixture.backends)
-	job := fixture.client.AgentJob.Query().Where(agentjob.OrganizationID(fixture.org.ID)).OnlyX(ctx)
+	job := fixture.client.SatelliteJob.Query().Where(satellitejob.OrganizationID(fixture.org.ID)).OnlyX(ctx)
 	assert.Equal(t, []interface{}{"echo", "hello prod"}, job.JobConfig["command"])
 }
 

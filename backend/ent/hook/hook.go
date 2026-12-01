@@ -20,42 +20,6 @@ func (f APIKeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.APIKeyMutation", m)
 }
 
-// The AgentFunc type is an adapter to allow the use of ordinary
-// function as Agent mutator.
-type AgentFunc func(context.Context, *ent.AgentMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AgentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AgentMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentMutation", m)
-}
-
-// The AgentJobFunc type is an adapter to allow the use of ordinary
-// function as AgentJob mutator.
-type AgentJobFunc func(context.Context, *ent.AgentJobMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AgentJobFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AgentJobMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentJobMutation", m)
-}
-
-// The AgentTokenFunc type is an adapter to allow the use of ordinary
-// function as AgentToken mutator.
-type AgentTokenFunc func(context.Context, *ent.AgentTokenMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AgentTokenFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AgentTokenMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AgentTokenMutation", m)
-}
-
 // The ApplicationFunc type is an adapter to allow the use of ordinary
 // function as Application mutator.
 type ApplicationFunc func(context.Context, *ent.ApplicationMutation) (ent.Value, error)
@@ -330,6 +294,42 @@ func (f RolloutTargetFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RolloutTargetMutation", m)
+}
+
+// The SatelliteFunc type is an adapter to allow the use of ordinary
+// function as Satellite mutator.
+type SatelliteFunc func(context.Context, *ent.SatelliteMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SatelliteFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SatelliteMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SatelliteMutation", m)
+}
+
+// The SatelliteJobFunc type is an adapter to allow the use of ordinary
+// function as SatelliteJob mutator.
+type SatelliteJobFunc func(context.Context, *ent.SatelliteJobMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SatelliteJobFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SatelliteJobMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SatelliteJobMutation", m)
+}
+
+// The SatelliteTokenFunc type is an adapter to allow the use of ordinary
+// function as SatelliteToken mutator.
+type SatelliteTokenFunc func(context.Context, *ent.SatelliteTokenMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SatelliteTokenFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SatelliteTokenMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SatelliteTokenMutation", m)
 }
 
 // The SecretFunc type is an adapter to allow the use of ordinary

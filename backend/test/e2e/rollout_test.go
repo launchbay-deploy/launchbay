@@ -51,7 +51,7 @@ func setupRolloutFixture(t *testing.T) *rolloutFixture {
 		service.NewStepTypeRegistryService(repository.NewStepTypeRegistryRepository(client), orgRepo))
 	applicationService := service.NewApplicationService(applicationRepo, applicationGroupRepo, dimGroupRepo, orgRepo, currentVersionRepo, versionRepo, deployRepo, nil)
 	deployService := service.NewDeployService(deployRepo, versionRepo, applicationRepo, applicationGroupRepo, orgRepo, dimGroupRepo,
-		repository.NewAgentRepository(client), repository.NewAgentJobRepository(client), currentVersionRepo,
+		repository.NewSatelliteRepository(client), repository.NewSatelliteJobRepository(client), currentVersionRepo,
 		repository.NewDeployStepRepository(client), userRepo, stepSequenceSchemaService, nil, nil)
 	rolloutService := service.NewRolloutService(repository.NewRolloutRepository(client), orgRepo, applicationGroupRepo, applicationRepo, versionRepo, userRepo, deployService)
 

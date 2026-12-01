@@ -6,7 +6,7 @@ import (
 )
 
 // VaultBackendType is the backend type whose values live in HashiCorp Vault,
-// read by the agent from a Vault only it can reach.
+// read by the satellite from a Vault only it can reach.
 const VaultBackendType = "vault"
 
 // SplitVaultKey reads a Vault KV v2 key: `mount/path#field`. The path may have

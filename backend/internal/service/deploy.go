@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"launchbay/ent"
 	"launchbay/ent/deploy"
-	"launchbay/internal/agentmsg"
 	"launchbay/internal/dto"
 	apperrors "launchbay/internal/errors"
 	"launchbay/internal/execution"
@@ -15,6 +14,7 @@ import (
 	"launchbay/internal/logic"
 	"launchbay/internal/queue"
 	"launchbay/internal/repository"
+	"launchbay/internal/satellitemsg"
 	"launchbay/internal/secretref"
 	"launchbay/internal/secrets"
 	"launchbay/internal/targetvar"
@@ -124,8 +124,8 @@ type deployService struct {
 	appGroupRepo              repository.ApplicationGroupRepository
 	orgRepo                   repository.OrganizationRepository
 	dimensionGroupRepo        repository.DimensionGroupRepository
-	agentRepo                 repository.AgentRepository
-	agentJobRepo              repository.AgentJobRepository
+	satelliteRepo             repository.SatelliteRepository
+	satelliteJobRepo          repository.SatelliteJobRepository
 	currentVersionRepo        repository.ApplicationCurrentVersionRepository
 	deployStepRepo            repository.DeployStepRepository
 	userRepo                  repository.UserRepository
@@ -148,8 +148,8 @@ func NewDeployService(
 	appGroupRepo repository.ApplicationGroupRepository,
 	orgRepo repository.OrganizationRepository,
 	dimensionGroupRepo repository.DimensionGroupRepository,
-	agentRepo repository.AgentRepository,
-	agentJobRepo repository.AgentJobRepository,
+	satelliteRepo repository.SatelliteRepository,
+	satelliteJobRepo repository.SatelliteJobRepository,
 	currentVersionRepo repository.ApplicationCurrentVersionRepository,
 	deployStepRepo repository.DeployStepRepository,
 	userRepo repository.UserRepository,
@@ -164,8 +164,8 @@ func NewDeployService(
 		appGroupRepo:              appGroupRepo,
 		orgRepo:                   orgRepo,
 		dimensionGroupRepo:        dimensionGroupRepo,
-		agentRepo:                 agentRepo,
-		agentJobRepo:              agentJobRepo,
+		satelliteRepo:             satelliteRepo,
+		satelliteJobRepo:          satelliteJobRepo,
 		currentVersionRepo:        currentVersionRepo,
 		deployStepRepo:            deployStepRepo,
 		userRepo:                  userRepo,
@@ -671,7 +671,7 @@ func (s *deployService) prepare(ctx context.Context, orgPublicID uuid.UUID, appG
 	// Every {{ secrets.NAME }} in the step sequence must match a secret for
 	// this application and target, or the deploy is rejected now rather than
 	// failing a step later. The matches are pinned on the deploy: the worker
-	// turns each into a placeholder token, and the agent turns the token into
+	// turns each into a placeholder token, and the satellite turns the token into
 	// a value. See adr/secrets/satellite-side-resolution.md.
 	//
 	// A secret-valued target variable's entry names a secret, which is pinned
@@ -1071,7 +1071,7 @@ func (s *deployService) Cancel(ctx context.Context, publicID uuid.UUID, orgPubli
 		s.publishDeployStatus(dep.PublicID, "cancelling", false)
 
 	} else if mode == "hard" {
-		// Hard cancel: immediately cancel all River jobs, agent jobs, and mark as cancelled
+		// Hard cancel: immediately cancel all River jobs, satellite jobs, and mark as cancelled
 
 		// Cancel River jobs
 		cancelledJobs, err := queue.CancelDeployJobs(ctx, dep.PublicID.String())
@@ -1088,45 +1088,45 @@ func (s *deployService) Cancel(ctx context.Context, publicID uuid.UUID, orgPubli
 			"cancelled_count", cancelledJobs,
 		)
 
-		// Cancel running agent jobs
-		runningAgentJobs, err := s.agentJobRepo.GetRunningByDeployID(ctx, dep.ID)
+		// Cancel running satellite jobs
+		runningSatelliteJobs, err := s.satelliteJobRepo.GetRunningByDeployID(ctx, dep.ID)
 		if err != nil {
 			logger.Warn("Failed to get running agent jobs",
 				"deploy_id", dep.PublicID,
 				"error", err,
 			)
-		} else if len(runningAgentJobs) > 0 {
+		} else if len(runningSatelliteJobs) > 0 {
 			logger.Info("Found running agent jobs to cancel",
 				"deploy_id", dep.PublicID,
-				"count", len(runningAgentJobs),
+				"count", len(runningSatelliteJobs),
 			)
 
-			for _, agentJob := range runningAgentJobs {
-				// Send cancel command to the agent
-				if agentJob.Edges.Agent != nil {
-					cancelMsg := agentmsg.NewCancelJobMessage(
-						agentJob.PublicID.String(),
+			for _, satelliteJob := range runningSatelliteJobs {
+				// Send cancel command to the satellite
+				if satelliteJob.Edges.Satellite != nil {
+					cancelMsg := satellitemsg.NewCancelJobMessage(
+						satelliteJob.PublicID.String(),
 						dep.PublicID.String(),
 						"deploy cancelled by user",
 					)
-					if err := queue.PublishBroadcastToAgent(ctx, agentJob.Edges.Agent.PublicID.String(), cancelMsg); err != nil {
+					if err := queue.PublishBroadcastToSatellite(ctx, satelliteJob.Edges.Satellite.PublicID.String(), cancelMsg); err != nil {
 						logger.Warn("Failed to send cancel command to agent",
-							"agent_job_id", agentJob.PublicID,
-							"agent_id", agentJob.Edges.Agent.PublicID,
+							"agent_job_id", satelliteJob.PublicID,
+							"agent_id", satelliteJob.Edges.Satellite.PublicID,
 							"error", err,
 						)
 					} else {
 						logger.Info("Sent cancel command to agent",
-							"agent_job_id", agentJob.PublicID,
-							"agent_id", agentJob.Edges.Agent.PublicID,
+							"agent_job_id", satelliteJob.PublicID,
+							"agent_id", satelliteJob.Edges.Satellite.PublicID,
 						)
 					}
 				}
 
-				// Mark the agent job as cancelled in the database
-				if _, err := s.agentJobRepo.MarkAsCancelled(ctx, agentJob.ID); err != nil {
+				// Mark the satellite job as cancelled in the database
+				if _, err := s.satelliteJobRepo.MarkAsCancelled(ctx, satelliteJob.ID); err != nil {
 					logger.Warn("Failed to mark agent job as cancelled",
-						"agent_job_id", agentJob.PublicID,
+						"agent_job_id", satelliteJob.PublicID,
 						"error", err,
 					)
 				}
@@ -1134,7 +1134,7 @@ func (s *deployService) Cancel(ctx context.Context, publicID uuid.UUID, orgPubli
 
 			logger.Info("Processed agent job cancellations",
 				"deploy_id", dep.PublicID,
-				"cancelled_count", len(runningAgentJobs),
+				"cancelled_count", len(runningSatelliteJobs),
 			)
 		}
 
@@ -1179,47 +1179,47 @@ func (s *deployService) Cancel(ctx context.Context, publicID uuid.UUID, orgPubli
 	return &response, nil
 }
 
-// findSuitableAgent finds an active agent that can handle the given deploy targets
-// Returns nil if no suitable agent is found
-func (s *deployService) findSuitableAgent(ctx context.Context, orgID int, deployTargets map[string]string) (*ent.Agent, error) {
-	// Get all active agents for the organization
-	allAgents, err := s.agentRepo.GetAllByOrganizationID(ctx, orgID)
+// findSuitableSatellite finds an active satellite that can handle the given deploy targets
+// Returns nil if no suitable satellite is found
+func (s *deployService) findSuitableSatellite(ctx context.Context, orgID int, deployTargets map[string]string) (*ent.Satellite, error) {
+	// Get all active satellites for the organization
+	allSatellites, err := s.satelliteRepo.GetAllByOrganizationID(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
 
-	// Filter to only active agents
-	var activeAgents []*ent.Agent
-	for _, agent := range allAgents {
-		if agent.IsActive {
-			activeAgents = append(activeAgents, agent)
+	// Filter to only active satellites
+	var activeSatellites []*ent.Satellite
+	for _, satellite := range allSatellites {
+		if satellite.IsActive {
+			activeSatellites = append(activeSatellites, satellite)
 		}
 	}
 
-	if len(activeAgents) == 0 {
+	if len(activeSatellites) == 0 {
 		return nil, fmt.Errorf("no active agents found")
 	}
 
-	// Find agents that match the deploy targets
-	var matchingAgents []*ent.Agent
-	for _, agent := range activeAgents {
-		if logic.AgentMatchesDeployTarget(agent.Targets, deployTargets) {
-			matchingAgents = append(matchingAgents, agent)
+	// Find satellites that match the deploy targets
+	var matchingSatellites []*ent.Satellite
+	for _, satellite := range activeSatellites {
+		if logic.SatelliteMatchesDeployTarget(satellite.Targets, deployTargets) {
+			matchingSatellites = append(matchingSatellites, satellite)
 		}
 	}
 
-	if len(matchingAgents) == 0 {
+	if len(matchingSatellites) == 0 {
 		return nil, fmt.Errorf("no agents match the deploy targets")
 	}
 
-	// If multiple agents match, randomly select one
-	if len(matchingAgents) == 1 {
-		return matchingAgents[0], nil
+	// If multiple satellites match, randomly select one
+	if len(matchingSatellites) == 1 {
+		return matchingSatellites[0], nil
 	}
 
 	// Random selection using simple modulo on current time nanoseconds
-	selectedIndex := time.Now().UnixNano() % int64(len(matchingAgents))
-	return matchingAgents[selectedIndex], nil
+	selectedIndex := time.Now().UnixNano() % int64(len(matchingSatellites))
+	return matchingSatellites[selectedIndex], nil
 }
 
 // toListDTO converts an Ent deploy to a list DTO

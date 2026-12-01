@@ -16,17 +16,17 @@ const (
 	FieldAPIID = "api_id"
 	// FieldLastSeen holds the string denoting the last_seen field in the database.
 	FieldLastSeen = "last_seen"
-	// EdgeAgents holds the string denoting the agents edge name in mutations.
-	EdgeAgents = "agents"
+	// EdgeSatellites holds the string denoting the satellites edge name in mutations.
+	EdgeSatellites = "satellites"
 	// Table holds the table name of the instance in the database.
 	Table = "instances"
-	// AgentsTable is the table that holds the agents relation/edge.
-	AgentsTable = "agents"
-	// AgentsInverseTable is the table name for the Agent entity.
-	// It exists in this package in order to avoid circular dependency with the "agent" package.
-	AgentsInverseTable = "agents"
-	// AgentsColumn is the table column denoting the agents relation/edge.
-	AgentsColumn = "instance_id"
+	// SatellitesTable is the table that holds the satellites relation/edge.
+	SatellitesTable = "satellites"
+	// SatellitesInverseTable is the table name for the Satellite entity.
+	// It exists in this package in order to avoid circular dependency with the "satellite" package.
+	SatellitesInverseTable = "satellites"
+	// SatellitesColumn is the table column denoting the satellites relation/edge.
+	SatellitesColumn = "instance_id"
 )
 
 // Columns holds all SQL columns for instance fields.
@@ -69,23 +69,23 @@ func ByLastSeen(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastSeen, opts...).ToFunc()
 }
 
-// ByAgentsCount orders the results by agents count.
-func ByAgentsCount(opts ...sql.OrderTermOption) OrderOption {
+// BySatellitesCount orders the results by satellites count.
+func BySatellitesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAgentsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newSatellitesStep(), opts...)
 	}
 }
 
-// ByAgents orders the results by agents terms.
-func ByAgents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// BySatellites orders the results by satellites terms.
+func BySatellites(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAgentsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newSatellitesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-func newAgentsStep() *sqlgraph.Step {
+func newSatellitesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AgentsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AgentsTable, AgentsColumn),
+		sqlgraph.To(SatellitesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SatellitesTable, SatellitesColumn),
 	)
 }

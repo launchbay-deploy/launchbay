@@ -29,20 +29,20 @@ type Instance struct {
 
 // InstanceEdges holds the relations/edges for other nodes in the graph.
 type InstanceEdges struct {
-	// Agents holds the value of the agents edge.
-	Agents []*Agent `json:"agents,omitempty"`
+	// Satellites holds the value of the satellites edge.
+	Satellites []*Satellite `json:"satellites,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [1]bool
 }
 
-// AgentsOrErr returns the Agents value or an error if the edge
+// SatellitesOrErr returns the Satellites value or an error if the edge
 // was not loaded in eager-loading.
-func (e InstanceEdges) AgentsOrErr() ([]*Agent, error) {
+func (e InstanceEdges) SatellitesOrErr() ([]*Satellite, error) {
 	if e.loadedTypes[0] {
-		return e.Agents, nil
+		return e.Satellites, nil
 	}
-	return nil, &NotLoadedError{edge: "agents"}
+	return nil, &NotLoadedError{edge: "satellites"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -102,9 +102,9 @@ func (_m *Instance) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryAgents queries the "agents" edge of the Instance entity.
-func (_m *Instance) QueryAgents() *AgentQuery {
-	return NewInstanceClient(_m.config).QueryAgents(_m)
+// QuerySatellites queries the "satellites" edge of the Instance entity.
+func (_m *Instance) QuerySatellites() *SatelliteQuery {
+	return NewInstanceClient(_m.config).QuerySatellites(_m)
 }
 
 // Update returns a builder for updating this Instance.

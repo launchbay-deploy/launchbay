@@ -51,7 +51,7 @@ func setupSecretFixture(t *testing.T, dimensions map[string][]string) (*secretFi
 
 // setupSecretFixtureWithBackends builds the fixture with extra backend types
 // and instances, so a test can exercise capabilities the built-in backend does
-// not have: not writable, not verifiable, or reachable only by an agent.
+// not have: not writable, not verifiable, or reachable only by a satellite.
 func setupSecretFixtureWithBackends(
 	t *testing.T,
 	dimensions map[string][]string,
@@ -115,7 +115,7 @@ func setupSecretFixtureWithBackends(
 		repository.NewApplicationGroupRepository(client),
 		repository.NewApplicationRepository(client),
 		repository.NewDimensionGroupRepository(client),
-		repository.NewAgentJobRepository(client),
+		repository.NewSatelliteJobRepository(client),
 		service.NewStepTypeRegistryService(repository.NewStepTypeRegistryRepository(client), orgRepo),
 		registry,
 	)
@@ -175,7 +175,7 @@ func setupSecretFixtureOnClient(
 		repository.NewApplicationGroupRepository(client),
 		repository.NewApplicationRepository(client),
 		repository.NewDimensionGroupRepository(client),
-		repository.NewAgentJobRepository(client),
+		repository.NewSatelliteJobRepository(client),
 		service.NewStepTypeRegistryService(repository.NewStepTypeRegistryRepository(client), repository.NewOrganizationRepository(client)),
 		registry,
 	)

@@ -8,21 +8,21 @@ import (
 )
 
 // DockerJobConfig defines the configuration for docker job type.
-// This is stored in AgentJob.job_config when job_type = "docker".
+// This is stored in SatelliteJob.job_config when job_type = "docker".
 type DockerJobConfig struct {
 	Image       string            `json:"image"`       // Docker image to run
 	Entrypoint  []string          `json:"entrypoint"`  // Override container entrypoint
 	Command     []string          `json:"command"`     // Command to execute
 	Environment map[string]string `json:"environment"` // Environment variables
-	Timeout     int               `json:"timeout"`     // Timeout in seconds (0 = the agent's default of 5 minutes)
+	Timeout     int               `json:"timeout"`     // Timeout in seconds (0 = the satellite's default of 5 minutes)
 }
 
 // KubernetesPodJobConfig defines the configuration for kubernetes pod job type.
-// This is stored in AgentJob.job_config when job_type = "kubernetespod".
+// This is stored in SatelliteJob.job_config when job_type = "kubernetespod".
 type KubernetesPodJobConfig struct {
 	PodSpec         map[string]interface{} `json:"podSpec"`                   // Kubernetes pod spec
 	PodMetadata     map[string]interface{} `json:"podMetadata"`               // Kubernetes pod metadata (name, namespace, labels, annotations)
-	Timeout         int                    `json:"timeout"`                   // Timeout in seconds (0 = the agent's default of 5 minutes)
+	Timeout         int                    `json:"timeout"`                   // Timeout in seconds (0 = the satellite's default of 5 minutes)
 	SkipPodDeletion string                 `json:"skipPodDeletion,omitempty"` // Never (default), Always, OnFailure
 }
 
@@ -150,7 +150,7 @@ func BuildDockerJobConfig(stepType *ent.StepTypeRegistry, stepSpec map[string]in
 			envValue = fmt.Sprintf("%v", v)
 		}
 
-		// Values are passed to the runtime verbatim. The agent hands them to
+		// Values are passed to the runtime verbatim. The satellite hands them to
 		// docker as argv elements, never through a shell, so no quoting is
 		// needed and none may be added: it would end up inside the container.
 		config.Environment[envKey] = envValue
@@ -159,7 +159,7 @@ func BuildDockerJobConfig(stepType *ent.StepTypeRegistry, stepSpec map[string]in
 	return config, nil
 }
 
-// JobConfigToMap converts a DockerJobConfig to a generic map for storage in AgentJob.job_config
+// JobConfigToMap converts a DockerJobConfig to a generic map for storage in SatelliteJob.job_config
 func JobConfigToMap(config *DockerJobConfig) map[string]interface{} {
 	return map[string]interface{}{
 		"image":       config.Image,
@@ -230,7 +230,7 @@ func BuildKubernetesPodJobConfig(stepType *ent.StepTypeRegistry, stepSpec map[st
 }
 
 // specTimeout reads how long a step of this type may run, in seconds. A step
-// type that sets none leaves the limit to the agent, which has its own
+// type that sets none leaves the limit to the satellite, which has its own
 // default. A spec read back from the database holds a JSON number, hence
 // float64; an int is what a spec built in Go holds.
 func specTimeout(spec map[string]interface{}) int {
@@ -288,7 +288,7 @@ func injectEnvVarsIntoPodSpec(podSpec map[string]interface{}, envVars []map[stri
 	return result
 }
 
-// KubernetesPodJobConfigToMap converts a KubernetesPodJobConfig to a generic map for storage in AgentJob.job_config
+// KubernetesPodJobConfigToMap converts a KubernetesPodJobConfig to a generic map for storage in SatelliteJob.job_config
 func KubernetesPodJobConfigToMap(config *KubernetesPodJobConfig) map[string]interface{} {
 	return map[string]interface{}{
 		"podSpec":         config.PodSpec,

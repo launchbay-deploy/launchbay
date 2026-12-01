@@ -44,8 +44,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// EdgeDeploy holds the string denoting the deploy edge name in mutations.
 	EdgeDeploy = "deploy"
-	// EdgeAgentJobs holds the string denoting the agent_jobs edge name in mutations.
-	EdgeAgentJobs = "agent_jobs"
+	// EdgeSatelliteJobs holds the string denoting the satellite_jobs edge name in mutations.
+	EdgeSatelliteJobs = "satellite_jobs"
 	// EdgeLogLines holds the string denoting the log_lines edge name in mutations.
 	EdgeLogLines = "log_lines"
 	// Table holds the table name of the deploystep in the database.
@@ -57,13 +57,13 @@ const (
 	DeployInverseTable = "deploys"
 	// DeployColumn is the table column denoting the deploy relation/edge.
 	DeployColumn = "deploy_steps"
-	// AgentJobsTable is the table that holds the agent_jobs relation/edge.
-	AgentJobsTable = "agent_jobs"
-	// AgentJobsInverseTable is the table name for the AgentJob entity.
-	// It exists in this package in order to avoid circular dependency with the "agentjob" package.
-	AgentJobsInverseTable = "agent_jobs"
-	// AgentJobsColumn is the table column denoting the agent_jobs relation/edge.
-	AgentJobsColumn = "deploy_step_id"
+	// SatelliteJobsTable is the table that holds the satellite_jobs relation/edge.
+	SatelliteJobsTable = "satellite_jobs"
+	// SatelliteJobsInverseTable is the table name for the SatelliteJob entity.
+	// It exists in this package in order to avoid circular dependency with the "satellitejob" package.
+	SatelliteJobsInverseTable = "satellite_jobs"
+	// SatelliteJobsColumn is the table column denoting the satellite_jobs relation/edge.
+	SatelliteJobsColumn = "deploy_step_id"
 	// LogLinesTable is the table that holds the log_lines relation/edge.
 	LogLinesTable = "log_lines"
 	// LogLinesInverseTable is the table name for the LogLine entity.
@@ -223,17 +223,17 @@ func ByDeployField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByAgentJobsCount orders the results by agent_jobs count.
-func ByAgentJobsCount(opts ...sql.OrderTermOption) OrderOption {
+// BySatelliteJobsCount orders the results by satellite_jobs count.
+func BySatelliteJobsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAgentJobsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newSatelliteJobsStep(), opts...)
 	}
 }
 
-// ByAgentJobs orders the results by agent_jobs terms.
-func ByAgentJobs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// BySatelliteJobs orders the results by satellite_jobs terms.
+func BySatelliteJobs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAgentJobsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newSatelliteJobsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -257,11 +257,11 @@ func newDeployStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, DeployTable, DeployColumn),
 	)
 }
-func newAgentJobsStep() *sqlgraph.Step {
+func newSatelliteJobsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AgentJobsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AgentJobsTable, AgentJobsColumn),
+		sqlgraph.To(SatelliteJobsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SatelliteJobsTable, SatelliteJobsColumn),
 	)
 }
 func newLogLinesStep() *sqlgraph.Step {

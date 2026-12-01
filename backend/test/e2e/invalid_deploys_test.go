@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"launchbay/ent"
-	"launchbay/ent/agentjob"
 	"launchbay/ent/applicationcurrentversion"
 	"launchbay/ent/deploy"
 	"launchbay/ent/deploylog"
 	"launchbay/ent/deploystep"
 	"launchbay/ent/logline"
+	"launchbay/ent/satellitejob"
 	"launchbay/internal/dto"
 	"launchbay/internal/repository"
 	"net/http"
@@ -44,7 +44,7 @@ func (f *reassignFixture) deleteInvalidDeploys(t *testing.T) dto.DeleteInvalidDe
 }
 
 // ownedRecords gives a deploy one of everything a deploy owns: a step, an
-// agent job and a log line for that step, a deploy log, and, when it
+// satellite job and a log line for that step, a deploy log, and, when it
 // succeeded, the current-version row for its target.
 func (f *reassignFixture) ownedRecords(t *testing.T, dep *ent.Deploy) {
 	t.Helper()
@@ -54,12 +54,12 @@ func (f *reassignFixture) ownedRecords(t *testing.T, dep *ent.Deploy) {
 		SetDeployID(dep.ID).SetHookName("execute").SetStepIndex(0).
 		SetStepName("run").SetStepType("stdlib.log").SetStepConfig(map[string]interface{}{}).
 		SaveX(ctx)
-	agent := f.client.Agent.Create().
+	satellite := f.client.Satellite.Create().
 		SetPublicID(uuid.New()).SetName("agent-" + dep.PublicID.String()).SetIsActive(true).
 		SetTargets(map[string][]string{}).SetLastSeen(time.Now()).SetOrganizationID(f.org.ID).
 		SaveX(ctx)
-	f.client.AgentJob.Create().
-		SetPublicID(uuid.New()).SetAgentID(agent.ID).SetDeployID(dep.ID).SetDeployStepID(step.ID).
+	f.client.SatelliteJob.Create().
+		SetPublicID(uuid.New()).SetSatelliteID(satellite.ID).SetDeployID(dep.ID).SetDeployStepID(step.ID).
 		SetOrganizationID(f.org.ID).SetStatus("completed").
 		SaveX(ctx)
 	f.client.LogLine.Create().SetDeployID(dep.ID).SetDeployStepID(step.ID).SetLine("hello").SaveX(ctx)
@@ -80,7 +80,7 @@ func (f *reassignFixture) remaining(t *testing.T, dep *ent.Deploy) map[string]in
 	return map[string]int{
 		"deploy":          f.client.Deploy.Query().Where(deploy.ID(dep.ID)).CountX(ctx),
 		"steps":           f.client.DeployStep.Query().Where(deploystep.HasDeployWith(deploy.ID(dep.ID))).CountX(ctx),
-		"agent_jobs":      f.client.AgentJob.Query().Where(agentjob.DeployID(dep.ID)).CountX(ctx),
+		"agent_jobs":      f.client.SatelliteJob.Query().Where(satellitejob.DeployID(dep.ID)).CountX(ctx),
 		"log_lines":       f.client.LogLine.Query().Where(logline.DeployID(dep.ID)).CountX(ctx),
 		"deploy_logs":     f.client.DeployLog.Query().Where(deploylog.DeployID(dep.ID)).CountX(ctx),
 		"current_version": f.client.ApplicationCurrentVersion.Query().Where(applicationcurrentversion.CurrentDeployID(dep.ID)).CountX(ctx),

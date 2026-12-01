@@ -27,7 +27,7 @@ type SecretService interface {
 	ListBackends(ctx context.Context, orgPublicID uuid.UUID) ([]dto.SecretBackendResponseModel, error)
 
 	// DeclarableBackendTypes are the types an organization may declare for
-	// itself, with the agent settings each one needs. It is what the create
+	// itself, with the satellite settings each one needs. It is what the create
 	// form offers and what it tells the user they will have to set.
 	DeclarableBackendTypes() []dto.SecretBackendTypeResponseModel
 
@@ -54,7 +54,7 @@ type SecretService interface {
 	// checked and previewed against; see that interface.
 	VisibleSecrets(ctx context.Context, orgID, groupID, applicationID int) (*VisibleSecrets, error)
 
-	// PullJobSecrets serves an agent the values behind its job's placeholder
+	// PullJobSecrets serves a satellite the values behind its job's placeholder
 	// tokens, from centralized backends only, while the job runs. See
 	// adr/secrets/satellite-side-resolution.md.
 	PullJobSecrets(ctx context.Context, orgPublicID, jobPublicID, jobToken uuid.UUID, tokens []string) (map[string]string, error)
@@ -103,7 +103,7 @@ type SecretToPin struct {
 // which matches nothing. The target only names what was wanted in a refusal:
 // which secret a target gets is a target variable's choice, made before
 // this. Pinning chooses
-// the secret; resolution, turning it into a value, happens on the agent.
+// the secret; resolution, turning it into a value, happens on the satellite.
 type DeployReferencePinner interface {
 	PinDeployReferences(ctx context.Context, orgID, groupID, applicationID int, target map[string]string, wanted []SecretToPin) ([]secretref.DeployReference, error)
 }
@@ -132,16 +132,16 @@ func ApplicationScope(orgID, groupID, applicationID uuid.UUID) SecretScopeRef {
 }
 
 type secretService struct {
-	repo           repository.SecretRepository
-	orgRepo        repository.OrganizationRepository
-	orgBackendRepo repository.OrganizationBackendRepository
-	appGroupRepo   repository.ApplicationGroupRepository
-	appRepo        repository.ApplicationRepository
-	dimGroupRepo   repository.DimensionGroupRepository
-	agentJobRepo   repository.AgentJobRepository
-	stepTypes      StepTypeRegistryService
-	stdlib         *execution.StepTypeRegistry
-	backends       *secrets.Registry
+	repo             repository.SecretRepository
+	orgRepo          repository.OrganizationRepository
+	orgBackendRepo   repository.OrganizationBackendRepository
+	appGroupRepo     repository.ApplicationGroupRepository
+	appRepo          repository.ApplicationRepository
+	dimGroupRepo     repository.DimensionGroupRepository
+	satelliteJobRepo repository.SatelliteJobRepository
+	stepTypes        StepTypeRegistryService
+	stdlib           *execution.StepTypeRegistry
+	backends         *secrets.Registry
 }
 
 // NewSecretService creates a new secret service.
@@ -152,21 +152,21 @@ func NewSecretService(
 	appGroupRepo repository.ApplicationGroupRepository,
 	appRepo repository.ApplicationRepository,
 	dimGroupRepo repository.DimensionGroupRepository,
-	agentJobRepo repository.AgentJobRepository,
+	satelliteJobRepo repository.SatelliteJobRepository,
 	stepTypes StepTypeRegistryService,
 	backends *secrets.Registry,
 ) SecretService {
 	return &secretService{
-		repo:           repo,
-		orgRepo:        orgRepo,
-		orgBackendRepo: orgBackendRepo,
-		appGroupRepo:   appGroupRepo,
-		appRepo:        appRepo,
-		dimGroupRepo:   dimGroupRepo,
-		agentJobRepo:   agentJobRepo,
-		stepTypes:      stepTypes,
-		stdlib:         execution.NewStepTypeRegistry(),
-		backends:       backends,
+		repo:             repo,
+		orgRepo:          orgRepo,
+		orgBackendRepo:   orgBackendRepo,
+		appGroupRepo:     appGroupRepo,
+		appRepo:          appRepo,
+		dimGroupRepo:     dimGroupRepo,
+		satelliteJobRepo: satelliteJobRepo,
+		stepTypes:        stepTypes,
+		stdlib:           execution.NewStepTypeRegistry(),
+		backends:         backends,
 	}
 }
 
@@ -271,7 +271,7 @@ func (s *secretService) ListBackends(ctx context.Context, orgPublicID uuid.UUID)
 			ID:                  ids[row.Name],
 			Description:         descriptions[row.Name],
 			UnusableReason:      row.Reason,
-			AgentSettings:       agentSettingsFor(row.Name, row.Type),
+			SatelliteSettings:   satelliteSettingsFor(row.Name, row.Type),
 		})
 	}
 	return response, nil
@@ -284,23 +284,23 @@ func (s *secretService) DeclarableBackendTypes() []dto.SecretBackendTypeResponse
 		// No backend name yet, so the prefix stays a placeholder for the form
 		// to fill in as it is typed.
 		types[i] = dto.SecretBackendTypeResponseModel{
-			Type:          name,
-			AgentSettings: agentSettingsFor("", name),
+			Type:              name,
+			SatelliteSettings: satelliteSettingsFor("", name),
 		}
 	}
 	return types
 }
 
-// agentSettingsFor describes what an agent needs for one backend type. An
+// satelliteSettingsFor describes what a satellite needs for one backend type. An
 // empty backend name leaves the prefix as a placeholder, which is what a
 // create form shows before the backend exists.
-func agentSettingsFor(backendName, backendType string) []dto.AgentSettingResponseModel {
-	declared := secretref.AgentSettingsFor(backendType)
+func satelliteSettingsFor(backendName, backendType string) []dto.AgentSettingResponseModel {
+	declared := secretref.SatelliteSettingsFor(backendType)
 	settings := make([]dto.AgentSettingResponseModel, len(declared))
 	for i, setting := range declared {
-		name := secretref.AgentEnvTemplate(backendType, setting.Suffix)
+		name := secretref.SatelliteEnvTemplate(backendType, setting.Suffix)
 		if backendName != "" {
-			name = secretref.AgentEnvName(secretref.BackendEnvPrefix(backendName), backendType, setting.Suffix)
+			name = secretref.SatelliteEnvName(secretref.BackendEnvPrefix(backendName), backendType, setting.Suffix)
 		}
 		settings[i] = dto.AgentSettingResponseModel{
 			Name:         name,
@@ -832,7 +832,7 @@ func stepSequenceProblems(rules secrets.Rules, provided templatevar.Provided, de
 
 // stepSequenceRules gathers the facts the rules need, apart from the target
 // variables: what each step type declared, which names come from a backend
-// only an agent can read, and what else the application provides a template:
+// only a satellite can read, and what else the application provides a template:
 // its dimension group's dimensions and the secrets visible to it.
 func (s *secretService) stepSequenceRules(ctx context.Context, orgPublicID, appGroupPublicID, applicationPublicID uuid.UUID) (*resolvedScope, secrets.Rules, templatevar.Provided, error) {
 	scope, err := s.resolveScope(ctx, ApplicationScope(orgPublicID, appGroupPublicID, applicationPublicID))
@@ -870,7 +870,7 @@ func (s *secretService) stepSequenceRules(ctx context.Context, orgPublicID, appG
 
 // stepTypeInfo describes every step type this organization can use: the
 // stdlib ones, which Launchbay runs itself, and the registry ones, which an
-// agent runs.
+// satellite runs.
 func (s *secretService) stepTypeInfo(ctx context.Context, orgPublicID uuid.UUID) (map[string]secrets.StepTypeInfo, error) {
 	info := map[string]secrets.StepTypeInfo{}
 
@@ -904,7 +904,7 @@ func (s *secretService) stepTypeInfo(ctx context.Context, orgPublicID uuid.UUID)
 }
 
 // decentralizedNames is every secret name visible to an application that is
-// held, at some scope, in a backend only an agent can read. Any visible match
+// held, at some scope, in a backend only a satellite can read. Any visible match
 // counts, not only the one the scope walk picks today: a narrower secret can
 // be added or deleted after the step sequence is saved, and a worker-run step
 // must not reference a name that could then land there.
@@ -942,7 +942,7 @@ func (s *secretService) decentralizedNames(ctx context.Context, scope *resolvedS
 // and every check here narrows it: the job must exist in this organization
 // and not have ended, the token must be the one minted for it and unexpired,
 // each placeholder must be in the job's own map, and the backend must be one
-// the control plane can reach. A decentralized backend's value is the agent's
+// the control plane can reach. A decentralized backend's value is the satellite's
 // to fetch itself; asking here for it is refused.
 //
 // Nothing about the values is logged or stored. The response is the only copy.
@@ -952,13 +952,13 @@ func (s *secretService) PullJobSecrets(ctx context.Context, orgPublicID, jobPubl
 		return nil, err
 	}
 
-	job, err := s.agentJobRepo.GetByPublicID(ctx, jobPublicID, org.ID)
+	job, err := s.satelliteJobRepo.GetByPublicID(ctx, jobPublicID, org.ID)
 	if err != nil {
 		return nil, err
 	}
 
 	// A job is fetchable from dispatch until it ends. "pending" covers the
-	// moment between the agent receiving the job and its ack being processed.
+	// moment between the satellite receiving the job and its ack being processed.
 	if job.Status != "pending" && job.Status != "running" {
 		return nil, apperrors.NewPermissionDeniedError("this job is no longer running; its secrets can no longer be fetched")
 	}
@@ -1010,7 +1010,7 @@ func (s *secretService) PullJobSecrets(ctx context.Context, orgPublicID, jobPubl
 //
 // The name is checked against everything already visible to the organization,
 // including the environment prefix each name maps to, because two backends
-// sharing a prefix would have an agent read both from one store. Building the
+// sharing a prefix would have a satellite read both from one store. Building the
 // merged view is what performs that check: the same code that refuses it here
 // refuses it on every later lookup.
 func (s *secretService) CreateOrganizationBackend(ctx context.Context, orgPublicID uuid.UUID, actor string, req dto.CreateOrganizationBackendRequestModel) (*dto.SecretBackendResponseModel, error) {
@@ -1111,10 +1111,10 @@ func toBackendDTO(instance *secrets.Instance, id, description string) dto.Secret
 		ID:                  id,
 		Description:         description,
 		// Resolved here rather than in the client, so a listing carries the
-		// variables an agent actually reads instead of a rule for building
+		// variables a satellite actually reads instead of a rule for building
 		// them. Only a create form, which has no saved name yet, has to build
 		// its own.
-		AgentSettings: agentSettingsFor(instance.Name, instance.Type),
+		SatelliteSettings: satelliteSettingsFor(instance.Name, instance.Type),
 	}
 }
 

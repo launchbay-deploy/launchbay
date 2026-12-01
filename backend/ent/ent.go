@@ -6,9 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"launchbay/ent/agent"
-	"launchbay/ent/agentjob"
-	"launchbay/ent/agenttoken"
 	"launchbay/ent/apikey"
 	"launchbay/ent/application"
 	"launchbay/ent/applicationcurrentversion"
@@ -33,6 +30,9 @@ import (
 	"launchbay/ent/roleassignment"
 	"launchbay/ent/rollout"
 	"launchbay/ent/rollouttarget"
+	"launchbay/ent/satellite"
+	"launchbay/ent/satellitejob"
+	"launchbay/ent/satellitetoken"
 	"launchbay/ent/secret"
 	"launchbay/ent/secretvalue"
 	"launchbay/ent/steptyperegistry"
@@ -107,9 +107,6 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			apikey.Table:                    apikey.ValidColumn,
-			agent.Table:                     agent.ValidColumn,
-			agentjob.Table:                  agentjob.ValidColumn,
-			agenttoken.Table:                agenttoken.ValidColumn,
 			application.Table:               application.ValidColumn,
 			applicationcurrentversion.Table: applicationcurrentversion.ValidColumn,
 			applicationgroup.Table:          applicationgroup.ValidColumn,
@@ -133,6 +130,9 @@ func checkColumn(t, c string) error {
 			roleassignment.Table:            roleassignment.ValidColumn,
 			rollout.Table:                   rollout.ValidColumn,
 			rollouttarget.Table:             rollouttarget.ValidColumn,
+			satellite.Table:                 satellite.ValidColumn,
+			satellitejob.Table:              satellitejob.ValidColumn,
+			satellitetoken.Table:            satellitetoken.ValidColumn,
 			secret.Table:                    secret.ValidColumn,
 			secretvalue.Table:               secretvalue.ValidColumn,
 			steptyperegistry.Table:          steptyperegistry.ValidColumn,

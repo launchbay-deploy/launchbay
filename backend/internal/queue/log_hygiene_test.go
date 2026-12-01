@@ -16,7 +16,7 @@ import (
 // test, and returns everything written.
 //
 // Both are needed: the worker logs through package-level slog calls, while
-// util and the agent-dispatch path log through internal/logger.
+// util and the satellite-dispatch path log through internal/logger.
 func captureLogs(t *testing.T) *bytes.Buffer {
 	t.Helper()
 

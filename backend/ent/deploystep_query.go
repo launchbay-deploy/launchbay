@@ -6,11 +6,11 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
-	"launchbay/ent/agentjob"
 	"launchbay/ent/deploy"
 	"launchbay/ent/deploystep"
 	"launchbay/ent/logline"
 	"launchbay/ent/predicate"
+	"launchbay/ent/satellitejob"
 	"math"
 
 	"entgo.io/ent"
@@ -23,15 +23,15 @@ import (
 // DeployStepQuery is the builder for querying DeployStep entities.
 type DeployStepQuery struct {
 	config
-	ctx           *QueryContext
-	order         []deploystep.OrderOption
-	inters        []Interceptor
-	predicates    []predicate.DeployStep
-	withDeploy    *DeployQuery
-	withAgentJobs *AgentJobQuery
-	withLogLines  *LogLineQuery
-	withFKs       bool
-	modifiers     []func(*sql.Selector)
+	ctx               *QueryContext
+	order             []deploystep.OrderOption
+	inters            []Interceptor
+	predicates        []predicate.DeployStep
+	withDeploy        *DeployQuery
+	withSatelliteJobs *SatelliteJobQuery
+	withLogLines      *LogLineQuery
+	withFKs           bool
+	modifiers         []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -90,9 +90,9 @@ func (_q *DeployStepQuery) QueryDeploy() *DeployQuery {
 	return query
 }
 
-// QueryAgentJobs chains the current query on the "agent_jobs" edge.
-func (_q *DeployStepQuery) QueryAgentJobs() *AgentJobQuery {
-	query := (&AgentJobClient{config: _q.config}).Query()
+// QuerySatelliteJobs chains the current query on the "satellite_jobs" edge.
+func (_q *DeployStepQuery) QuerySatelliteJobs() *SatelliteJobQuery {
+	query := (&SatelliteJobClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -103,8 +103,8 @@ func (_q *DeployStepQuery) QueryAgentJobs() *AgentJobQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(deploystep.Table, deploystep.FieldID, selector),
-			sqlgraph.To(agentjob.Table, agentjob.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, deploystep.AgentJobsTable, deploystep.AgentJobsColumn),
+			sqlgraph.To(satellitejob.Table, satellitejob.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, deploystep.SatelliteJobsTable, deploystep.SatelliteJobsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -321,14 +321,14 @@ func (_q *DeployStepQuery) Clone() *DeployStepQuery {
 		return nil
 	}
 	return &DeployStepQuery{
-		config:        _q.config,
-		ctx:           _q.ctx.Clone(),
-		order:         append([]deploystep.OrderOption{}, _q.order...),
-		inters:        append([]Interceptor{}, _q.inters...),
-		predicates:    append([]predicate.DeployStep{}, _q.predicates...),
-		withDeploy:    _q.withDeploy.Clone(),
-		withAgentJobs: _q.withAgentJobs.Clone(),
-		withLogLines:  _q.withLogLines.Clone(),
+		config:            _q.config,
+		ctx:               _q.ctx.Clone(),
+		order:             append([]deploystep.OrderOption{}, _q.order...),
+		inters:            append([]Interceptor{}, _q.inters...),
+		predicates:        append([]predicate.DeployStep{}, _q.predicates...),
+		withDeploy:        _q.withDeploy.Clone(),
+		withSatelliteJobs: _q.withSatelliteJobs.Clone(),
+		withLogLines:      _q.withLogLines.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -346,14 +346,14 @@ func (_q *DeployStepQuery) WithDeploy(opts ...func(*DeployQuery)) *DeployStepQue
 	return _q
 }
 
-// WithAgentJobs tells the query-builder to eager-load the nodes that are connected to
-// the "agent_jobs" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *DeployStepQuery) WithAgentJobs(opts ...func(*AgentJobQuery)) *DeployStepQuery {
-	query := (&AgentJobClient{config: _q.config}).Query()
+// WithSatelliteJobs tells the query-builder to eager-load the nodes that are connected to
+// the "satellite_jobs" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *DeployStepQuery) WithSatelliteJobs(opts ...func(*SatelliteJobQuery)) *DeployStepQuery {
+	query := (&SatelliteJobClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withAgentJobs = query
+	_q.withSatelliteJobs = query
 	return _q
 }
 
@@ -449,7 +449,7 @@ func (_q *DeployStepQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*D
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
 			_q.withDeploy != nil,
-			_q.withAgentJobs != nil,
+			_q.withSatelliteJobs != nil,
 			_q.withLogLines != nil,
 		}
 	)
@@ -486,10 +486,10 @@ func (_q *DeployStepQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*D
 			return nil, err
 		}
 	}
-	if query := _q.withAgentJobs; query != nil {
-		if err := _q.loadAgentJobs(ctx, query, nodes,
-			func(n *DeployStep) { n.Edges.AgentJobs = []*AgentJob{} },
-			func(n *DeployStep, e *AgentJob) { n.Edges.AgentJobs = append(n.Edges.AgentJobs, e) }); err != nil {
+	if query := _q.withSatelliteJobs; query != nil {
+		if err := _q.loadSatelliteJobs(ctx, query, nodes,
+			func(n *DeployStep) { n.Edges.SatelliteJobs = []*SatelliteJob{} },
+			func(n *DeployStep, e *SatelliteJob) { n.Edges.SatelliteJobs = append(n.Edges.SatelliteJobs, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -535,7 +535,7 @@ func (_q *DeployStepQuery) loadDeploy(ctx context.Context, query *DeployQuery, n
 	}
 	return nil
 }
-func (_q *DeployStepQuery) loadAgentJobs(ctx context.Context, query *AgentJobQuery, nodes []*DeployStep, init func(*DeployStep), assign func(*DeployStep, *AgentJob)) error {
+func (_q *DeployStepQuery) loadSatelliteJobs(ctx context.Context, query *SatelliteJobQuery, nodes []*DeployStep, init func(*DeployStep), assign func(*DeployStep, *SatelliteJob)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*DeployStep)
 	for i := range nodes {
@@ -546,10 +546,10 @@ func (_q *DeployStepQuery) loadAgentJobs(ctx context.Context, query *AgentJobQue
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(agentjob.FieldDeployStepID)
+		query.ctx.AppendFieldOnce(satellitejob.FieldDeployStepID)
 	}
-	query.Where(predicate.AgentJob(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(deploystep.AgentJobsColumn), fks...))
+	query.Where(predicate.SatelliteJob(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(deploystep.SatelliteJobsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

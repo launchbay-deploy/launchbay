@@ -29,14 +29,14 @@ const (
 	EdgeSecrets = "secrets"
 	// EdgeSecretvalues holds the string denoting the secretvalues edge name in mutations.
 	EdgeSecretvalues = "secretvalues"
-	// EdgeAgents holds the string denoting the agents edge name in mutations.
-	EdgeAgents = "agents"
+	// EdgeSatellites holds the string denoting the satellites edge name in mutations.
+	EdgeSatellites = "satellites"
 	// EdgeOpenValues holds the string denoting the open_values edge name in mutations.
 	EdgeOpenValues = "open_values"
 	// EdgeRollouts holds the string denoting the rollouts edge name in mutations.
 	EdgeRollouts = "rollouts"
-	// EdgeAgentJobs holds the string denoting the agent_jobs edge name in mutations.
-	EdgeAgentJobs = "agent_jobs"
+	// EdgeSatelliteJobs holds the string denoting the satellite_jobs edge name in mutations.
+	EdgeSatelliteJobs = "satellite_jobs"
 	// EdgeConnections holds the string denoting the connections edge name in mutations.
 	EdgeConnections = "connections"
 	// EdgeStepTypeRegistries holds the string denoting the step_type_registries edge name in mutations.
@@ -49,8 +49,8 @@ const (
 	EdgeRoles = "roles"
 	// EdgeRoleAssignments holds the string denoting the role_assignments edge name in mutations.
 	EdgeRoleAssignments = "role_assignments"
-	// EdgeAgentTokens holds the string denoting the agent_tokens edge name in mutations.
-	EdgeAgentTokens = "agent_tokens"
+	// EdgeSatelliteTokens holds the string denoting the satellite_tokens edge name in mutations.
+	EdgeSatelliteTokens = "satellite_tokens"
 	// EdgeUserSettings holds the string denoting the user_settings edge name in mutations.
 	EdgeUserSettings = "user_settings"
 	// EdgeGrants holds the string denoting the grants edge name in mutations.
@@ -96,13 +96,13 @@ const (
 	SecretvaluesInverseTable = "secret_values"
 	// SecretvaluesColumn is the table column denoting the secretvalues relation/edge.
 	SecretvaluesColumn = "organization_id"
-	// AgentsTable is the table that holds the agents relation/edge.
-	AgentsTable = "agents"
-	// AgentsInverseTable is the table name for the Agent entity.
-	// It exists in this package in order to avoid circular dependency with the "agent" package.
-	AgentsInverseTable = "agents"
-	// AgentsColumn is the table column denoting the agents relation/edge.
-	AgentsColumn = "organization_id"
+	// SatellitesTable is the table that holds the satellites relation/edge.
+	SatellitesTable = "satellites"
+	// SatellitesInverseTable is the table name for the Satellite entity.
+	// It exists in this package in order to avoid circular dependency with the "satellite" package.
+	SatellitesInverseTable = "satellites"
+	// SatellitesColumn is the table column denoting the satellites relation/edge.
+	SatellitesColumn = "organization_id"
 	// OpenValuesTable is the table that holds the open_values relation/edge.
 	OpenValuesTable = "open_values"
 	// OpenValuesInverseTable is the table name for the OpenValue entity.
@@ -117,13 +117,13 @@ const (
 	RolloutsInverseTable = "rollouts"
 	// RolloutsColumn is the table column denoting the rollouts relation/edge.
 	RolloutsColumn = "organization_id"
-	// AgentJobsTable is the table that holds the agent_jobs relation/edge.
-	AgentJobsTable = "agent_jobs"
-	// AgentJobsInverseTable is the table name for the AgentJob entity.
-	// It exists in this package in order to avoid circular dependency with the "agentjob" package.
-	AgentJobsInverseTable = "agent_jobs"
-	// AgentJobsColumn is the table column denoting the agent_jobs relation/edge.
-	AgentJobsColumn = "organization_id"
+	// SatelliteJobsTable is the table that holds the satellite_jobs relation/edge.
+	SatelliteJobsTable = "satellite_jobs"
+	// SatelliteJobsInverseTable is the table name for the SatelliteJob entity.
+	// It exists in this package in order to avoid circular dependency with the "satellitejob" package.
+	SatelliteJobsInverseTable = "satellite_jobs"
+	// SatelliteJobsColumn is the table column denoting the satellite_jobs relation/edge.
+	SatelliteJobsColumn = "organization_id"
 	// ConnectionsTable is the table that holds the connections relation/edge.
 	ConnectionsTable = "connections"
 	// ConnectionsInverseTable is the table name for the Connection entity.
@@ -166,13 +166,13 @@ const (
 	RoleAssignmentsInverseTable = "role_assignments"
 	// RoleAssignmentsColumn is the table column denoting the role_assignments relation/edge.
 	RoleAssignmentsColumn = "organization_id"
-	// AgentTokensTable is the table that holds the agent_tokens relation/edge.
-	AgentTokensTable = "agent_tokens"
-	// AgentTokensInverseTable is the table name for the AgentToken entity.
-	// It exists in this package in order to avoid circular dependency with the "agenttoken" package.
-	AgentTokensInverseTable = "agent_tokens"
-	// AgentTokensColumn is the table column denoting the agent_tokens relation/edge.
-	AgentTokensColumn = "organization_id"
+	// SatelliteTokensTable is the table that holds the satellite_tokens relation/edge.
+	SatelliteTokensTable = "satellite_tokens"
+	// SatelliteTokensInverseTable is the table name for the SatelliteToken entity.
+	// It exists in this package in order to avoid circular dependency with the "satellitetoken" package.
+	SatelliteTokensInverseTable = "satellite_tokens"
+	// SatelliteTokensColumn is the table column denoting the satellite_tokens relation/edge.
+	SatelliteTokensColumn = "organization_id"
 	// UserSettingsTable is the table that holds the user_settings relation/edge.
 	UserSettingsTable = "user_settings"
 	// UserSettingsInverseTable is the table name for the UserSettings entity.
@@ -323,17 +323,17 @@ func BySecretvalues(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByAgentsCount orders the results by agents count.
-func ByAgentsCount(opts ...sql.OrderTermOption) OrderOption {
+// BySatellitesCount orders the results by satellites count.
+func BySatellitesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAgentsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newSatellitesStep(), opts...)
 	}
 }
 
-// ByAgents orders the results by agents terms.
-func ByAgents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// BySatellites orders the results by satellites terms.
+func BySatellites(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAgentsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newSatellitesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -365,17 +365,17 @@ func ByRollouts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByAgentJobsCount orders the results by agent_jobs count.
-func ByAgentJobsCount(opts ...sql.OrderTermOption) OrderOption {
+// BySatelliteJobsCount orders the results by satellite_jobs count.
+func BySatelliteJobsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAgentJobsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newSatelliteJobsStep(), opts...)
 	}
 }
 
-// ByAgentJobs orders the results by agent_jobs terms.
-func ByAgentJobs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// BySatelliteJobs orders the results by satellite_jobs terms.
+func BySatelliteJobs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAgentJobsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newSatelliteJobsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -463,17 +463,17 @@ func ByRoleAssignments(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByAgentTokensCount orders the results by agent_tokens count.
-func ByAgentTokensCount(opts ...sql.OrderTermOption) OrderOption {
+// BySatelliteTokensCount orders the results by satellite_tokens count.
+func BySatelliteTokensCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAgentTokensStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newSatelliteTokensStep(), opts...)
 	}
 }
 
-// ByAgentTokens orders the results by agent_tokens terms.
-func ByAgentTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// BySatelliteTokens orders the results by satellite_tokens terms.
+func BySatelliteTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAgentTokensStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newSatelliteTokensStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -567,11 +567,11 @@ func newSecretvaluesStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, SecretvaluesTable, SecretvaluesColumn),
 	)
 }
-func newAgentsStep() *sqlgraph.Step {
+func newSatellitesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AgentsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AgentsTable, AgentsColumn),
+		sqlgraph.To(SatellitesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SatellitesTable, SatellitesColumn),
 	)
 }
 func newOpenValuesStep() *sqlgraph.Step {
@@ -588,11 +588,11 @@ func newRolloutsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, RolloutsTable, RolloutsColumn),
 	)
 }
-func newAgentJobsStep() *sqlgraph.Step {
+func newSatelliteJobsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AgentJobsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AgentJobsTable, AgentJobsColumn),
+		sqlgraph.To(SatelliteJobsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SatelliteJobsTable, SatelliteJobsColumn),
 	)
 }
 func newConnectionsStep() *sqlgraph.Step {
@@ -637,11 +637,11 @@ func newRoleAssignmentsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, RoleAssignmentsTable, RoleAssignmentsColumn),
 	)
 }
-func newAgentTokensStep() *sqlgraph.Step {
+func newSatelliteTokensStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AgentTokensInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AgentTokensTable, AgentTokensColumn),
+		sqlgraph.To(SatelliteTokensInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SatelliteTokensTable, SatelliteTokensColumn),
 	)
 }
 func newUserSettingsStep() *sqlgraph.Step {

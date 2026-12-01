@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"launchbay/ent"
-	"launchbay/ent/agentjob"
 	"launchbay/ent/application"
 	"launchbay/ent/applicationcurrentversion"
 	"launchbay/ent/artifact"
@@ -16,6 +15,7 @@ import (
 	"launchbay/ent/deploystep"
 	"launchbay/ent/logline"
 	"launchbay/ent/openvalue"
+	"launchbay/ent/satellitejob"
 	entsecret "launchbay/ent/secret"
 	"launchbay/ent/secretvalue"
 	"launchbay/ent/version"
@@ -47,12 +47,12 @@ func (f *reassignFixture) history(t *testing.T, app *ent.Application, ver *ent.V
 		SetDeployID(dep.ID).SetHookName("execute").SetStepIndex(0).
 		SetStepName("run").SetStepType("stdlib.log").SetStepConfig(map[string]interface{}{}).
 		SaveX(ctx)
-	agent := f.client.Agent.Create().
+	satellite := f.client.Satellite.Create().
 		SetPublicID(uuid.New()).SetName("agent-" + dep.PublicID.String()).SetIsActive(true).
 		SetTargets(map[string][]string{}).SetLastSeen(time.Now()).SetOrganizationID(f.org.ID).
 		SaveX(ctx)
-	f.client.AgentJob.Create().
-		SetPublicID(uuid.New()).SetAgentID(agent.ID).SetDeployID(dep.ID).SetDeployStepID(step.ID).
+	f.client.SatelliteJob.Create().
+		SetPublicID(uuid.New()).SetSatelliteID(satellite.ID).SetDeployID(dep.ID).SetDeployStepID(step.ID).
 		SetOrganizationID(f.org.ID).SetStatus("completed").
 		SaveX(ctx)
 	f.client.LogLine.Create().SetDeployID(dep.ID).SetDeployStepID(step.ID).SetLine("hello").SaveX(ctx)
@@ -94,7 +94,7 @@ func (f *reassignFixture) owned(t *testing.T, appID int, secret *ent.Secret) map
 		"artifacts":        f.client.Artifact.Query().Where(artifact.HasVersionWith(version.HasApplicationWith(application.ID(appID))), artifact.StatusEQ(artifact.StatusReady)).CountX(ctx),
 		"deploys":          f.client.Deploy.Query().Where(deploys).CountX(ctx),
 		"steps":            f.client.DeployStep.Query().Where(deploystep.HasDeployWith(deploys)).CountX(ctx),
-		"agent_jobs":       f.client.AgentJob.Query().Where(agentjob.HasDeployWith(deploys)).CountX(ctx),
+		"agent_jobs":       f.client.SatelliteJob.Query().Where(satellitejob.HasDeployWith(deploys)).CountX(ctx),
 		"log_lines":        f.client.LogLine.Query().Where(logline.HasDeployWith(deploys)).CountX(ctx),
 		"deploy_logs":      f.client.DeployLog.Query().Where(deploylog.HasDeployWith(deploys)).CountX(ctx),
 		"current_versions": f.client.ApplicationCurrentVersion.Query().Where(applicationcurrentversion.ApplicationID(appID)).CountX(ctx),

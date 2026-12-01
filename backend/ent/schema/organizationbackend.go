@@ -16,7 +16,7 @@ import (
 //
 // It is a name and a type and nothing else. Every organization-level backend is
 // decentralized, so Launchbay holds no credentials for it and never opens a
-// client: an agent reads the store, using settings it finds under the
+// client: a satellite reads the store, using settings it finds under the
 // backend's own name. See backend/CONTEXT.md and
 // adr/secrets/satellite-side-resolution.md.
 type OrganizationBackend struct {
@@ -40,11 +40,11 @@ func (OrganizationBackend) Fields() []ent.Field {
 		field.String("name").
 			NotEmpty().
 			Immutable().
-			Comment("how secrets refer to this backend, and what an agent's settings for it are named after"),
+			Comment("how secrets refer to this backend, and what a satellite's settings for it are named after"),
 		field.String("type").
 			NotEmpty().
 			Immutable().
-			Comment("the backend type, which chooses the resolver an agent uses"),
+			Comment("the backend type, which chooses the resolver a satellite uses"),
 		field.String("description").
 			Default("").
 			Comment("what this store is for"),

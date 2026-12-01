@@ -20,7 +20,7 @@ const settingPrefix = "setting."
 
 // Backend is a store of secret values the control plane can reach. Only a
 // centralized instance has one; a decentralized instance is resolved by the
-// agent and the control plane never holds its values. See
+// satellite and the control plane never holds its values. See
 // adr/secrets/satellite-side-resolution.md.
 type Backend interface {
 	Write(ctx context.Context, orgID int, key, value string) error
@@ -50,12 +50,12 @@ type TypeDefinition struct {
 	// AlwaysCentralized marks a type that only exists inside the control
 	// plane, so declaring it otherwise is a configuration error.
 	AlwaysCentralized bool
-	// AlwaysDecentralized marks a type only an agent can reach, so the
+	// AlwaysDecentralized marks a type only a satellite can reach, so the
 	// control plane must never be told it can read one.
 	AlwaysDecentralized bool
 
 	// Open builds the control-plane client for a centralized instance. It is
-	// nil for types that can only be reached by an agent.
+	// nil for types that can only be reached by a satellite.
 	Open func(settings map[string]string) (Backend, error)
 
 	// ValidateKey checks the shape of a key being registered. A type that
@@ -123,7 +123,7 @@ func (i *Instance) ValidateKey(key string) error {
 }
 
 // Backend returns the control-plane client for this instance, or an error if
-// the instance is only reachable by an agent.
+// the instance is only reachable by a satellite.
 func (i *Instance) Backend() (Backend, error) {
 	if i.backend == nil {
 		return nil, fmt.Errorf("backend %q is not reachable from the control plane; its values are resolved by the agent", i.Name)
@@ -163,7 +163,7 @@ func NewRegistry(types map[string]TypeDefinition, configs []InstanceConfig) (*Re
 		byName:    map[string]*Instance{TypeDatabase: builtIn},
 	}
 
-	// An agent reads a backend's configuration from environment variables built
+	// A satellite reads a backend's configuration from environment variables built
 	// on its name, and that transformation is not injective: "team-vault" and
 	// "team_vault" both become TEAM_VAULT. Two such backends would read the
 	// same configuration, so a secret stored in one would resolve from the
@@ -371,7 +371,7 @@ func ParseInstanceConfigs(spec string) ([]InstanceConfig, error) {
 
 // BuiltInTypes is the catalogue of backend types this build knows about.
 //
-// A type an agent resolves appears here with Open left nil, because the
+// A type a satellite resolves appears here with Open left nil, because the
 // control plane never opens one; what it still knows is the shape of the
 // type's keys, so a registration can be checked.
 func BuiltInTypes(database Backend) map[string]TypeDefinition {
@@ -383,7 +383,7 @@ func BuiltInTypes(database Backend) map[string]TypeDefinition {
 		},
 		secretref.KubernetesBackendType: {
 			// Launchbay deliberately does not write cluster secrets, and
-			// cannot read one to check a registration: only the agent can
+			// cannot read one to check a registration: only the satellite can
 			// reach the cluster.
 			Capabilities:        Capabilities{Writable: false, Verifiable: false},
 			AlwaysDecentralized: true,
@@ -393,7 +393,7 @@ func BuiltInTypes(database Backend) map[string]TypeDefinition {
 			// Vault can be written to and read back, so the type reports both
 			// capabilities. In this version every instance is decentralized,
 			// which is what actually refuses create and skips verification:
-			// only the agent holds a Vault token.
+			// only the satellite holds a Vault token.
 			Capabilities:        Capabilities{Writable: true, Verifiable: true},
 			AlwaysDecentralized: true,
 			ValidateKey:         secretref.ValidateVaultKey,

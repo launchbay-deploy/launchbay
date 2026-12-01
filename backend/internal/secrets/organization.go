@@ -104,7 +104,7 @@ func (v *OrganizationRegistry) accept(declared OrganizationInstance) (*Instance,
 			"this installation already offers a secret backend called %q, so the name cannot be used again", taken.Name)
 	}
 
-	// The prefix is the real constraint: an agent reads a backend from
+	// The prefix is the real constraint: a satellite reads a backend from
 	// settings named after it, so two names that reduce to one prefix would
 	// have it read both from the same store.
 	prefix := secretref.BackendEnvPrefix(declared.Name)

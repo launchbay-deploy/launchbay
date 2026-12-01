@@ -3,9 +3,6 @@
 package runtime
 
 import (
-	"launchbay/ent/agent"
-	"launchbay/ent/agentjob"
-	"launchbay/ent/agenttoken"
 	"launchbay/ent/apikey"
 	"launchbay/ent/application"
 	"launchbay/ent/applicationcurrentversion"
@@ -29,6 +26,9 @@ import (
 	"launchbay/ent/roleassignment"
 	"launchbay/ent/rollout"
 	"launchbay/ent/rollouttarget"
+	"launchbay/ent/satellite"
+	"launchbay/ent/satellitejob"
+	"launchbay/ent/satellitetoken"
 	"launchbay/ent/schema"
 	"launchbay/ent/secret"
 	"launchbay/ent/secretvalue"
@@ -72,52 +72,6 @@ func init() {
 	apikeyDescCreatedAt := apikeyFields[6].Descriptor()
 	// apikey.DefaultCreatedAt holds the default value on creation for the created_at field.
 	apikey.DefaultCreatedAt = apikeyDescCreatedAt.Default.(func() time.Time)
-	agentFields := schema.Agent{}.Fields()
-	_ = agentFields
-	// agentDescPublicID is the schema descriptor for public_id field.
-	agentDescPublicID := agentFields[1].Descriptor()
-	// agent.DefaultPublicID holds the default value on creation for the public_id field.
-	agent.DefaultPublicID = agentDescPublicID.Default.(func() uuid.UUID)
-	// agentDescName is the schema descriptor for name field.
-	agentDescName := agentFields[2].Descriptor()
-	// agent.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	agent.NameValidator = agentDescName.Validators[0].(func(string) error)
-	// agentDescIsActive is the schema descriptor for is_active field.
-	agentDescIsActive := agentFields[3].Descriptor()
-	// agent.DefaultIsActive holds the default value on creation for the is_active field.
-	agent.DefaultIsActive = agentDescIsActive.Default.(bool)
-	// agentDescCapabilities is the schema descriptor for capabilities field.
-	agentDescCapabilities := agentFields[9].Descriptor()
-	// agent.DefaultCapabilities holds the default value on creation for the capabilities field.
-	agent.DefaultCapabilities = agentDescCapabilities.Default.([]string)
-	agentjobFields := schema.AgentJob{}.Fields()
-	_ = agentjobFields
-	// agentjobDescPublicID is the schema descriptor for public_id field.
-	agentjobDescPublicID := agentjobFields[1].Descriptor()
-	// agentjob.DefaultPublicID holds the default value on creation for the public_id field.
-	agentjob.DefaultPublicID = agentjobDescPublicID.Default.(func() uuid.UUID)
-	// agentjobDescStatus is the schema descriptor for status field.
-	agentjobDescStatus := agentjobFields[6].Descriptor()
-	// agentjob.DefaultStatus holds the default value on creation for the status field.
-	agentjob.DefaultStatus = agentjobDescStatus.Default.(string)
-	// agentjobDescAssignedAt is the schema descriptor for assigned_at field.
-	agentjobDescAssignedAt := agentjobFields[7].Descriptor()
-	// agentjob.DefaultAssignedAt holds the default value on creation for the assigned_at field.
-	agentjob.DefaultAssignedAt = agentjobDescAssignedAt.Default.(func() time.Time)
-	agenttokenFields := schema.AgentToken{}.Fields()
-	_ = agenttokenFields
-	// agenttokenDescToken is the schema descriptor for token field.
-	agenttokenDescToken := agenttokenFields[1].Descriptor()
-	// agenttoken.DefaultToken holds the default value on creation for the token field.
-	agenttoken.DefaultToken = agenttokenDescToken.Default.(func() uuid.UUID)
-	// agenttokenDescCreatedAt is the schema descriptor for created_at field.
-	agenttokenDescCreatedAt := agenttokenFields[2].Descriptor()
-	// agenttoken.DefaultCreatedAt holds the default value on creation for the created_at field.
-	agenttoken.DefaultCreatedAt = agenttokenDescCreatedAt.Default.(func() time.Time)
-	// agenttokenDescUsed is the schema descriptor for used field.
-	agenttokenDescUsed := agenttokenFields[4].Descriptor()
-	// agenttoken.DefaultUsed holds the default value on creation for the used field.
-	agenttoken.DefaultUsed = agenttokenDescUsed.Default.(bool)
 	applicationHooks := schema.Application{}.Hooks()
 	application.Hooks[0] = applicationHooks[0]
 	applicationFields := schema.Application{}.Fields()
@@ -446,6 +400,52 @@ func init() {
 	rollouttargetDescStarted := rollouttargetFields[4].Descriptor()
 	// rollouttarget.DefaultStarted holds the default value on creation for the started field.
 	rollouttarget.DefaultStarted = rollouttargetDescStarted.Default.(bool)
+	satelliteFields := schema.Satellite{}.Fields()
+	_ = satelliteFields
+	// satelliteDescPublicID is the schema descriptor for public_id field.
+	satelliteDescPublicID := satelliteFields[1].Descriptor()
+	// satellite.DefaultPublicID holds the default value on creation for the public_id field.
+	satellite.DefaultPublicID = satelliteDescPublicID.Default.(func() uuid.UUID)
+	// satelliteDescName is the schema descriptor for name field.
+	satelliteDescName := satelliteFields[2].Descriptor()
+	// satellite.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	satellite.NameValidator = satelliteDescName.Validators[0].(func(string) error)
+	// satelliteDescIsActive is the schema descriptor for is_active field.
+	satelliteDescIsActive := satelliteFields[3].Descriptor()
+	// satellite.DefaultIsActive holds the default value on creation for the is_active field.
+	satellite.DefaultIsActive = satelliteDescIsActive.Default.(bool)
+	// satelliteDescCapabilities is the schema descriptor for capabilities field.
+	satelliteDescCapabilities := satelliteFields[9].Descriptor()
+	// satellite.DefaultCapabilities holds the default value on creation for the capabilities field.
+	satellite.DefaultCapabilities = satelliteDescCapabilities.Default.([]string)
+	satellitejobFields := schema.SatelliteJob{}.Fields()
+	_ = satellitejobFields
+	// satellitejobDescPublicID is the schema descriptor for public_id field.
+	satellitejobDescPublicID := satellitejobFields[1].Descriptor()
+	// satellitejob.DefaultPublicID holds the default value on creation for the public_id field.
+	satellitejob.DefaultPublicID = satellitejobDescPublicID.Default.(func() uuid.UUID)
+	// satellitejobDescStatus is the schema descriptor for status field.
+	satellitejobDescStatus := satellitejobFields[6].Descriptor()
+	// satellitejob.DefaultStatus holds the default value on creation for the status field.
+	satellitejob.DefaultStatus = satellitejobDescStatus.Default.(string)
+	// satellitejobDescAssignedAt is the schema descriptor for assigned_at field.
+	satellitejobDescAssignedAt := satellitejobFields[7].Descriptor()
+	// satellitejob.DefaultAssignedAt holds the default value on creation for the assigned_at field.
+	satellitejob.DefaultAssignedAt = satellitejobDescAssignedAt.Default.(func() time.Time)
+	satellitetokenFields := schema.SatelliteToken{}.Fields()
+	_ = satellitetokenFields
+	// satellitetokenDescToken is the schema descriptor for token field.
+	satellitetokenDescToken := satellitetokenFields[1].Descriptor()
+	// satellitetoken.DefaultToken holds the default value on creation for the token field.
+	satellitetoken.DefaultToken = satellitetokenDescToken.Default.(func() uuid.UUID)
+	// satellitetokenDescCreatedAt is the schema descriptor for created_at field.
+	satellitetokenDescCreatedAt := satellitetokenFields[2].Descriptor()
+	// satellitetoken.DefaultCreatedAt holds the default value on creation for the created_at field.
+	satellitetoken.DefaultCreatedAt = satellitetokenDescCreatedAt.Default.(func() time.Time)
+	// satellitetokenDescUsed is the schema descriptor for used field.
+	satellitetokenDescUsed := satellitetokenFields[4].Descriptor()
+	// satellitetoken.DefaultUsed holds the default value on creation for the used field.
+	satellitetoken.DefaultUsed = satellitetokenDescUsed.Default.(bool)
 	secretFields := schema.Secret{}.Fields()
 	_ = secretFields
 	// secretDescPublicID is the schema descriptor for public_id field.

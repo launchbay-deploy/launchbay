@@ -3,8 +3,8 @@ package queue
 import (
 	"testing"
 
-	"launchbay/ent/agentjob"
 	"launchbay/ent/deploystep"
+	"launchbay/ent/satellitejob"
 	"launchbay/internal/targetvar"
 
 	"github.com/google/uuid"
@@ -48,7 +48,7 @@ func TestExecuteStepWorker_AWorkerRunStepReadsTargetVariables(t *testing.T) {
 	assert.Contains(t, updated.Output, "Deploying to prod-server in production")
 }
 
-func TestExecuteStepWorker_AnAgentRunStepReadsTargetVariables(t *testing.T) {
+func TestExecuteStepWorker_AnSatelliteRunStepReadsTargetVariables(t *testing.T) {
 	worker, client, ctx := setupTestWorker(t)
 	defer client.Close()
 
@@ -73,7 +73,7 @@ func TestExecuteStepWorker_AnAgentRunStepReadsTargetVariables(t *testing.T) {
 		SetOrganizationID(org.ID).
 		Save(ctx)
 	require.NoError(t, err)
-	createTestAgent(t, ctx, client, org.ID, "agent", true, map[string][]string{"env": {"test"}})
+	createTestSatellite(t, ctx, client, org.ID, "agent", true, map[string][]string{"env": {"test"}})
 
 	step := createTestDeployStep(t, ctx, client, deploy.ID, "execute", 0, "registry.docker")
 	_, err = client.DeployStep.UpdateOneID(step.ID).
@@ -85,13 +85,13 @@ func TestExecuteStepWorker_AnAgentRunStepReadsTargetVariables(t *testing.T) {
 		DeployID: deploy.PublicID.String(), StepID: step.PublicID.String(), HookName: "execute", StepIndex: 0,
 	})
 	// Dispatch fails at the broadcast because there is no NATS in tests; the
-	// agent job row, carrying what the agent is sent, is written before that.
+	// satellite job row, carrying what the satellite is sent, is written before that.
 	_ = worker.Work(ctx, job)
 
-	agentJobs, err := client.AgentJob.Query().Where(agentjob.DeployID(deploy.ID)).All(ctx)
+	satelliteJobs, err := client.SatelliteJob.Query().Where(satellitejob.DeployID(deploy.ID)).All(ctx)
 	require.NoError(t, err)
-	require.Len(t, agentJobs, 1, "the step was dispatched as an agent job")
+	require.Len(t, satelliteJobs, 1, "the step was dispatched as an agent job")
 
-	env, _ := agentJobs[0].JobConfig["environment"].(map[string]interface{})
+	env, _ := satelliteJobs[0].JobConfig["environment"].(map[string]interface{})
 	assert.Equal(t, "prod-server", env["SERVER"], "the value is rendered before the agent gets the job")
 }

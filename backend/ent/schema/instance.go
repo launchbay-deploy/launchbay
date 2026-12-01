@@ -31,7 +31,7 @@ func (Instance) Fields() []ent.Field {
 // Edges of the Instance.
 func (Instance) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("agents", Agent.Type),
+		edge.To("satellites", Satellite.Type),
 	}
 }
 

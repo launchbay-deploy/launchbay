@@ -31,7 +31,7 @@ import (
 // A deploy's log is read over REST the way the UI, the CLI and scripts read
 // it: authenticated with a user session or an API key, through the real auth
 // and organization-scope middleware. The log itself is written the way the
-// worker and the agent handler write it, through the deploy logger, which
+// worker and the satellite handler write it, through the deploy logger, which
 // buffers lines and compacts them into chunks.
 
 const deployLogsJWTSecret = "deploy-logs-test-secret"
@@ -121,7 +121,7 @@ func (lt *logTenant) logsPath() string {
 }
 
 // newLogger returns a deploy logger for the tenant's deploy, as the worker
-// and the agent handler create one.
+// and the satellite handler create one.
 func (env *deployLogsEnv) newLogger(lt *logTenant) *deploy_logger.DeployLogger {
 	return deploy_logger.NewDeployLogger(
 		lt.deploy.ID, lt.deploy.PublicID,

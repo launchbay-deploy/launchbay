@@ -6,7 +6,7 @@ import (
 )
 
 // KubernetesBackendType is the backend type whose values live in Kubernetes
-// Secrets, read by the agent in its own cluster.
+// Secrets, read by the satellite in its own cluster.
 const KubernetesBackendType = "kubernetes"
 
 // SplitKubernetesKey reads a Kubernetes Secret key: `namespace/name/key`.

@@ -6,9 +6,9 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
-	"launchbay/ent/agent"
 	"launchbay/ent/instance"
 	"launchbay/ent/predicate"
+	"launchbay/ent/satellite"
 	"math"
 
 	"entgo.io/ent"
@@ -21,12 +21,12 @@ import (
 // InstanceQuery is the builder for querying Instance entities.
 type InstanceQuery struct {
 	config
-	ctx        *QueryContext
-	order      []instance.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Instance
-	withAgents *AgentQuery
-	modifiers  []func(*sql.Selector)
+	ctx            *QueryContext
+	order          []instance.OrderOption
+	inters         []Interceptor
+	predicates     []predicate.Instance
+	withSatellites *SatelliteQuery
+	modifiers      []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -63,9 +63,9 @@ func (_q *InstanceQuery) Order(o ...instance.OrderOption) *InstanceQuery {
 	return _q
 }
 
-// QueryAgents chains the current query on the "agents" edge.
-func (_q *InstanceQuery) QueryAgents() *AgentQuery {
-	query := (&AgentClient{config: _q.config}).Query()
+// QuerySatellites chains the current query on the "satellites" edge.
+func (_q *InstanceQuery) QuerySatellites() *SatelliteQuery {
+	query := (&SatelliteClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -76,8 +76,8 @@ func (_q *InstanceQuery) QueryAgents() *AgentQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(instance.Table, instance.FieldID, selector),
-			sqlgraph.To(agent.Table, agent.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, instance.AgentsTable, instance.AgentsColumn),
+			sqlgraph.To(satellite.Table, satellite.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, instance.SatellitesTable, instance.SatellitesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -272,26 +272,26 @@ func (_q *InstanceQuery) Clone() *InstanceQuery {
 		return nil
 	}
 	return &InstanceQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]instance.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Instance{}, _q.predicates...),
-		withAgents: _q.withAgents.Clone(),
+		config:         _q.config,
+		ctx:            _q.ctx.Clone(),
+		order:          append([]instance.OrderOption{}, _q.order...),
+		inters:         append([]Interceptor{}, _q.inters...),
+		predicates:     append([]predicate.Instance{}, _q.predicates...),
+		withSatellites: _q.withSatellites.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
 }
 
-// WithAgents tells the query-builder to eager-load the nodes that are connected to
-// the "agents" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *InstanceQuery) WithAgents(opts ...func(*AgentQuery)) *InstanceQuery {
-	query := (&AgentClient{config: _q.config}).Query()
+// WithSatellites tells the query-builder to eager-load the nodes that are connected to
+// the "satellites" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *InstanceQuery) WithSatellites(opts ...func(*SatelliteQuery)) *InstanceQuery {
+	query := (&SatelliteClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withAgents = query
+	_q.withSatellites = query
 	return _q
 }
 
@@ -374,7 +374,7 @@ func (_q *InstanceQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Ins
 		nodes       = []*Instance{}
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
-			_q.withAgents != nil,
+			_q.withSatellites != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -398,17 +398,17 @@ func (_q *InstanceQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Ins
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withAgents; query != nil {
-		if err := _q.loadAgents(ctx, query, nodes,
-			func(n *Instance) { n.Edges.Agents = []*Agent{} },
-			func(n *Instance, e *Agent) { n.Edges.Agents = append(n.Edges.Agents, e) }); err != nil {
+	if query := _q.withSatellites; query != nil {
+		if err := _q.loadSatellites(ctx, query, nodes,
+			func(n *Instance) { n.Edges.Satellites = []*Satellite{} },
+			func(n *Instance, e *Satellite) { n.Edges.Satellites = append(n.Edges.Satellites, e) }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *InstanceQuery) loadAgents(ctx context.Context, query *AgentQuery, nodes []*Instance, init func(*Instance), assign func(*Instance, *Agent)) error {
+func (_q *InstanceQuery) loadSatellites(ctx context.Context, query *SatelliteQuery, nodes []*Instance, init func(*Instance), assign func(*Instance, *Satellite)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*Instance)
 	for i := range nodes {
@@ -419,10 +419,10 @@ func (_q *InstanceQuery) loadAgents(ctx context.Context, query *AgentQuery, node
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(agent.FieldInstanceID)
+		query.ctx.AppendFieldOnce(satellite.FieldInstanceID)
 	}
-	query.Where(predicate.Agent(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(instance.AgentsColumn), fks...))
+	query.Where(predicate.Satellite(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(instance.SatellitesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

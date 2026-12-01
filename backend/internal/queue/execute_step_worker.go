@@ -8,11 +8,11 @@ import (
 	"launchbay/ent"
 	deployent "launchbay/ent/deploy"
 	"launchbay/ent/deploystep"
-	"launchbay/internal/agentmsg"
 	"launchbay/internal/deploy_logger"
 	"launchbay/internal/dto"
 	"launchbay/internal/execution"
 	"launchbay/internal/repository"
+	"launchbay/internal/satellitemsg"
 	"launchbay/internal/secretref"
 	"launchbay/internal/secrets"
 	"launchbay/internal/util"
@@ -24,8 +24,8 @@ import (
 	"github.com/riverqueue/river"
 )
 
-// ErrNoAgentsAvailable is returned when no agents are available to execute a step
-var ErrNoAgentsAvailable = errors.New("no agents available")
+// ErrNoSatellitesAvailable is returned when no satellites are available to execute a step
+var ErrNoSatellitesAvailable = errors.New("no agents available")
 
 // ErrDeployCancelled is returned when the deploy has been cancelled or already failed
 var ErrDeployCancelled = errors.New("deploy has been cancelled or already failed")
@@ -36,8 +36,8 @@ type ExecuteStepWorker struct {
 	deployRepo           repository.DeployRepository
 	deployStepRepo       repository.DeployStepRepository
 	stepTypeRegistryRepo repository.StepTypeRegistryRepository
-	agentRepo            repository.AgentRepository
-	agentJobRepo         repository.AgentJobRepository
+	satelliteRepo        repository.SatelliteRepository
+	satelliteJobRepo     repository.SatelliteJobRepository
 	connectionRepo       repository.ConnectionRepository
 	deployLogRepo        repository.DeployLogRepository
 	logLineRepo          repository.LogLineRepository
@@ -53,8 +53,8 @@ func NewExecuteStepWorker(
 	deployRepo repository.DeployRepository,
 	deployStepRepo repository.DeployStepRepository,
 	stepTypeRegistryRepo repository.StepTypeRegistryRepository,
-	agentRepo repository.AgentRepository,
-	agentJobRepo repository.AgentJobRepository,
+	satelliteRepo repository.SatelliteRepository,
+	satelliteJobRepo repository.SatelliteJobRepository,
 	connectionRepo repository.ConnectionRepository,
 	deployLogRepo repository.DeployLogRepository,
 	logLineRepo repository.LogLineRepository,
@@ -69,8 +69,8 @@ func NewExecuteStepWorker(
 		deployRepo:           deployRepo,
 		deployStepRepo:       deployStepRepo,
 		stepTypeRegistryRepo: stepTypeRegistryRepo,
-		agentRepo:            agentRepo,
-		agentJobRepo:         agentJobRepo,
+		satelliteRepo:        satelliteRepo,
+		satelliteJobRepo:     satelliteJobRepo,
 		connectionRepo:       connectionRepo,
 		deployLogRepo:        deployLogRepo,
 		logLineRepo:          logLineRepo,
@@ -89,8 +89,8 @@ func (w *ExecuteStepWorker) MaxAttempts() int {
 }
 
 // NextRetry configures the retry schedule - fixed 10 second intervals
-// This is especially important for "no agents available" errors where we want
-// to quickly retry when a new agent comes online
+// This is especially important for "no satellites available" errors where we want
+// to quickly retry when a new satellite comes online
 func (w *ExecuteStepWorker) NextRetry(job *river.Job[ExecuteStepJobArgs]) time.Time {
 	return time.Now().Add(10 * time.Second)
 }
@@ -181,8 +181,8 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 	// Create deploy logger and set it on the step executor.
 	//
 	// flushOnReturn controls whether we flush buffered log lines to a chunk when
-	// this invocation returns. We suppress it on the repeated agent-polling snoozes:
-	// while an agent job streams output, the agent websocket handlers (handleJobLog /
+	// this invocation returns. We suppress it on the repeated satellite-polling snoozes:
+	// while a satellite job streams output, the satellite websocket handlers (handleJobLog /
 	// handleJobResult) are the sole flusher for this deploy, flushing every batch
 	// (~5s). If the worker also flushed on every ~10s poll, two processes would race
 	// on the shared log-line buffer and produce duplicate chunks. Dispatch and
@@ -320,7 +320,7 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 	}
 
 	// Only a step this process runs may have its secrets resolved here. An
-	// agent step keeps its placeholders: the agent fetches the values, and
+	// satellite step keeps its placeholders: the satellite fetches the values, and
 	// the worker never holds them. See adr/secrets/satellite-side-resolution.md.
 	masker := secretref.NewMasker(nil)
 	variables := deploy.Variables
@@ -345,7 +345,7 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 	// rendered with real secret values. It reaches the deploy log masked,
 	// further down.
 	slog.Info(fmt.Sprintf("[ExecStep] Step %s execution result: success=%v, waiting=%v, pendingAgent=%v",
-		step.PublicID, result.Success, result.Waiting, result.PendingAgent))
+		step.PublicID, result.Success, result.Waiting, result.PendingSatellite))
 
 	// Check if the step is waiting (e.g., stdlib.wait, stdlib.githubactions polling)
 	if result.Waiting && !isRetryAfterWait {
@@ -391,72 +391,72 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 		result.Output = fmt.Sprintf("Waited for %.0f seconds", result.WaitDuration)
 	}
 
-	// Check if the step is pending agent execution (external step type)
-	if result.PendingAgent {
-		// Try to get existing agent job for this step
+	// Check if the step is pending satellite execution (external step type)
+	if result.PendingSatellite {
+		// Try to get existing satellite job for this step
 		// If it exists, we're polling for completion; if not, we need to dispatch
-		agentJob, err := w.agentJobRepo.GetByDeployStepID(ctx, step.ID)
-		agentJobExists := err == nil && agentJob != nil
+		satelliteJob, err := w.satelliteJobRepo.GetByDeployStepID(ctx, step.ID)
+		satelliteJobExists := err == nil && satelliteJob != nil
 
-		// If agent job exists, poll for its completion
-		if agentJobExists {
+		// If satellite job exists, poll for its completion
+		if satelliteJobExists {
 			slog.Info("Polling for agent job completion",
 				"step_id", step.PublicID,
-				"agent_job_id", agentJob.PublicID,
-				"agent_job_status", agentJob.Status,
+				"agent_job_id", satelliteJob.PublicID,
+				"agent_job_status", satelliteJob.Status,
 			)
 
-			// Check if agent is still alive by looking at last_seen timestamp
-			// We need to refresh the agent from the database to get the latest last_seen value,
-			// as the edge loaded via WithAgent() may be stale
-			if agentJob.Edges.Agent == nil {
+			// Check if satellite is still alive by looking at last_seen timestamp
+			// We need to refresh the satellite from the database to get the latest last_seen value,
+			// as the edge loaded via WithSatellite() may be stale
+			if satelliteJob.Edges.Satellite == nil {
 				slog.Error("Agent edge not loaded on agent job",
-					"agent_job_id", agentJob.PublicID,
+					"agent_job_id", satelliteJob.PublicID,
 				)
-				// Continue polling - this is a temporary error. The agent handlers
+				// Continue polling - this is a temporary error. The satellite handlers
 				// own flushing while the job streams, so don't flush on re-poll.
 				flushOnReturn = false
 				return river.JobSnooze(10 * time.Second)
 			}
 
-			// Refresh agent from database to get current last_seen
-			// Use QueryAgent() to do a fresh query instead of relying on the cached edge
-			agent, err := agentJob.QueryAgent().Only(ctx)
+			// Refresh satellite from database to get current last_seen
+			// Use QuerySatellite() to do a fresh query instead of relying on the cached edge
+			satellite, err := satelliteJob.QuerySatellite().Only(ctx)
 			if err != nil {
 				slog.Error("Failed to refresh agent from database",
-					"agent_job_id", agentJob.PublicID,
+					"agent_job_id", satelliteJob.PublicID,
 					"error", err,
 				)
-				// Continue polling - this is a temporary error. The agent handlers
+				// Continue polling - this is a temporary error. The satellite handlers
 				// own flushing while the job streams, so don't flush on re-poll.
 				flushOnReturn = false
 				return river.JobSnooze(10 * time.Second)
 			}
 
 			slog.Debug("Refreshed agent from database",
-				"agent_id", agent.ID,
-				"agent_name", agent.Name,
-				"agent_last_seen", agent.LastSeen,
+				"agent_id", satellite.ID,
+				"agent_name", satellite.Name,
+				"agent_last_seen", satellite.LastSeen,
 				"now", time.Now(),
 			)
 
-			// Check if agent has sent a heartbeat recently (within 60 seconds)
-			if agent.LastSeen != nil {
-				timeSinceLastSeen := time.Since(*agent.LastSeen)
+			// Check if satellite has sent a heartbeat recently (within 60 seconds)
+			if satellite.LastSeen != nil {
+				timeSinceLastSeen := time.Since(*satellite.LastSeen)
 				if timeSinceLastSeen > 60*time.Second {
-					// Agent appears to be offline - fail the step
+					// Satellite appears to be offline - fail the step
 					slog.Error("Agent appears offline - no heartbeat in over 60 seconds",
 						"step_id", step.PublicID,
-						"agent_job_id", agentJob.PublicID,
-						"agent_name", agent.Name,
-						"last_seen", agent.LastSeen,
+						"agent_job_id", satelliteJob.PublicID,
+						"agent_name", satellite.Name,
+						"last_seen", satellite.LastSeen,
 						"time_since_last_seen", timeSinceLastSeen,
 					)
 
-					deployLogger.WriteLine(ctx, fmt.Sprintf("Agent %s appears offline (last seen %v ago) - failing step", agent.Name, timeSinceLastSeen.Round(time.Second)))
+					deployLogger.WriteLine(ctx, fmt.Sprintf("Agent %s appears offline (last seen %v ago) - failing step", satellite.Name, timeSinceLastSeen.Round(time.Second)))
 
-					// Mark step as failed due to agent offline
-					errMsg := fmt.Sprintf("Agent %s went offline during job execution (last seen %v ago)", agent.Name, timeSinceLastSeen.Round(time.Second))
+					// Mark step as failed due to satellite offline
+					errMsg := fmt.Sprintf("Agent %s went offline during job execution (last seen %v ago)", satellite.Name, timeSinceLastSeen.Round(time.Second))
 					_, updateErr := w.deployStepRepo.MarkCompleted(ctx, stepID, deploystep.StatusFailure, []string{}, &errMsg)
 					if updateErr != nil {
 						slog.Error("Failed to mark step as failed", "error", updateErr)
@@ -466,31 +466,31 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 				}
 
 				slog.Debug("Agent is alive",
-					"agent_name", agent.Name,
-					"last_seen", agent.LastSeen,
+					"agent_name", satellite.Name,
+					"last_seen", satellite.LastSeen,
 					"time_since_last_seen", timeSinceLastSeen,
 				)
 			}
 
-			// Check if agent job is complete (terminal states: completed, failed, timeout)
-			if agentJob.Status == "completed" || agentJob.Status == "failed" || agentJob.Status == "timeout" {
-				// Agent job completed - process result and continue workflow
+			// Check if satellite job is complete (terminal states: completed, failed, timeout)
+			if satelliteJob.Status == "completed" || satelliteJob.Status == "failed" || satelliteJob.Status == "timeout" {
+				// Satellite job completed - process result and continue workflow
 				slog.Info("Agent job completed - processing result",
 					"step_id", step.PublicID,
-					"agent_job_id", agentJob.PublicID,
-					"status", agentJob.Status,
+					"agent_job_id", satelliteJob.PublicID,
+					"status", satelliteJob.Status,
 				)
-				return w.handleAgentJobCompletion(ctx, deploy, step, agentJob, job.Args.HookName)
+				return w.handleSatelliteJobCompletion(ctx, deploy, step, satelliteJob, job.Args.HookName)
 			}
 
 			// Still waiting - snooze again to poll later
 			slog.Info("Agent job still running - scheduling next poll",
 				"step_id", step.PublicID,
-				"agent_job_id", agentJob.PublicID,
+				"agent_job_id", satelliteJob.PublicID,
 				"next_poll_in", "10s",
 			)
-			deployLogger.WriteLine(ctx, fmt.Sprintf("Waiting for agent to complete job (status: %s)", agentJob.Status))
-			// While the agent job streams output, its websocket handlers are the
+			deployLogger.WriteLine(ctx, fmt.Sprintf("Waiting for agent to complete job (status: %s)", satelliteJob.Status))
+			// While the satellite job streams output, its websocket handlers are the
 			// sole flusher (~5s per batch). Don't flush here on every poll, or the
 			// worker and API processes would race on the shared log buffer. This
 			// "waiting" line is picked up by the next batch flush.
@@ -498,8 +498,8 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 			return river.JobSnooze(10 * time.Second)
 		}
 
-		// No agent job exists - try to dispatch to agent
-		// This handles both first attempt and retries after "no agents available"
+		// No satellite job exists - try to dispatch to satellite
+		// This handles both first attempt and retries after "no satellites available"
 		slog.Info("No agent job exists - attempting to dispatch to agent",
 			"step_id", step.PublicID,
 			"step_type", step.StepType,
@@ -510,8 +510,8 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 		deployLogger.WriteLine(ctx, fmt.Sprintf("Executing step %s on agent:", step.PublicID))
 		err = w.handleExternalStepExecution(ctx, deploy, step, orgID)
 		if err != nil {
-			// Check if this is a "no agents available" error - these are retriable
-			if errors.Is(err, ErrNoAgentsAvailable) {
+			// Check if this is a "no satellites available" error - these are retriable
+			if errors.Is(err, ErrNoSatellitesAvailable) {
 				// Check if we've exhausted retries
 				if job.Attempt < w.MaxAttempts() {
 					// Not on final attempt - return error to trigger River retry
@@ -544,7 +544,7 @@ func (w *ExecuteStepWorker) Work(ctx context.Context, job *river.Job[ExecuteStep
 			return w.handleStepFailure(ctx, deploy, job.Args.HookName)
 		}
 
-		// Agent job dispatched successfully - start polling for completion
+		// Satellite job dispatched successfully - start polling for completion
 		slog.Info("Agent job dispatched - scheduling completion poll",
 			"step_id", step.PublicID,
 			"poll_interval", "10s",
@@ -1001,33 +1001,33 @@ func preRenderStepTypeDefinition(config map[string]interface{}, variables map[st
 
 }
 
-// handleAgentJobCompletion processes the completion of an agent job and continues the workflow
-func (w *ExecuteStepWorker) handleAgentJobCompletion(ctx context.Context, deploy *ent.Deploy, step *ent.DeployStep, agentJob *ent.AgentJob, hookName string) error {
+// handleSatelliteJobCompletion processes the completion of a satellite job and continues the workflow
+func (w *ExecuteStepWorker) handleSatelliteJobCompletion(ctx context.Context, deploy *ent.Deploy, step *ent.DeployStep, satelliteJob *ent.SatelliteJob, hookName string) error {
 	slog.Info("Processing agent job completion",
 		"step_id", step.PublicID,
-		"agent_job_id", agentJob.PublicID,
-		"agent_job_status", agentJob.Status,
+		"agent_job_id", satelliteJob.PublicID,
+		"agent_job_status", satelliteJob.Status,
 	)
 
-	// Determine step status from agent job status
+	// Determine step status from satellite job status
 	var stepStatus deploystep.Status
 	var stepOutput []string
 	var stepError *string
 
-	if agentJob.Status == "completed" {
+	if satelliteJob.Status == "completed" {
 		stepStatus = deploystep.StatusSuccess
-		// Parse output from agent job
-		if agentJob.ResultOutput != "" {
-			stepOutput = strings.Split(agentJob.ResultOutput, "\n")
+		// Parse output from satellite job
+		if satelliteJob.ResultOutput != "" {
+			stepOutput = strings.Split(satelliteJob.ResultOutput, "\n")
 		}
 	} else {
 		stepStatus = deploystep.StatusFailure
-		// Parse output from agent job
-		if agentJob.ResultOutput != "" {
-			stepOutput = strings.Split(agentJob.ResultOutput, "\n")
+		// Parse output from satellite job
+		if satelliteJob.ResultOutput != "" {
+			stepOutput = strings.Split(satelliteJob.ResultOutput, "\n")
 		}
-		if agentJob.ResultError != "" {
-			stepError = &agentJob.ResultError
+		if satelliteJob.ResultError != "" {
+			stepError = &satelliteJob.ResultError
 		}
 	}
 
@@ -1060,7 +1060,7 @@ func (w *ExecuteStepWorker) handleAgentJobCompletion(ctx context.Context, deploy
 	return w.handleStepFailure(ctx, deploy, hookName)
 }
 
-// handleExternalStepExecution handles execution of external step types via agents
+// handleExternalStepExecution handles execution of external step types via satellites
 func (w *ExecuteStepWorker) handleExternalStepExecution(ctx context.Context, deploy *ent.Deploy, step *ent.DeployStep, orgID int) error {
 	slog.Info("Handling external step execution",
 		"step_id", step.PublicID,
@@ -1103,12 +1103,12 @@ func (w *ExecuteStepWorker) handleExternalStepExecution(ctx context.Context, dep
 	}
 
 	// 4. Determine job type and build config based on step type implementation
-	jobType, jobConfigMap, jobConfig, err := buildAgentJobConfig(renderedStepTypeDef, preRendered)
+	jobType, jobConfigMap, jobConfig, err := buildSatelliteJobConfig(renderedStepTypeDef, preRendered)
 	if err != nil {
 		return err
 	}
 
-	// The token map is computed from what the agent will actually receive, so
+	// The token map is computed from what the satellite will actually receive, so
 	// a job learns about exactly the secrets its config carries: no more, and
 	// none missed because they entered through the step type's spec.
 	if left := secrets.FindReferences(jobConfigMap); len(left) > 0 {
@@ -1120,61 +1120,61 @@ func (w *ExecuteStepWorker) handleExternalStepExecution(ctx context.Context, dep
 		return err
 	}
 
-	// 5. Find matching active agents with the required capability
+	// 5. Find matching active satellites with the required capability
 	slog.Info(fmt.Sprintf("[ExecStep] Searching for agents: org=%d, targets=%v, required_capability=%s", orgID, deploy.Targets, jobType))
 
-	allAgents, err := w.agentRepo.GetAllActiveByOrganizationID(ctx, orgID)
+	allSatellites, err := w.satelliteRepo.GetAllActiveByOrganizationID(ctx, orgID)
 	if err != nil {
 		slog.Error(fmt.Sprintf("[ExecStep] Failed to get agents from database: %v", err))
 		return fmt.Errorf("failed to get agents: %w", err)
 	}
 
-	slog.Info(fmt.Sprintf("[ExecStep] Found %d total agents for organization %d", len(allAgents), orgID))
+	slog.Info(fmt.Sprintf("[ExecStep] Found %d total agents for organization %d", len(allSatellites), orgID))
 
-	var matchingAgents []*ent.Agent
-	for _, agent := range allAgents {
-		// Log each agent's evaluation
-		isActiveCheck := agent.IsActive
-		targetsMatch := execution.AgentMatchesTargets(agent, deploy.Targets)
-		hasCapability := execution.AgentHasCapability(agent, jobType)
+	var matchingSatellites []*ent.Satellite
+	for _, satellite := range allSatellites {
+		// Log each satellite's evaluation
+		isActiveCheck := satellite.IsActive
+		targetsMatch := execution.SatelliteMatchesTargets(satellite, deploy.Targets)
+		hasCapability := execution.SatelliteHasCapability(satellite, jobType)
 
 		slog.Info(fmt.Sprintf("[ExecStep] Evaluating agent '%s' (id=%s): isActive=%v, targetsMatch=%v, hasCapability=%v, agentTargets=%v, capabilities=%v",
-			agent.Name, agent.PublicID, isActiveCheck, targetsMatch, hasCapability, agent.Targets, agent.Capabilities))
+			satellite.Name, satellite.PublicID, isActiveCheck, targetsMatch, hasCapability, satellite.Targets, satellite.Capabilities))
 
 		if isActiveCheck && targetsMatch && hasCapability {
-			slog.Info(fmt.Sprintf("[ExecStep] Agent '%s' MATCHES all criteria", agent.Name))
-			matchingAgents = append(matchingAgents, agent)
+			slog.Info(fmt.Sprintf("[ExecStep] Agent '%s' MATCHES all criteria", satellite.Name))
+			matchingSatellites = append(matchingSatellites, satellite)
 		} else {
 			reasons := []string{}
 			if !isActiveCheck {
 				reasons = append(reasons, "not active")
 			}
 			if !targetsMatch {
-				reasons = append(reasons, fmt.Sprintf("targets don't match (agent has %v, deploy needs %v)", agent.Targets, deploy.Targets))
+				reasons = append(reasons, fmt.Sprintf("targets don't match (agent has %v, deploy needs %v)", satellite.Targets, deploy.Targets))
 			}
 			if !hasCapability {
-				reasons = append(reasons, fmt.Sprintf("missing capability %s (agent has %v)", jobType, agent.Capabilities))
+				reasons = append(reasons, fmt.Sprintf("missing capability %s (agent has %v)", jobType, satellite.Capabilities))
 			}
-			slog.Info(fmt.Sprintf("[ExecStep] Agent '%s' REJECTED: %v", agent.Name, reasons))
+			slog.Info(fmt.Sprintf("[ExecStep] Agent '%s' REJECTED: %v", satellite.Name, reasons))
 		}
 	}
 
-	if len(matchingAgents) == 0 {
+	if len(matchingSatellites) == 0 {
 		slog.Error(fmt.Sprintf("[ExecStep] No matching agents found! Total agents checked: %d, deploy targets: %v, required capability: %s",
-			len(allAgents), deploy.Targets, jobType))
-		return fmt.Errorf("%w: no active agents match the deploy targets and have %s capability: %v", ErrNoAgentsAvailable, jobType, deploy.Targets)
+			len(allSatellites), deploy.Targets, jobType))
+		return fmt.Errorf("%w: no active agents match the deploy targets and have %s capability: %v", ErrNoSatellitesAvailable, jobType, deploy.Targets)
 	}
 
-	slog.Info(fmt.Sprintf("[ExecStep] Found %d matching agents for targets=%v, capability=%s", len(matchingAgents), deploy.Targets, jobType))
+	slog.Info(fmt.Sprintf("[ExecStep] Found %d matching agents for targets=%v, capability=%s", len(matchingSatellites), deploy.Targets, jobType))
 
-	// 6. Create agent job for the first matching agent
-	// TODO: In the future, consider load balancing or letting multiple agents compete
-	selectedAgent := matchingAgents[0]
-	slog.Info(fmt.Sprintf("[ExecStep] Selected agent '%s' (id=%s) for task execution", selectedAgent.Name, selectedAgent.PublicID))
+	// 6. Create satellite job for the first matching satellite
+	// TODO: In the future, consider load balancing or letting multiple satellites compete
+	selectedSatellite := matchingSatellites[0]
+	slog.Info(fmt.Sprintf("[ExecStep] Selected agent '%s' (id=%s) for task execution", selectedSatellite.Name, selectedSatellite.PublicID))
 
-	agentJob, err := w.agentJobRepo.CreateForExternalStep(
+	satelliteJob, err := w.satelliteJobRepo.CreateForExternalStep(
 		ctx,
-		selectedAgent.ID,
+		selectedSatellite.ID,
 		deploy.ID,
 		step.ID,
 		orgID,
@@ -1187,15 +1187,15 @@ func (w *ExecuteStepWorker) handleExternalStepExecution(ctx context.Context, dep
 	}
 
 	slog.Info("Created agent job",
-		"agent_job_id", agentJob.PublicID,
-		"agent_id", selectedAgent.PublicID,
-		"agent_name", selectedAgent.Name,
+		"agent_job_id", satelliteJob.PublicID,
+		"agent_id", selectedSatellite.PublicID,
+		"agent_name", selectedSatellite.Name,
 		"job_type", jobType,
 	)
 
-	// 7. Broadcast execute job message to agents
-	executeMsg := agentmsg.NewExecuteJobMessage(
-		agentJob.PublicID.String(),
+	// 7. Broadcast execute job message to satellites
+	executeMsg := satellitemsg.NewExecuteJobMessage(
+		satelliteJob.PublicID.String(),
 		deploy.PublicID.String(),
 		step.PublicID.String(),
 		step.StepIndex,
@@ -1205,29 +1205,29 @@ func (w *ExecuteStepWorker) handleExternalStepExecution(ctx context.Context, dep
 		deploy.Targets,
 	)
 	executeMsg.SecretTokens = secretTokens
-	if agentJob.JobToken != nil {
-		executeMsg.JobToken = agentJob.JobToken.String()
+	if satelliteJob.JobToken != nil {
+		executeMsg.JobToken = satelliteJob.JobToken.String()
 	}
 
-	err = PublishBroadcastToAgent(ctx, selectedAgent.PublicID.String(), executeMsg)
+	err = PublishBroadcastToSatellite(ctx, selectedSatellite.PublicID.String(), executeMsg)
 	if err != nil {
 		slog.Error("Failed to broadcast execute job message",
 			"error", err,
-			"agent_job_id", agentJob.PublicID,
+			"agent_job_id", satelliteJob.PublicID,
 		)
 		return fmt.Errorf("failed to broadcast to agents: %w", err)
 	}
 
 	slog.Info("Broadcast execute job message to agents",
-		"agent_job_id", agentJob.PublicID,
+		"agent_job_id", satelliteJob.PublicID,
 		"message_type", executeMsg.Type,
 		"job_type", jobType,
 	)
 
-	// 7. Mark step as running, waiting for agent to complete
+	// 7. Mark step as running, waiting for satellite to complete
 	_, err = step.Update().
 		SetStatus(deploystep.StatusRunning).
-		SetOutput(fmt.Sprintf("Waiting for agent %s to execute", selectedAgent.Name)).
+		SetOutput(fmt.Sprintf("Waiting for agent %s to execute", selectedSatellite.Name)).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to update step status: %w", err)
@@ -1241,7 +1241,7 @@ func (w *ExecuteStepWorker) handleExternalStepExecution(ctx context.Context, dep
 // uses are included, so a job never learns about secrets it does not need.
 //
 // The map carries backend name, type and key, and the secret's name and scope
-// for messages. It never carries a value: the agent fetches those.
+// for messages. It never carries a value: the satellite fetches those.
 //
 // A reference whose secret has been deleted since the deploy was created is an
 // error here, before the job is dispatched; the deploy log names the secret.
@@ -1330,11 +1330,11 @@ func (w *ExecuteStepWorker) deployOrganization(ctx context.Context, deploy *ent.
 	return org, nil
 }
 
-// buildAgentJobConfig builds what the agent is sent for a rendered step type:
-// the job type, the job config as stored on the agent job, and the job config
-// the agent receives and acts on. The agent reads only the last, so every
+// buildSatelliteJobConfig builds what the satellite is sent for a rendered step type:
+// the job type, the job config as stored on the satellite job, and the job config
+// the satellite receives and acts on. The satellite reads only the last, so every
 // setting the step type makes has to be carried into it.
-func buildAgentJobConfig(renderedStepTypeDef *ent.StepTypeRegistry, preRendered map[string]interface{}) (agentmsg.JobType, map[string]interface{}, interface{}, error) {
+func buildSatelliteJobConfig(renderedStepTypeDef *ent.StepTypeRegistry, preRendered map[string]interface{}) (satellitemsg.JobType, map[string]interface{}, interface{}, error) {
 	switch dto.StepTypeImplementation(renderedStepTypeDef.Type) {
 	case dto.StepTypeRunDockerContainerV1:
 		dockerConfig, err := execution.BuildDockerJobConfig(renderedStepTypeDef, preRendered)
@@ -1345,7 +1345,7 @@ func buildAgentJobConfig(renderedStepTypeDef *ent.StepTypeRegistry, preRendered 
 			"image", dockerConfig.Image,
 			"env_count", len(dockerConfig.Environment),
 		)
-		return agentmsg.JobTypeDocker, execution.JobConfigToMap(dockerConfig), agentmsg.DockerJobConfig{
+		return satellitemsg.JobTypeDocker, execution.JobConfigToMap(dockerConfig), satellitemsg.DockerJobConfig{
 			Image:       dockerConfig.Image,
 			Entrypoint:  dockerConfig.Entrypoint,
 			Command:     dockerConfig.Command,
@@ -1361,7 +1361,7 @@ func buildAgentJobConfig(renderedStepTypeDef *ent.StepTypeRegistry, preRendered 
 		slog.Info("Built kubernetes pod job configuration",
 			"pod_metadata", k8sConfig.PodMetadata,
 		)
-		return agentmsg.JobTypeKubernetesPod, execution.KubernetesPodJobConfigToMap(k8sConfig), agentmsg.KubernetesPodJobConfig{
+		return satellitemsg.JobTypeKubernetesPod, execution.KubernetesPodJobConfigToMap(k8sConfig), satellitemsg.KubernetesPodJobConfig{
 			PodSpec:         k8sConfig.PodSpec,
 			PodMetadata:     k8sConfig.PodMetadata,
 			Timeout:         k8sConfig.Timeout,

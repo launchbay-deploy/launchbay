@@ -8,8 +8,8 @@ import (
 )
 
 // testRules describes a small world: one worker-run step type with a secret
-// input, one agent-run type with a secret input, and one secret name that
-// lives in a backend only an agent can reach.
+// input, one satellite-run type with a secret input, and one secret name that
+// lives in a backend only a satellite can reach.
 func testRules() Rules {
 	return Rules{
 		StepType: func(name string) (StepTypeInfo, bool) {
@@ -156,7 +156,7 @@ func TestValidateStepSequence_AnAbsentSecretInputIsFine(t *testing.T) {
 }
 
 // TestValidateStepSequence_RejectsADecentralizedSecretInAWorkerRunStep: the
-// worker cannot reach a backend only the agent can.
+// worker cannot reach a backend only the satellite can.
 func TestValidateStepSequence_RejectsADecentralizedSecretInAWorkerRunStep(t *testing.T) {
 	err := ValidateStepSequence(sequence(map[string]interface{}{
 		"name": "gha", "type": "stdlib.githubactions",
@@ -168,7 +168,7 @@ func TestValidateStepSequence_RejectsADecentralizedSecretInAWorkerRunStep(t *tes
 	assert.Contains(t, err.Error(), "runs in Launchbay")
 }
 
-func TestValidateStepSequence_ADecentralizedSecretIsFineInAnAgentStep(t *testing.T) {
+func TestValidateStepSequence_ADecentralizedSecretIsFineInAnSatelliteStep(t *testing.T) {
 	assert.NoError(t, ValidateStepSequence(sequence(map[string]interface{}{
 		"name": "run", "type": "registry.docker",
 		"spec": map[string]interface{}{"password": "{{ secrets.CLUSTER_KEY }}"},

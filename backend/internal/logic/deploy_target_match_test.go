@@ -46,7 +46,7 @@ func TestMatchesDeployTarget(t *testing.T) {
 		{"named dimension the target lacks", map[string][]string{"env": {"production"}, "zone": {"a"}}, target, false},
 		{"named dimension against a target with no dimensions", map[string][]string{"env": {"production"}}, map[string]string{}, false},
 		// A dimension that does not apply to a target leaves it out, so
-		// agents, target variable entries and deployment requirements that
+		// satellites, target variable entries and deployment requirements that
 		// do not name it still match.
 		{"a target without a dimension that does not apply", map[string][]string{"env": {"dev"}}, map[string]string{"env": "dev"}, true},
 	}
@@ -58,14 +58,14 @@ func TestMatchesDeployTarget(t *testing.T) {
 	}
 }
 
-func TestAgentMatchesDeployTarget(t *testing.T) {
+func TestSatelliteMatchesDeployTarget(t *testing.T) {
 	target := map[string]string{"environment": "dev", "branch": "feature-login"}
-	assert.True(t, AgentMatchesDeployTarget(nil, target))
-	assert.True(t, AgentMatchesDeployTarget(map[string][]string{"environment": {"dev"}}, target))
-	assert.True(t, AgentMatchesDeployTarget(map[string][]string{"branch": {"*"}}, target))
-	assert.True(t, AgentMatchesDeployTarget(map[string][]string{"branch": {"other", "feature-*"}}, target))
-	assert.False(t, AgentMatchesDeployTarget(map[string][]string{"branch": {"other"}}, target))
-	// A dimension the agent names but the target lacks does not match, as
+	assert.True(t, SatelliteMatchesDeployTarget(nil, target))
+	assert.True(t, SatelliteMatchesDeployTarget(map[string][]string{"environment": {"dev"}}, target))
+	assert.True(t, SatelliteMatchesDeployTarget(map[string][]string{"branch": {"*"}}, target))
+	assert.True(t, SatelliteMatchesDeployTarget(map[string][]string{"branch": {"other", "feature-*"}}, target))
+	assert.False(t, SatelliteMatchesDeployTarget(map[string][]string{"branch": {"other"}}, target))
+	// A dimension the satellite names but the target lacks does not match, as
 	// for MatchesDeployTarget.
-	assert.False(t, AgentMatchesDeployTarget(map[string][]string{"region": {"*"}}, target))
+	assert.False(t, SatelliteMatchesDeployTarget(map[string][]string{"region": {"*"}}, target))
 }

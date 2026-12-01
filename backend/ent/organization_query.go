@@ -6,9 +6,6 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
-	"launchbay/ent/agent"
-	"launchbay/ent/agentjob"
-	"launchbay/ent/agenttoken"
 	"launchbay/ent/apikey"
 	"launchbay/ent/applicationgroup"
 	"launchbay/ent/authorizationrequest"
@@ -23,6 +20,9 @@ import (
 	"launchbay/ent/role"
 	"launchbay/ent/roleassignment"
 	"launchbay/ent/rollout"
+	"launchbay/ent/satellite"
+	"launchbay/ent/satellitejob"
+	"launchbay/ent/satellitetoken"
 	"launchbay/ent/secret"
 	"launchbay/ent/secretvalue"
 	"launchbay/ent/steptyperegistry"
@@ -49,17 +49,17 @@ type OrganizationQuery struct {
 	withApplicationgroups     *ApplicationGroupQuery
 	withSecrets               *SecretQuery
 	withSecretvalues          *SecretValueQuery
-	withAgents                *AgentQuery
+	withSatellites            *SatelliteQuery
 	withOpenValues            *OpenValueQuery
 	withRollouts              *RolloutQuery
-	withAgentJobs             *AgentJobQuery
+	withSatelliteJobs         *SatelliteJobQuery
 	withConnections           *ConnectionQuery
 	withStepTypeRegistries    *StepTypeRegistryQuery
 	withAPIKeys               *APIKeyQuery
 	withOrganizationBackends  *OrganizationBackendQuery
 	withRoles                 *RoleQuery
 	withRoleAssignments       *RoleAssignmentQuery
-	withAgentTokens           *AgentTokenQuery
+	withSatelliteTokens       *SatelliteTokenQuery
 	withUserSettings          *UserSettingsQuery
 	withGrants                *GrantQuery
 	withAuthorizationRequests *AuthorizationRequestQuery
@@ -211,9 +211,9 @@ func (_q *OrganizationQuery) QuerySecretvalues() *SecretValueQuery {
 	return query
 }
 
-// QueryAgents chains the current query on the "agents" edge.
-func (_q *OrganizationQuery) QueryAgents() *AgentQuery {
-	query := (&AgentClient{config: _q.config}).Query()
+// QuerySatellites chains the current query on the "satellites" edge.
+func (_q *OrganizationQuery) QuerySatellites() *SatelliteQuery {
+	query := (&SatelliteClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -224,8 +224,8 @@ func (_q *OrganizationQuery) QueryAgents() *AgentQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(organization.Table, organization.FieldID, selector),
-			sqlgraph.To(agent.Table, agent.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, organization.AgentsTable, organization.AgentsColumn),
+			sqlgraph.To(satellite.Table, satellite.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.SatellitesTable, organization.SatellitesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -277,9 +277,9 @@ func (_q *OrganizationQuery) QueryRollouts() *RolloutQuery {
 	return query
 }
 
-// QueryAgentJobs chains the current query on the "agent_jobs" edge.
-func (_q *OrganizationQuery) QueryAgentJobs() *AgentJobQuery {
-	query := (&AgentJobClient{config: _q.config}).Query()
+// QuerySatelliteJobs chains the current query on the "satellite_jobs" edge.
+func (_q *OrganizationQuery) QuerySatelliteJobs() *SatelliteJobQuery {
+	query := (&SatelliteJobClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -290,8 +290,8 @@ func (_q *OrganizationQuery) QueryAgentJobs() *AgentJobQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(organization.Table, organization.FieldID, selector),
-			sqlgraph.To(agentjob.Table, agentjob.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, organization.AgentJobsTable, organization.AgentJobsColumn),
+			sqlgraph.To(satellitejob.Table, satellitejob.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.SatelliteJobsTable, organization.SatelliteJobsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -431,9 +431,9 @@ func (_q *OrganizationQuery) QueryRoleAssignments() *RoleAssignmentQuery {
 	return query
 }
 
-// QueryAgentTokens chains the current query on the "agent_tokens" edge.
-func (_q *OrganizationQuery) QueryAgentTokens() *AgentTokenQuery {
-	query := (&AgentTokenClient{config: _q.config}).Query()
+// QuerySatelliteTokens chains the current query on the "satellite_tokens" edge.
+func (_q *OrganizationQuery) QuerySatelliteTokens() *SatelliteTokenQuery {
+	query := (&SatelliteTokenClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -444,8 +444,8 @@ func (_q *OrganizationQuery) QueryAgentTokens() *AgentTokenQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(organization.Table, organization.FieldID, selector),
-			sqlgraph.To(agenttoken.Table, agenttoken.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, organization.AgentTokensTable, organization.AgentTokensColumn),
+			sqlgraph.To(satellitetoken.Table, satellitetoken.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.SatelliteTokensTable, organization.SatelliteTokensColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -738,17 +738,17 @@ func (_q *OrganizationQuery) Clone() *OrganizationQuery {
 		withApplicationgroups:     _q.withApplicationgroups.Clone(),
 		withSecrets:               _q.withSecrets.Clone(),
 		withSecretvalues:          _q.withSecretvalues.Clone(),
-		withAgents:                _q.withAgents.Clone(),
+		withSatellites:            _q.withSatellites.Clone(),
 		withOpenValues:            _q.withOpenValues.Clone(),
 		withRollouts:              _q.withRollouts.Clone(),
-		withAgentJobs:             _q.withAgentJobs.Clone(),
+		withSatelliteJobs:         _q.withSatelliteJobs.Clone(),
 		withConnections:           _q.withConnections.Clone(),
 		withStepTypeRegistries:    _q.withStepTypeRegistries.Clone(),
 		withAPIKeys:               _q.withAPIKeys.Clone(),
 		withOrganizationBackends:  _q.withOrganizationBackends.Clone(),
 		withRoles:                 _q.withRoles.Clone(),
 		withRoleAssignments:       _q.withRoleAssignments.Clone(),
-		withAgentTokens:           _q.withAgentTokens.Clone(),
+		withSatelliteTokens:       _q.withSatelliteTokens.Clone(),
 		withUserSettings:          _q.withUserSettings.Clone(),
 		withGrants:                _q.withGrants.Clone(),
 		withAuthorizationRequests: _q.withAuthorizationRequests.Clone(),
@@ -814,14 +814,14 @@ func (_q *OrganizationQuery) WithSecretvalues(opts ...func(*SecretValueQuery)) *
 	return _q
 }
 
-// WithAgents tells the query-builder to eager-load the nodes that are connected to
-// the "agents" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OrganizationQuery) WithAgents(opts ...func(*AgentQuery)) *OrganizationQuery {
-	query := (&AgentClient{config: _q.config}).Query()
+// WithSatellites tells the query-builder to eager-load the nodes that are connected to
+// the "satellites" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *OrganizationQuery) WithSatellites(opts ...func(*SatelliteQuery)) *OrganizationQuery {
+	query := (&SatelliteClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withAgents = query
+	_q.withSatellites = query
 	return _q
 }
 
@@ -847,14 +847,14 @@ func (_q *OrganizationQuery) WithRollouts(opts ...func(*RolloutQuery)) *Organiza
 	return _q
 }
 
-// WithAgentJobs tells the query-builder to eager-load the nodes that are connected to
-// the "agent_jobs" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OrganizationQuery) WithAgentJobs(opts ...func(*AgentJobQuery)) *OrganizationQuery {
-	query := (&AgentJobClient{config: _q.config}).Query()
+// WithSatelliteJobs tells the query-builder to eager-load the nodes that are connected to
+// the "satellite_jobs" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *OrganizationQuery) WithSatelliteJobs(opts ...func(*SatelliteJobQuery)) *OrganizationQuery {
+	query := (&SatelliteJobClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withAgentJobs = query
+	_q.withSatelliteJobs = query
 	return _q
 }
 
@@ -924,14 +924,14 @@ func (_q *OrganizationQuery) WithRoleAssignments(opts ...func(*RoleAssignmentQue
 	return _q
 }
 
-// WithAgentTokens tells the query-builder to eager-load the nodes that are connected to
-// the "agent_tokens" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OrganizationQuery) WithAgentTokens(opts ...func(*AgentTokenQuery)) *OrganizationQuery {
-	query := (&AgentTokenClient{config: _q.config}).Query()
+// WithSatelliteTokens tells the query-builder to eager-load the nodes that are connected to
+// the "satellite_tokens" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *OrganizationQuery) WithSatelliteTokens(opts ...func(*SatelliteTokenQuery)) *OrganizationQuery {
+	query := (&SatelliteTokenClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withAgentTokens = query
+	_q.withSatelliteTokens = query
 	return _q
 }
 
@@ -1063,17 +1063,17 @@ func (_q *OrganizationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 			_q.withApplicationgroups != nil,
 			_q.withSecrets != nil,
 			_q.withSecretvalues != nil,
-			_q.withAgents != nil,
+			_q.withSatellites != nil,
 			_q.withOpenValues != nil,
 			_q.withRollouts != nil,
-			_q.withAgentJobs != nil,
+			_q.withSatelliteJobs != nil,
 			_q.withConnections != nil,
 			_q.withStepTypeRegistries != nil,
 			_q.withAPIKeys != nil,
 			_q.withOrganizationBackends != nil,
 			_q.withRoles != nil,
 			_q.withRoleAssignments != nil,
-			_q.withAgentTokens != nil,
+			_q.withSatelliteTokens != nil,
 			_q.withUserSettings != nil,
 			_q.withGrants != nil,
 			_q.withAuthorizationRequests != nil,
@@ -1138,10 +1138,10 @@ func (_q *OrganizationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 			return nil, err
 		}
 	}
-	if query := _q.withAgents; query != nil {
-		if err := _q.loadAgents(ctx, query, nodes,
-			func(n *Organization) { n.Edges.Agents = []*Agent{} },
-			func(n *Organization, e *Agent) { n.Edges.Agents = append(n.Edges.Agents, e) }); err != nil {
+	if query := _q.withSatellites; query != nil {
+		if err := _q.loadSatellites(ctx, query, nodes,
+			func(n *Organization) { n.Edges.Satellites = []*Satellite{} },
+			func(n *Organization, e *Satellite) { n.Edges.Satellites = append(n.Edges.Satellites, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1159,10 +1159,10 @@ func (_q *OrganizationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 			return nil, err
 		}
 	}
-	if query := _q.withAgentJobs; query != nil {
-		if err := _q.loadAgentJobs(ctx, query, nodes,
-			func(n *Organization) { n.Edges.AgentJobs = []*AgentJob{} },
-			func(n *Organization, e *AgentJob) { n.Edges.AgentJobs = append(n.Edges.AgentJobs, e) }); err != nil {
+	if query := _q.withSatelliteJobs; query != nil {
+		if err := _q.loadSatelliteJobs(ctx, query, nodes,
+			func(n *Organization) { n.Edges.SatelliteJobs = []*SatelliteJob{} },
+			func(n *Organization, e *SatelliteJob) { n.Edges.SatelliteJobs = append(n.Edges.SatelliteJobs, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1212,10 +1212,10 @@ func (_q *OrganizationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 			return nil, err
 		}
 	}
-	if query := _q.withAgentTokens; query != nil {
-		if err := _q.loadAgentTokens(ctx, query, nodes,
-			func(n *Organization) { n.Edges.AgentTokens = []*AgentToken{} },
-			func(n *Organization, e *AgentToken) { n.Edges.AgentTokens = append(n.Edges.AgentTokens, e) }); err != nil {
+	if query := _q.withSatelliteTokens; query != nil {
+		if err := _q.loadSatelliteTokens(ctx, query, nodes,
+			func(n *Organization) { n.Edges.SatelliteTokens = []*SatelliteToken{} },
+			func(n *Organization, e *SatelliteToken) { n.Edges.SatelliteTokens = append(n.Edges.SatelliteTokens, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1404,7 +1404,7 @@ func (_q *OrganizationQuery) loadSecretvalues(ctx context.Context, query *Secret
 	}
 	return nil
 }
-func (_q *OrganizationQuery) loadAgents(ctx context.Context, query *AgentQuery, nodes []*Organization, init func(*Organization), assign func(*Organization, *Agent)) error {
+func (_q *OrganizationQuery) loadSatellites(ctx context.Context, query *SatelliteQuery, nodes []*Organization, init func(*Organization), assign func(*Organization, *Satellite)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*Organization)
 	for i := range nodes {
@@ -1415,10 +1415,10 @@ func (_q *OrganizationQuery) loadAgents(ctx context.Context, query *AgentQuery, 
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(agent.FieldOrganizationID)
+		query.ctx.AppendFieldOnce(satellite.FieldOrganizationID)
 	}
-	query.Where(predicate.Agent(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(organization.AgentsColumn), fks...))
+	query.Where(predicate.Satellite(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(organization.SatellitesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -1494,7 +1494,7 @@ func (_q *OrganizationQuery) loadRollouts(ctx context.Context, query *RolloutQue
 	}
 	return nil
 }
-func (_q *OrganizationQuery) loadAgentJobs(ctx context.Context, query *AgentJobQuery, nodes []*Organization, init func(*Organization), assign func(*Organization, *AgentJob)) error {
+func (_q *OrganizationQuery) loadSatelliteJobs(ctx context.Context, query *SatelliteJobQuery, nodes []*Organization, init func(*Organization), assign func(*Organization, *SatelliteJob)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*Organization)
 	for i := range nodes {
@@ -1505,10 +1505,10 @@ func (_q *OrganizationQuery) loadAgentJobs(ctx context.Context, query *AgentJobQ
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(agentjob.FieldOrganizationID)
+		query.ctx.AppendFieldOnce(satellitejob.FieldOrganizationID)
 	}
-	query.Where(predicate.AgentJob(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(organization.AgentJobsColumn), fks...))
+	query.Where(predicate.SatelliteJob(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(organization.SatelliteJobsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -1705,7 +1705,7 @@ func (_q *OrganizationQuery) loadRoleAssignments(ctx context.Context, query *Rol
 	}
 	return nil
 }
-func (_q *OrganizationQuery) loadAgentTokens(ctx context.Context, query *AgentTokenQuery, nodes []*Organization, init func(*Organization), assign func(*Organization, *AgentToken)) error {
+func (_q *OrganizationQuery) loadSatelliteTokens(ctx context.Context, query *SatelliteTokenQuery, nodes []*Organization, init func(*Organization), assign func(*Organization, *SatelliteToken)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*Organization)
 	for i := range nodes {
@@ -1716,10 +1716,10 @@ func (_q *OrganizationQuery) loadAgentTokens(ctx context.Context, query *AgentTo
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(agenttoken.FieldOrganizationID)
+		query.ctx.AppendFieldOnce(satellitetoken.FieldOrganizationID)
 	}
-	query.Where(predicate.AgentToken(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(organization.AgentTokensColumn), fks...))
+	query.Where(predicate.SatelliteToken(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(organization.SatelliteTokensColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

@@ -99,7 +99,7 @@ func setupMCP(t *testing.T, enabled bool) *mcpFixture {
 	appSvc := service.NewApplicationService(appRepo, appGroupRepo, dimGroupRepo, orgRepo,
 		currentVersionRepo, versionRepo, deployRepo, nil)
 	deploySvc := service.NewDeployService(deployRepo, versionRepo, appRepo, appGroupRepo, orgRepo, dimGroupRepo,
-		repository.NewAgentRepository(client), repository.NewAgentJobRepository(client), currentVersionRepo,
+		repository.NewSatelliteRepository(client), repository.NewSatelliteJobRepository(client), currentVersionRepo,
 		repository.NewDeployStepRepository(client), userRepo,
 		service.NewStepSequenceSchemaService(service.NewStepTypeRegistryService(repository.NewStepTypeRegistryRepository(client), orgRepo)),
 		nil, nil)
@@ -140,7 +140,7 @@ func setupMCP(t *testing.T, enabled bool) *mcpFixture {
 	require.NoError(t, err)
 	secretSvc := service.NewSecretService(
 		repository.NewSecretRepository(client), orgRepo, repository.NewOrganizationBackendRepository(client),
-		appGroupRepo, appRepo, dimGroupRepo, repository.NewAgentJobRepository(client),
+		appGroupRepo, appRepo, dimGroupRepo, repository.NewSatelliteJobRepository(client),
 		service.NewStepTypeRegistryService(repository.NewStepTypeRegistryRepository(client), orgRepo), registry)
 	stepTypeSvc := service.NewStepTypeRegistryService(repository.NewStepTypeRegistryRepository(client), orgRepo)
 	handlers.StepTypeRegistry = handler.NewStepTypeRegistryHandler(stepTypeSvc)

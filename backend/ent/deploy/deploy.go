@@ -60,8 +60,8 @@ const (
 	EdgeConnectedApp = "connected_app"
 	// EdgeRolloutTarget holds the string denoting the rollout_target edge name in mutations.
 	EdgeRolloutTarget = "rollout_target"
-	// EdgeAgentJobs holds the string denoting the agent_jobs edge name in mutations.
-	EdgeAgentJobs = "agent_jobs"
+	// EdgeSatelliteJobs holds the string denoting the satellite_jobs edge name in mutations.
+	EdgeSatelliteJobs = "satellite_jobs"
 	// EdgeSteps holds the string denoting the steps edge name in mutations.
 	EdgeSteps = "steps"
 	// EdgeCurrentForDimensions holds the string denoting the current_for_dimensions edge name in mutations.
@@ -107,13 +107,13 @@ const (
 	RolloutTargetInverseTable = "rollout_targets"
 	// RolloutTargetColumn is the table column denoting the rollout_target relation/edge.
 	RolloutTargetColumn = "rollout_target_id"
-	// AgentJobsTable is the table that holds the agent_jobs relation/edge.
-	AgentJobsTable = "agent_jobs"
-	// AgentJobsInverseTable is the table name for the AgentJob entity.
-	// It exists in this package in order to avoid circular dependency with the "agentjob" package.
-	AgentJobsInverseTable = "agent_jobs"
-	// AgentJobsColumn is the table column denoting the agent_jobs relation/edge.
-	AgentJobsColumn = "deploy_id"
+	// SatelliteJobsTable is the table that holds the satellite_jobs relation/edge.
+	SatelliteJobsTable = "satellite_jobs"
+	// SatelliteJobsInverseTable is the table name for the SatelliteJob entity.
+	// It exists in this package in order to avoid circular dependency with the "satellitejob" package.
+	SatelliteJobsInverseTable = "satellite_jobs"
+	// SatelliteJobsColumn is the table column denoting the satellite_jobs relation/edge.
+	SatelliteJobsColumn = "deploy_id"
 	// StepsTable is the table that holds the steps relation/edge.
 	StepsTable = "deploy_steps"
 	// StepsInverseTable is the table name for the DeployStep entity.
@@ -331,17 +331,17 @@ func ByRolloutTargetField(field string, opts ...sql.OrderTermOption) OrderOption
 	}
 }
 
-// ByAgentJobsCount orders the results by agent_jobs count.
-func ByAgentJobsCount(opts ...sql.OrderTermOption) OrderOption {
+// BySatelliteJobsCount orders the results by satellite_jobs count.
+func BySatelliteJobsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newAgentJobsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newSatelliteJobsStep(), opts...)
 	}
 }
 
-// ByAgentJobs orders the results by agent_jobs terms.
-func ByAgentJobs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// BySatelliteJobs orders the results by satellite_jobs terms.
+func BySatelliteJobs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAgentJobsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newSatelliteJobsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -435,11 +435,11 @@ func newRolloutTargetStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2O, true, RolloutTargetTable, RolloutTargetColumn),
 	)
 }
-func newAgentJobsStep() *sqlgraph.Step {
+func newSatelliteJobsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AgentJobsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, AgentJobsTable, AgentJobsColumn),
+		sqlgraph.To(SatelliteJobsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SatelliteJobsTable, SatelliteJobsColumn),
 	)
 }
 func newStepsStep() *sqlgraph.Step {

@@ -804,21 +804,21 @@ func HasDeployWith(preds ...predicate.Deploy) predicate.DeployStep {
 	})
 }
 
-// HasAgentJobs applies the HasEdge predicate on the "agent_jobs" edge.
-func HasAgentJobs() predicate.DeployStep {
+// HasSatelliteJobs applies the HasEdge predicate on the "satellite_jobs" edge.
+func HasSatelliteJobs() predicate.DeployStep {
 	return predicate.DeployStep(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, AgentJobsTable, AgentJobsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, SatelliteJobsTable, SatelliteJobsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasAgentJobsWith applies the HasEdge predicate on the "agent_jobs" edge with a given conditions (other predicates).
-func HasAgentJobsWith(preds ...predicate.AgentJob) predicate.DeployStep {
+// HasSatelliteJobsWith applies the HasEdge predicate on the "satellite_jobs" edge with a given conditions (other predicates).
+func HasSatelliteJobsWith(preds ...predicate.SatelliteJob) predicate.DeployStep {
 	return predicate.DeployStep(func(s *sql.Selector) {
-		step := newAgentJobsStep()
+		step := newSatelliteJobsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

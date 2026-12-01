@@ -121,7 +121,7 @@ type Config struct {
 	//
 	// name and type are required, centralized defaults to false, and orgs is a
 	// pipe-separated allowlist of organization names. A name also becomes an
-	// agent's environment prefix, so two names that differ only by hyphen
+	// satellite's environment prefix, so two names that differ only by hyphen
 	// against underscore are refused. See secrets.ParseInstanceConfigs.
 	SecretsBackends string `envconfig:"SECRETS_BACKENDS" default:""`
 
@@ -142,14 +142,14 @@ type Config struct {
 	APIPublicURL string `envconfig:"API_PUBLIC_URL" default:""`
 }
 
-// AgentConfig holds all agent configuration
-type AgentConfig struct {
+// SatelliteConfig holds all satellite configuration
+type SatelliteConfig struct {
 	// Server connection
-	ServerAddr string `envconfig:"AGENT_SERVER_ADDR" default:"localhost:8080"`
-	OrgID      string `envconfig:"AGENT_ORG_ID"`
-	AgentName  string `envconfig:"AGENT_NAME"`
-	APIKey     string `envconfig:"AGENT_API_KEY"`
-	UseTLS     bool   `envconfig:"AGENT_USE_TLS" default:"false"`
+	ServerAddr    string `envconfig:"AGENT_SERVER_ADDR" default:"localhost:8080"`
+	OrgID         string `envconfig:"AGENT_ORG_ID"`
+	SatelliteName string `envconfig:"AGENT_NAME"`
+	APIKey        string `envconfig:"AGENT_API_KEY"`
+	UseTLS        bool   `envconfig:"AGENT_USE_TLS" default:"false"`
 
 	// Targeting configuration
 	TargetsJSON string `envconfig:"AGENT_TARGETS_JSON"`
@@ -162,16 +162,16 @@ type AgentConfig struct {
 
 	// A Vault backend's settings are per backend name, not global, so they are
 	// read from the environment directly rather than declared here. See
-	// agentexec.VaultConfigsFromEnvironment.
+	// satelliteexec.VaultConfigsFromEnvironment.
 
 	// Logger configuration
 	LogLevel  string `envconfig:"AGENT_LOG_LEVEL" default:"debug"`
 	LogFormat string `envconfig:"AGENT_LOG_FORMAT" default:"text"`
 }
 
-// LoadAgent loads agent configuration from environment variables
-func LoadAgent() (*AgentConfig, error) {
-	var cfg AgentConfig
+// LoadSatellite loads satellite configuration from environment variables
+func LoadSatellite() (*SatelliteConfig, error) {
+	var cfg SatelliteConfig
 
 	if err := envconfig.Process("", &cfg); err != nil {
 		return nil, fmt.Errorf("failed to process environment variables: %w", err)

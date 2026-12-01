@@ -14,7 +14,7 @@ import (
 // Changing an existing dimension between fixed and open. See "Changing a
 // dimension's type" in adr/dimension-types/dimension-types.md.
 //
-// Agents are not blockers: an agent may name open values, and is matched
+// Satellites are not blockers: a satellite may name open values, and is matched
 // against them at deploy time like any other, so one naming a branch stays
 // valid when branch becomes open.
 

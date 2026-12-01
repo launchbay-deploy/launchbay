@@ -1069,8 +1069,8 @@ Worker                    NATS                API Instances             Agent
 ### Repository Layer
 - `internal/repository/deploy.go` - Deploy data access (`SetCancelling`, `SetCancelled`)
 - `internal/repository/deploystep.go` - Step data access (`MarkRemainingAsSkipped`)
-- `internal/repository/agent.go` - Agent data access
-- `internal/repository/agent_job.go` - Agent job data access (`GetRunningByDeployID`, `MarkAsCancelled`)
+- `internal/repository/satellite.go` - Agent data access
+- `internal/repository/satellitejob.go` - Agent job data access (`GetRunningByDeployID`, `MarkAsCancelled`)
 - `internal/repository/application_current_version.go` - Version tracking
 
 ### Execution Engine
@@ -1082,7 +1082,7 @@ Worker                    NATS                API Instances             Agent
 - `internal/handler/deploy.go` - HTTP request handling including `Cancel()` handler
 
 ### Agent Messages
-- `internal/agentmsg/messages.go` - Agent message types including `CancelJobMessage`
+- `internal/satellitemsg/messages.go` - Agent message types including `CancelJobMessage`
 
 ## Monitoring and Debugging
 
@@ -1174,8 +1174,8 @@ LIMIT 10;
 **Check agent jobs for a deploy:**
 ```sql
 SELECT aj.public_id, aj.status, aj.job_type, a.name as agent_name, aj.created_at
-FROM agent_jobs aj
-JOIN agents a ON aj.agent_id = a.id
+FROM satellite_jobs aj
+JOIN satellites a ON aj.satellite_id = a.id
 WHERE aj.deploy_id = (SELECT id FROM deploys WHERE public_id = '<deploy-uuid>')
 ORDER BY aj.created_at DESC;
 ```

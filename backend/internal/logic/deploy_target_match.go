@@ -10,8 +10,8 @@ import (
 // one of the listed values. A dimension values does not name matches anything,
 // so empty values match every deploy target. A dimension values names but the
 // target lacks does not match. Deployment requirement rules and target variable
-// entries name deploy targets this way; agent targets do too, and may also use
-// globs (see AgentMatchesDeployTarget).
+// entries name deploy targets this way; satellite targets do too, and may also use
+// globs (see SatelliteMatchesDeployTarget).
 func MatchesDeployTarget(values map[string][]string, target map[string]string) bool {
 	for dimension, allowed := range values {
 		value, ok := target[dimension]
@@ -22,14 +22,14 @@ func MatchesDeployTarget(values map[string][]string, target map[string]string) b
 	return true
 }
 
-// AgentMatchesDeployTarget is MatchesDeployTarget for an agent's targets,
+// SatelliteMatchesDeployTarget is MatchesDeployTarget for a satellite's targets,
 // where each listed value may also be a glob: "*" stands for any run of
 // characters, so ["*"] matches every value on the dimension and
-// ["feature-*"] every feature branch. An agent declares its targets itself
+// ["feature-*"] every feature branch. A satellite declares its targets itself
 // and may name any value, including one of an open dimension; it then takes
 // only deploys to the values it names.
-func AgentMatchesDeployTarget(agentTargets map[string][]string, target map[string]string) bool {
-	for dimension, patterns := range agentTargets {
+func SatelliteMatchesDeployTarget(satelliteTargets map[string][]string, target map[string]string) bool {
+	for dimension, patterns := range satelliteTargets {
 		value, ok := target[dimension]
 		if !ok || !slices.ContainsFunc(patterns, func(pattern string) bool { return MatchesGlob(pattern, value) }) {
 			return false

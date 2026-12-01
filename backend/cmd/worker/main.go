@@ -51,8 +51,8 @@ func main() {
 	// Initialize repositories
 	deployRepo := repository.NewDeployRepository(client)
 	deployStepRepo := repository.NewDeployStepRepository(client)
-	agentRepo := repository.NewAgentRepository(client)
-	agentJobRepo := repository.NewAgentJobRepository(client)
+	satelliteRepo := repository.NewSatelliteRepository(client)
+	satelliteJobRepo := repository.NewSatelliteJobRepository(client)
 	orgRepo := repository.NewOrganizationRepository(client)
 	stepTypeRegistryRepo := repository.NewStepTypeRegistryRepository(client)
 	connectionRepo := repository.NewConnectionRepository(client)
@@ -90,7 +90,7 @@ func main() {
 		artifactURLs = gcsStorage
 	}
 
-	// Initialize NATS connection (for agent broadcasts only)
+	// Initialize NATS connection (for satellite broadcasts only)
 	if err := queue.Initialize(cfg.NATSURL); err != nil {
 		logger.Error("failed to initialize NATS", "error", err)
 		panic(err)
@@ -119,8 +119,8 @@ func main() {
 		applicationGroupRepo,
 		orgRepo,
 		dimensionGroupRepo,
-		agentRepo,
-		agentJobRepo,
+		satelliteRepo,
+		satelliteJobRepo,
 		currentVersionRepo,
 		deployStepRepo,
 		userRepo,
@@ -129,20 +129,20 @@ func main() {
 		// The worker creates the deploys of a rollout as their turn comes, so
 		// it pins secret references as the API does.
 		service.NewSecretService(repository.NewSecretRepository(client), orgRepo, repository.NewOrganizationBackendRepository(client),
-			applicationGroupRepo, applicationRepo, dimensionGroupRepo, agentJobRepo, stepTypeRegistryService, secretBackends),
+			applicationGroupRepo, applicationRepo, dimensionGroupRepo, satelliteJobRepo, stepTypeRegistryService, secretBackends),
 	)
 
 	rolloutService := service.NewRolloutService(repository.NewRolloutRepository(client), orgRepo, applicationGroupRepo, applicationRepo, versionRepo, userRepo, deployService)
 
 	// Initialize River queue with all workers
-	deployWorker := queue.NewDeployWorker(deployRepo, agentRepo)
+	deployWorker := queue.NewDeployWorker(deployRepo, satelliteRepo)
 	initDeployWorker := queue.NewInitializeDeployWorker(deployRepo, deployStepRepo, stepTypeRegistryRepo, deployLogRepo, logLineRepo, deployService, stepSequenceSchemaService, &queue.RiverJobInserter{})
 	executeStepWorker := queue.NewExecuteStepWorker(
 		deployRepo,
 		deployStepRepo,
 		stepTypeRegistryRepo,
-		agentRepo,
-		agentJobRepo,
+		satelliteRepo,
+		satelliteJobRepo,
 		connectionRepo,
 		deployLogRepo,
 		logLineRepo,
@@ -153,12 +153,12 @@ func main() {
 		cfg.GitHubAppPrivateKeyPath,
 		cfg.GitHubAppID,
 	)
-	cleanupStaleAgentsWorker := queue.NewCleanupStaleAgentsWorker(agentRepo)
+	cleanupStaleSatellitesWorker := queue.NewCleanupStaleSatellitesWorker(satelliteRepo)
 
 	cleanupOAuthWorker := queue.NewCleanupOAuthWorker(repository.NewOAuthRepository(client),
 		service.ConnectedAppRetention, service.GrantIdleTimeout)
 
-	if err := queue.InitializeRiver(ctx, cfg.RiverConnectionString(), deployRepo, deployWorker, initDeployWorker, executeStepWorker, cleanupStaleAgentsWorker,
+	if err := queue.InitializeRiver(ctx, cfg.RiverConnectionString(), deployRepo, deployWorker, initDeployWorker, executeStepWorker, cleanupStaleSatellitesWorker,
 		queue.WithOAuthCleanup(cleanupOAuthWorker)); err != nil {
 		logger.Error("failed to initialize River queue", "error", err)
 		panic(err)

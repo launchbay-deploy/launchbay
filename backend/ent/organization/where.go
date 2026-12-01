@@ -355,21 +355,21 @@ func HasSecretvaluesWith(preds ...predicate.SecretValue) predicate.Organization 
 	})
 }
 
-// HasAgents applies the HasEdge predicate on the "agents" edge.
-func HasAgents() predicate.Organization {
+// HasSatellites applies the HasEdge predicate on the "satellites" edge.
+func HasSatellites() predicate.Organization {
 	return predicate.Organization(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, AgentsTable, AgentsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, SatellitesTable, SatellitesColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasAgentsWith applies the HasEdge predicate on the "agents" edge with a given conditions (other predicates).
-func HasAgentsWith(preds ...predicate.Agent) predicate.Organization {
+// HasSatellitesWith applies the HasEdge predicate on the "satellites" edge with a given conditions (other predicates).
+func HasSatellitesWith(preds ...predicate.Satellite) predicate.Organization {
 	return predicate.Organization(func(s *sql.Selector) {
-		step := newAgentsStep()
+		step := newSatellitesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -424,21 +424,21 @@ func HasRolloutsWith(preds ...predicate.Rollout) predicate.Organization {
 	})
 }
 
-// HasAgentJobs applies the HasEdge predicate on the "agent_jobs" edge.
-func HasAgentJobs() predicate.Organization {
+// HasSatelliteJobs applies the HasEdge predicate on the "satellite_jobs" edge.
+func HasSatelliteJobs() predicate.Organization {
 	return predicate.Organization(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, AgentJobsTable, AgentJobsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, SatelliteJobsTable, SatelliteJobsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasAgentJobsWith applies the HasEdge predicate on the "agent_jobs" edge with a given conditions (other predicates).
-func HasAgentJobsWith(preds ...predicate.AgentJob) predicate.Organization {
+// HasSatelliteJobsWith applies the HasEdge predicate on the "satellite_jobs" edge with a given conditions (other predicates).
+func HasSatelliteJobsWith(preds ...predicate.SatelliteJob) predicate.Organization {
 	return predicate.Organization(func(s *sql.Selector) {
-		step := newAgentJobsStep()
+		step := newSatelliteJobsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -585,21 +585,21 @@ func HasRoleAssignmentsWith(preds ...predicate.RoleAssignment) predicate.Organiz
 	})
 }
 
-// HasAgentTokens applies the HasEdge predicate on the "agent_tokens" edge.
-func HasAgentTokens() predicate.Organization {
+// HasSatelliteTokens applies the HasEdge predicate on the "satellite_tokens" edge.
+func HasSatelliteTokens() predicate.Organization {
 	return predicate.Organization(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, AgentTokensTable, AgentTokensColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, SatelliteTokensTable, SatelliteTokensColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasAgentTokensWith applies the HasEdge predicate on the "agent_tokens" edge with a given conditions (other predicates).
-func HasAgentTokensWith(preds ...predicate.AgentToken) predicate.Organization {
+// HasSatelliteTokensWith applies the HasEdge predicate on the "satellite_tokens" edge with a given conditions (other predicates).
+func HasSatelliteTokensWith(preds ...predicate.SatelliteToken) predicate.Organization {
 	return predicate.Organization(func(s *sql.Selector) {
-		step := newAgentTokensStep()
+		step := newSatelliteTokensStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
