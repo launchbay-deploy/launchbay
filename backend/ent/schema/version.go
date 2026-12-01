@@ -58,5 +58,10 @@ func (Version) Indexes() []ent.Index {
 		index.Fields("version").
 			Edges("application").
 			Unique(),
+		// Listing an application's versions, and counting them, reads this
+		// instead of the whole table; sorting one application's versions is
+		// cheap. Not (application, created_at): Ent puts an index's fields
+		// before its edges, and created_at first cannot narrow by application.
+		index.Edges("application"),
 	}
 }

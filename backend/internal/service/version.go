@@ -28,6 +28,7 @@ type VersionService interface {
 	GetAllByApplicationPublicID(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, includeDrafts bool) ([]dto.VersionListResponseModel, error)
 	GetAllByApplicationPublicIDPaginated(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, params VersionQueryParams) (dto.PaginatedResponse[dto.VersionListResponseModel], error)
 	GetByPublicID(ctx context.Context, publicID uuid.UUID, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID) (*dto.VersionDetailResponseModel, error)
+	GetByVersion(ctx context.Context, versionStr string, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID) (*dto.VersionDetailResponseModel, error)
 	LookupByPublicID(ctx context.Context, publicID uuid.UUID) (*dto.VersionLookupResponseModel, error)
 	Create(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, req dto.CreateVersionRequestModel) (*dto.VersionDetailResponseModel, error)
 	Update(ctx context.Context, publicID uuid.UUID, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, req dto.UpdateVersionRequestModel) (*dto.VersionDetailResponseModel, error)
@@ -138,6 +139,32 @@ func (s *versionService) GetByPublicID(ctx context.Context, publicID uuid.UUID, 
 	}
 
 	ver, err := s.repo.GetByPublicID(ctx, publicID, app.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	response := s.toDetailDTO(ver)
+	return &response, nil
+}
+
+// GetByVersion retrieves a version by its version string within an application
+func (s *versionService) GetByVersion(ctx context.Context, versionStr string, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID) (*dto.VersionDetailResponseModel, error) {
+	org, err := s.orgRepo.GetByPublicID(ctx, orgPublicID)
+	if err != nil {
+		return nil, err
+	}
+
+	appGroup, err := s.appGroupRepo.GetByPublicID(ctx, appGroupPublicID, org.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	app, err := s.appRepo.GetByPublicID(ctx, appPublicID, appGroup.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	ver, err := s.repo.GetByVersion(ctx, versionStr, app.ID)
 	if err != nil {
 		return nil, err
 	}

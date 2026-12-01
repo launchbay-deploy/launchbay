@@ -3,6 +3,7 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"launchbay/ent"
 	deployent "launchbay/ent/deploy"
 	deploystepent "launchbay/ent/deploystep"
@@ -352,7 +353,7 @@ func (l toolLogs) texts() []string {
 	return out
 }
 
-var readTools = []string{"list_applications", "get_application", "list_deploy_targets", "list_deploys", "get_deploy", "get_deploy_logs", "get_skill", "get_guide"}
+var readTools = []string{"list_applications", "get_application", "get_version", "list_deploy_targets", "list_deploys", "get_deploy", "get_deploy_logs", "get_skill", "get_guide"}
 
 func TestMCP_ReadToolsAreListedReadOnly(t *testing.T) {
 	f := setupMCP(t, true)
@@ -670,6 +671,8 @@ func TestMCP_ReadToolsOrgIsolation(t *testing.T) {
 	}{
 		{"get_application", map[string]any{"application": s.app.PublicID.String()}},
 		{"get_application", map[string]any{"application": "shop"}},
+		{"get_version", map[string]any{"application": s.app.PublicID.String(), "version": s.v100.PublicID.String()}},
+		{"get_version", map[string]any{"application": "shop", "version": "1.0.0"}},
 		{"list_deploy_targets", map[string]any{"application": s.app.PublicID.String()}},
 		{"list_deploy_targets", map[string]any{"application": "shop"}},
 		{"list_deploys", map[string]any{"application": s.app.PublicID.String()}},
@@ -742,4 +745,89 @@ func TestMCP_ListDeployTargetsInTheDeclaredOrder(t *testing.T) {
 		{"environment": "staging", "region": "eu"},
 		{"environment": "prod", "region": "eu"},
 	}, eu.DeployTargets)
+}
+
+type toolVersionDetail struct {
+	Application struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"application"`
+	ID        string         `json:"id"`
+	Version   string         `json:"version"`
+	Draft     bool           `json:"draft"`
+	CreatedAt string         `json:"created_at"`
+	Metadata  map[string]any `json:"metadata"`
+}
+
+func TestMCP_GetVersion(t *testing.T) {
+	f := setupMCP(t, true)
+	shop := seedShop(t, f)
+	ctx := context.Background()
+	_, err := shop.v200.Update().SetMetadata(map[string]any{"git_sha": "abc123", "build": float64(42)}).Save(ctx)
+	require.NoError(t, err)
+	session := f.readSession(t, f.alpha)
+
+	v := callToolOK[toolVersionDetail](t, session, "get_version",
+		map[string]any{"application": "shop", "version": shop.v200.PublicID.String()})
+	assert.Equal(t, shop.app.PublicID.String(), v.Application.ID)
+	assert.Equal(t, shop.v200.PublicID.String(), v.ID)
+	assert.Equal(t, "2.0.0", v.Version)
+	assert.False(t, v.Draft)
+	assert.Equal(t, shop.v200.CreatedAt.UTC().Format(time.RFC3339), v.CreatedAt)
+	assert.Equal(t, map[string]any{"git_sha": "abc123", "build": float64(42)}, v.Metadata)
+
+	t.Run("by version string, as by ID", func(t *testing.T) {
+		assert.Equal(t, v, callToolOK[toolVersionDetail](t, session, "get_version",
+			map[string]any{"application": shop.app.PublicID.String(), "version": "2.0.0"}))
+	})
+	t.Run("a draft is read, and says it is one", func(t *testing.T) {
+		draft, err := f.client.Version.Create().SetPublicID(uuid.New()).SetVersion("3.0.0-rc1").SetDraft(true).
+			SetApplicationID(shop.app.ID).Save(ctx)
+		require.NoError(t, err)
+		d := callToolOK[toolVersionDetail](t, session, "get_version", map[string]any{"application": "shop", "version": "3.0.0-rc1"})
+		assert.Equal(t, draft.PublicID.String(), d.ID)
+		assert.True(t, d.Draft)
+		assert.Equal(t, map[string]any{}, d.Metadata, "no metadata is an empty object")
+	})
+	t.Run("an unknown version is not found, and the recent ones are named", func(t *testing.T) {
+		msg := callToolErr(t, session, "get_version", map[string]any{"application": "shop", "version": "9.9.9"})
+		assert.Contains(t, msg, `version "9.9.9" not found in shop`)
+		assert.Contains(t, msg, "2.0.0, 1.1.0, 1.0.0", "newest first")
+		assert.Contains(t, callToolErr(t, session, "get_version", map[string]any{"application": "shop", "version": uuid.NewString()}), "not found")
+	})
+	t.Run("surrounding spaces are ignored", func(t *testing.T) {
+		assert.Equal(t, v, callToolOK[toolVersionDetail](t, session, "get_version", map[string]any{"application": "shop", "version": " 2.0.0 "}))
+	})
+	t.Run("an empty version is refused", func(t *testing.T) {
+		assert.Contains(t, callToolErr(t, session, "get_version", map[string]any{"application": "shop", "version": "  "}), "version is required")
+	})
+	t.Run("another application's version is not found", func(t *testing.T) {
+		other := f.alpha.version.PublicID.String()
+		assert.Contains(t, callToolErr(t, session, "get_version", map[string]any{"application": "shop", "version": other}), "not found")
+	})
+}
+
+// get_application lists the 20 newest published versions and counts them all,
+// drafts left out of both.
+func TestMCP_GetApplicationListsTheNewestVersions(t *testing.T) {
+	f := setupMCP(t, true)
+	shop := seedShop(t, f)
+	ctx := context.Background()
+	newest := time.Now().UTC().Truncate(time.Second)
+	// 22 more, newer than the seeded three, a minute apart: 25 published.
+	for i := range 22 {
+		_, err := f.client.Version.Create().SetPublicID(uuid.New()).SetVersion(fmt.Sprintf("3.%d.0", i)).
+			SetApplicationID(shop.app.ID).SetCreatedAt(newest.Add(time.Duration(i) * time.Minute)).Save(ctx)
+		require.NoError(t, err)
+	}
+	_, err := f.client.Version.Create().SetPublicID(uuid.New()).SetVersion("4.0.0-rc1").SetDraft(true).
+		SetApplicationID(shop.app.ID).SetCreatedAt(newest.Add(time.Hour)).Save(ctx)
+	require.NoError(t, err)
+	session := f.readSession(t, f.alpha)
+
+	a := callToolOK[toolApplication](t, session, "get_application", map[string]any{"application": "shop"})
+	assert.Equal(t, 25, a.VersionCount)
+	require.Len(t, a.Versions, 20)
+	assert.Equal(t, "3.21.0", a.Versions[0].Version, "newest first, the draft left out")
+	assert.Equal(t, "3.2.0", a.Versions[19].Version)
 }

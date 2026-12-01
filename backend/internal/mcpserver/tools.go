@@ -36,6 +36,16 @@ func registerTools(server *mcp.Server, deps Dependencies) {
 	}, getApplication(deps))
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name:  "get_version",
+		Title: "Get a version and its metadata",
+		Description: "Show one version of an application: its ID, version string, whether it is a draft, when it was created, " +
+			"and its metadata (such as a git SHA or build number). Name the version by its ID or its exact version string, " +
+			"so any version can be read, not only the recent ones get_application lists. " +
+			"Use it to answer \"which commit is 1.4.2?\" or to check a version's metadata before deploying it.",
+		Annotations: readOnly,
+	}, getVersion(deps))
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name:  "list_deploy_targets",
 		Title: "List an application's deploy targets",
 		Description: "List the deploy targets an application can be deployed to: its valid combinations, each a map of dimension to value " +

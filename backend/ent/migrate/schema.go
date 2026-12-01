@@ -1264,6 +1264,11 @@ var (
 				Unique:  true,
 				Columns: []*schema.Column{VersionsColumns[2], VersionsColumns[6]},
 			},
+			{
+				Name:    "version_application_versions",
+				Unique:  false,
+				Columns: []*schema.Column{VersionsColumns[6]},
+			},
 		},
 	}
 	// RolePermissionsColumns holds the columns for the "role_permissions" table.
