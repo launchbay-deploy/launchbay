@@ -245,32 +245,15 @@ jobs:
         working-directory: backend
         run: go build ./...
 
-      # What the backend image ships: api, agent, worker, seeder, dimensions,
-      # launchbay-cli and init. Compiled here, where the Go build cache is warm,
-      # not inside Docker, where it starts empty on every runner and a cold
-      # compile took over three minutes. Static for alpine, so CGO_ENABLED=0.
-      # That is a second build configuration next to the tests, which keep cgo
-      # for the go-sqlite3 unit tests; each compiles once per run and both land
-      # in the saved cache. With several packages, -o names each binary after
-      # its directory, and cli ships under another name. The -X stamps the
-      # commit's version, which the API reports unless API_VERSION overrides it.
+      # What the backend image ships, compiled outside Docker where the Go
+      # build cache is warm. That is a second build configuration next to the
+      # tests, which keep cgo for the go-sqlite3 unit tests; each compiles once
+      # per run and both land in the saved cache. The publish workflow builds
+      # the same binaries through the same action.
       - name: Build the backend binaries
-        working-directory: backend
-        env:
-          CGO_ENABLED: "0"
-          GOOS: linux
-          GOARCH: amd64
-          VERSION: ${{ needs.get-version.outputs.version }}
-        run: |
-          go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o bin/image/ \
-            ./cmd/api \
-            ./cmd/agent \
-            ./cmd/worker \
-            ./cmd/seeder \
-            ./cmd/dimensions \
-            ./cmd/cli \
-            ./cmd/init
-          mv bin/image/cli bin/image/launchbay-cli
+        uses: ./.github/actions/backend-binaries
+        with:
+          version: ${{ needs.get-version.outputs.version }}
 
       # The image steps run on main only, like the frontend image job.
       - name: Set up Docker Buildx

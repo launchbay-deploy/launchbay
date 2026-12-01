@@ -1,0 +1,39 @@
+name: Build the backend binaries
+description: >-
+  Compiles what the backend image ships into backend/bin/image, for the
+  Dockerfile's ci target. Used by CI and by the publish workflow, so both
+  package the same binaries. Expects the repository checked out and Go set up.
+
+inputs:
+  version:
+    description: The version stamped into the binaries, which the API reports.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # What the backend image ships: api, agent, worker, seeder, dimensions,
+    # launchbay-cli and init. Compiled here, where the Go build cache is warm,
+    # not inside Docker, where it starts empty on every runner and a cold
+    # compile took over three minutes. Static for alpine, so CGO_ENABLED=0.
+    # With several packages, -o names each binary after its directory, and cli
+    # ships under another name. The -X stamps the commit's version, which the
+    # API reports unless API_VERSION overrides it.
+    - name: Build the backend binaries
+      shell: bash
+      working-directory: backend
+      env:
+        CGO_ENABLED: "0"
+        GOOS: linux
+        GOARCH: amd64
+        VERSION: ${{ inputs.version }}
+      run: |
+        go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o bin/image/ \
+          ./cmd/api \
+          ./cmd/agent \
+          ./cmd/worker \
+          ./cmd/seeder \
+          ./cmd/dimensions \
+          ./cmd/cli \
+          ./cmd/init
+        mv bin/image/cli bin/image/launchbay-cli
