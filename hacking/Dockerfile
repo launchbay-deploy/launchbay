@@ -24,7 +24,7 @@ ARG VERSION=
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o /build/api ./cmd/api
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o /build/worker ./cmd/worker
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o /build/seeder ./cmd/seeder
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o /build/agent ./cmd/agent
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o /build/satellite ./cmd/satellite
 
 # Runtime stage
 FROM alpine:latest
@@ -38,7 +38,7 @@ WORKDIR /app
 COPY --from=builder /build/api /app/api
 COPY --from=builder /build/worker /app/worker
 COPY --from=builder /build/seeder /app/seeder
-COPY --from=builder /build/agent /app/agent
+COPY --from=builder /build/satellite /app/satellite
 
 # Create non-root user
 RUN addgroup -g 1000 appuser && \

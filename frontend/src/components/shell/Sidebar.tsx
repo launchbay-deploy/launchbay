@@ -9,17 +9,17 @@ import { useSidebarStatus } from './useSidebarStatus';
 /**
  * The left column of the shell.
  *
- * Applications and Agents lead; step types and dimensions are consulted while
+ * Applications and Satellites lead; step types and dimensions are consulted while
  * writing a step sequence or planning a deploy, so they sit below the tree;
  * members, keys, connections and backends are configured rarely and live
- * under Administration. Agents appear here as well as under Administration
+ * under Administration. Satellites appear here as well as under Administration
  * because whether one is online is operational state. See frontend/CONTEXT.md.
  */
 export function Sidebar() {
   const org = useMyOrganization();
   const location = useLocation();
   const { appGroupId, applicationId } = useParams<{ appGroupId?: string; applicationId?: string }>();
-  const { agentsOnline, applicationSignals } = useSidebarStatus(org?.orgId);
+  const { satellitesOnline, applicationSignals } = useSidebarStatus(org?.orgId);
 
   const slug = org?.slug;
   const isAt = (...segments: string[]) =>
@@ -48,11 +48,11 @@ export function Sidebar() {
               active={isAt('application-groups', 'secrets')}
             />
             <NavItem
-              to={`/orgs/${slug}/agents`}
+              to={`/orgs/${slug}/satellites`}
               icon={Cpu}
-              label="Agents"
-              active={isAt('agents')}
-              aside={agentsOnline === undefined ? undefined : String(agentsOnline)}
+              label="Satellites"
+              active={isAt('satellites')}
+              aside={satellitesOnline === undefined ? undefined : String(satellitesOnline)}
             />
           </nav>
 

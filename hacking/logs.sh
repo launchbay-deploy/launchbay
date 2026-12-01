@@ -57,13 +57,13 @@ case "$SERVICE" in
             kubectl -n ${NAMESPACE} logs -l app=frontend --all-containers=true --tail=100
         fi
         ;;
-    agent)
+    satellite)
         if [ -n "$FOLLOW" ]; then
-            echo "📋 Following Agent logs..."
-            kubectl -n ${NAMESPACE} logs -l app=agent --all-containers=true -f --tail=100
+            echo "📋 Following Satellite logs..."
+            kubectl -n ${NAMESPACE} logs -l app=satellite --all-containers=true -f --tail=100
         else
-            echo "📋 Recent Agent logs:"
-            kubectl -n ${NAMESPACE} logs -l app=agent --all-containers=true --tail=100
+            echo "📋 Recent Satellite logs:"
+            kubectl -n ${NAMESPACE} logs -l app=satellite --all-containers=true --tail=100
         fi
         ;;
     vault)
@@ -76,11 +76,11 @@ case "$SERVICE" in
         fi
         ;;
     *)
-        echo "Usage: $0 [api|worker|frontend|agent|vault|all] [-f]"
+        echo "Usage: $0 [api|worker|frontend|satellite|vault|all] [-f]"
         echo "  api    - Show API logs (default)"
         echo "  worker - Show Worker logs"
         echo "  frontend - Show Frontend logs"
-        echo "  agent  - Show Agent logs (what it did with a job)"
+        echo "  satellite  - Show Satellite logs (what it did with a job)"
         echo "  vault  - Show Vault logs (why a login was refused)"
         echo "  all    - Show all service logs"
         echo "  -f     - Follow logs in real-time"

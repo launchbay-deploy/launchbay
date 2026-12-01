@@ -92,178 +92,6 @@
         ],
         "type": "object"
       },
-      "AgentJobListResponseModel": {
-        "additionalProperties": false,
-        "properties": {
-          "assigned_at": {
-            "description": "When the job was assigned to the agent",
-            "format": "date-time",
-            "type": "string"
-          },
-          "completed_at": {
-            "description": "When the job completed",
-            "format": "date-time",
-            "type": "string"
-          },
-          "deploy_id": {
-            "description": "Deploy ID this job belongs to",
-            "type": "string"
-          },
-          "id": {
-            "description": "Agent job ID",
-            "type": "string"
-          },
-          "job_config": {
-            "additionalProperties": {},
-            "description": "Job configuration (docker image, command, etc.)",
-            "type": "object"
-          },
-          "job_type": {
-            "description": "Type of job (docker, kubernetespod, argoworkflow)",
-            "type": "string"
-          },
-          "started_at": {
-            "description": "When the job started executing",
-            "format": "date-time",
-            "type": "string"
-          },
-          "status": {
-            "description": "Job status (pending, running, completed, failed)",
-            "type": "string"
-          },
-          "step_id": {
-            "description": "Deploy step ID this job is executing",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "deploy_id",
-          "step_id",
-          "job_type",
-          "status",
-          "assigned_at"
-        ],
-        "type": "object"
-      },
-      "AgentListResponseModel": {
-        "additionalProperties": false,
-        "properties": {
-          "capabilities": {
-            "description": "Agent capabilities (e.g., docker, kubernetespod, argoworkflow)",
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "current_job": {
-            "$ref": "#/components/schemas/CurrentAgentJob",
-            "description": "Currently executing job, if any"
-          },
-          "first_seen": {
-            "description": "When the agent first connected",
-            "format": "date-time",
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "is_active": {
-            "description": "Whether the agent is currently connected",
-            "type": "boolean"
-          },
-          "last_seen": {
-            "description": "When the agent was last seen (last heartbeat)",
-            "format": "date-time",
-            "type": "string"
-          },
-          "name": {
-            "description": "Agent name",
-            "type": "string"
-          },
-          "targets": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "description": "Target labels for this agent (e.g., {'env': ['prod'], 'region': ['us-east']})",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "is_active",
-          "capabilities"
-        ],
-        "type": "object"
-      },
-      "AgentSettingResponseModel": {
-        "additionalProperties": false,
-        "properties": {
-          "default_value": {
-            "description": "What an unset optional setting falls back to",
-            "type": "string"
-          },
-          "description": {
-            "description": "What to put in it",
-            "type": "string"
-          },
-          "name": {
-            "description": "The variable an agent reads. On the backend-types endpoint the prefix is the placeholder {prefix}, because no backend is named yet.",
-            "examples": [
-              "AGENT_TEAM_VAULT_VAULT_ADDR"
-            ],
-            "type": "string"
-          },
-          "required": {
-            "description": "True when the agent cannot reach the backend without it",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "name",
-          "required",
-          "description"
-        ],
-        "type": "object"
-      },
-      "AgentTokenResponseModel": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "https://example.com/schemas/AgentTokenResponseModel.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "expires_at": {
-            "description": "When the token expires (typically 5 seconds after creation)",
-            "format": "date-time",
-            "type": "string"
-          },
-          "token": {
-            "description": "The token to use for WebSocket authentication",
-            "type": "string"
-          }
-        },
-        "required": [
-          "token",
-          "expires_at"
-        ],
-        "type": "object"
-      },
       "ApplicationDetailResponseModel": {
         "additionalProperties": false,
         "properties": {
@@ -1211,7 +1039,7 @@
             "type": "string"
           },
           "name": {
-            "description": "How secrets refer to this backend. It also names the settings an agent reads for it, so it must start with a letter and hold only letters, digits, hyphens and underscores.",
+            "description": "How secrets refer to this backend. It also names the settings a satellite reads for it, so it must start with a letter and hold only letters, digits, hyphens and underscores.",
             "examples": [
               "team-vault"
             ],
@@ -1221,7 +1049,7 @@
             "type": "string"
           },
           "type": {
-            "description": "The backend type, which chooses the resolver an agent uses.",
+            "description": "The backend type, which chooses the resolver a satellite uses.",
             "examples": [
               "vault"
             ],
@@ -1489,45 +1317,6 @@
         ],
         "type": "object"
       },
-      "CurrentAgentJob": {
-        "additionalProperties": false,
-        "properties": {
-          "deploy_id": {
-            "description": "Deploy ID this job belongs to",
-            "type": "string"
-          },
-          "job_id": {
-            "description": "Agent job ID",
-            "type": "string"
-          },
-          "job_type": {
-            "description": "Type of job (docker, kubernetespod, argoworkflow)",
-            "type": "string"
-          },
-          "started_at": {
-            "description": "When the job started",
-            "format": "date-time",
-            "type": "string"
-          },
-          "status": {
-            "description": "Job status (pending, running, completed, failed)",
-            "type": "string"
-          },
-          "step_id": {
-            "description": "Deploy step ID this job is executing",
-            "type": "string"
-          }
-        },
-        "required": [
-          "job_id",
-          "deploy_id",
-          "step_id",
-          "job_type",
-          "status",
-          "started_at"
-        ],
-        "type": "object"
-      },
       "CurrentDeployedVersion": {
         "additionalProperties": false,
         "properties": {
@@ -1567,6 +1356,45 @@
           "status",
           "updated_at",
           "dimensions"
+        ],
+        "type": "object"
+      },
+      "CurrentSatelliteJob": {
+        "additionalProperties": false,
+        "properties": {
+          "deploy_id": {
+            "description": "Deploy ID this job belongs to",
+            "type": "string"
+          },
+          "job_id": {
+            "description": "Satellite job ID",
+            "type": "string"
+          },
+          "job_type": {
+            "description": "Type of job (docker, kubernetespod, argoworkflow)",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "When the job started",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "Job status (pending, running, completed, failed)",
+            "type": "string"
+          },
+          "step_id": {
+            "description": "Deploy step ID this job is executing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "deploy_id",
+          "step_id",
+          "job_type",
+          "status",
+          "started_at"
         ],
         "type": "object"
       },
@@ -1686,7 +1514,7 @@
             "type": "string"
           },
           "deleted_deploy_count": {
-            "description": "How many deploys were deleted, together with their steps, agent jobs, logs and current-version rows",
+            "description": "How many deploys were deleted, together with their steps, satellite jobs, logs and current-version rows",
             "format": "int64",
             "type": "integer"
           }
@@ -4469,7 +4297,7 @@
             "type": "string"
           },
           "timeout": {
-            "description": "How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies.",
+            "description": "How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -4509,7 +4337,7 @@
             "type": "string"
           },
           "timeout": {
-            "description": "How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies.",
+            "description": "How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -4530,6 +4358,178 @@
         ],
         "type": "object"
       },
+      "SatelliteJobListResponseModel": {
+        "additionalProperties": false,
+        "properties": {
+          "assigned_at": {
+            "description": "When the job was assigned to the satellite",
+            "format": "date-time",
+            "type": "string"
+          },
+          "completed_at": {
+            "description": "When the job completed",
+            "format": "date-time",
+            "type": "string"
+          },
+          "deploy_id": {
+            "description": "Deploy ID this job belongs to",
+            "type": "string"
+          },
+          "id": {
+            "description": "Satellite job ID",
+            "type": "string"
+          },
+          "job_config": {
+            "additionalProperties": {},
+            "description": "Job configuration (docker image, command, etc.)",
+            "type": "object"
+          },
+          "job_type": {
+            "description": "Type of job (docker, kubernetespod, argoworkflow)",
+            "type": "string"
+          },
+          "started_at": {
+            "description": "When the job started executing",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "Job status (pending, running, completed, failed)",
+            "type": "string"
+          },
+          "step_id": {
+            "description": "Deploy step ID this job is executing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deploy_id",
+          "step_id",
+          "job_type",
+          "status",
+          "assigned_at"
+        ],
+        "type": "object"
+      },
+      "SatelliteListResponseModel": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {
+            "description": "Satellite capabilities (e.g., docker, kubernetespod, argoworkflow)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "current_job": {
+            "$ref": "#/components/schemas/CurrentSatelliteJob",
+            "description": "Currently executing job, if any"
+          },
+          "first_seen": {
+            "description": "When the satellite first connected",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_active": {
+            "description": "Whether the satellite is currently connected",
+            "type": "boolean"
+          },
+          "last_seen": {
+            "description": "When the satellite was last seen (last heartbeat)",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "Satellite name",
+            "type": "string"
+          },
+          "targets": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "Target labels for this satellite (e.g., {'env': ['prod'], 'region': ['us-east']})",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_active",
+          "capabilities"
+        ],
+        "type": "object"
+      },
+      "SatelliteSettingResponseModel": {
+        "additionalProperties": false,
+        "properties": {
+          "default_value": {
+            "description": "What an unset optional setting falls back to",
+            "type": "string"
+          },
+          "description": {
+            "description": "What to put in it",
+            "type": "string"
+          },
+          "name": {
+            "description": "The variable a satellite reads. On the backend-types endpoint the prefix is the placeholder {prefix}, because no backend is named yet.",
+            "examples": [
+              "SATELLITE_TEAM_VAULT_VAULT_ADDR"
+            ],
+            "type": "string"
+          },
+          "required": {
+            "description": "True when the satellite cannot reach the backend without it",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "required",
+          "description"
+        ],
+        "type": "object"
+      },
+      "SatelliteTokenResponseModel": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SatelliteTokenResponseModel.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "When the token expires (typically 5 seconds after creation)",
+            "format": "date-time",
+            "type": "string"
+          },
+          "token": {
+            "description": "The token to use for WebSocket authentication",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "SecretBackendResponseModel": {
         "additionalProperties": false,
         "properties": {
@@ -4542,16 +4542,6 @@
             "readOnly": true,
             "type": "string"
           },
-          "agent_settings": {
-            "description": "The environment variables an agent must be equipped with for this backend, fully named. Empty when the type needs none.",
-            "items": {
-              "$ref": "#/components/schemas/AgentSettingResponseModel"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "can_create": {
             "description": "True when a secret may be created here by supplying a value.",
             "type": "boolean"
@@ -4561,7 +4551,7 @@
             "type": "boolean"
           },
           "centralized": {
-            "description": "True when Launchbay itself can reach the backend. A decentralized backend is read only by the agent running the deploy.",
+            "description": "True when Launchbay itself can reach the backend. A decentralized backend is read only by the satellite running the deploy.",
             "type": "boolean"
           },
           "description": {
@@ -4578,6 +4568,16 @@
           "owned_by_organization": {
             "description": "True when this organization declared the backend itself, rather than the operator configuring it for the whole installation.",
             "type": "boolean"
+          },
+          "satellite_settings": {
+            "description": "The environment variables a satellite must be equipped with for this backend, fully named. Empty when the type needs none.",
+            "items": {
+              "$ref": "#/components/schemas/SatelliteSettingResponseModel"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "type": {
             "type": "string"
@@ -4604,17 +4604,17 @@
           "can_create",
           "can_verify",
           "owned_by_organization",
-          "agent_settings"
+          "satellite_settings"
         ],
         "type": "object"
       },
       "SecretBackendTypeResponseModel": {
         "additionalProperties": false,
         "properties": {
-          "agent_settings": {
-            "description": "The environment variables an agent reads to reach a backend of this type. Empty when it needs none.",
+          "satellite_settings": {
+            "description": "The environment variables a satellite reads to reach a backend of this type. Empty when it needs none.",
             "items": {
-              "$ref": "#/components/schemas/AgentSettingResponseModel"
+              "$ref": "#/components/schemas/SatelliteSettingResponseModel"
             },
             "type": [
               "array",
@@ -4628,7 +4628,7 @@
         },
         "required": [
           "type",
-          "agent_settings"
+          "satellite_settings"
         ],
         "type": "object"
       },
@@ -8704,7 +8704,7 @@
     },
     "/api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/invalid-deploys": {
       "delete": {
-        "description": "Permanently deletes the application's finished deploys to a deploy target its current dimension group does not permit, with their steps, agent jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.",
+        "description": "Permanently deletes the application's finished deploys to a deploy target its current dimension group does not permit, with their steps, satellite jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.",
         "operationId": "delete-invalid-deploys",
         "parameters": [
           {
@@ -13346,7 +13346,7 @@
     },
     "/api/v1/organizations/{org_id}/secret-backend-types": {
       "get": {
-        "description": "The types a backend can be created with here, and the environment variables an agent must be equipped with for each. A type only Launchbay itself can reach is not among them.",
+        "description": "The types a backend can be created with here, and the environment variables a satellite must be equipped with for each. A type only Launchbay itself can reach is not among them.",
         "operationId": "list-secret-backend-types",
         "parameters": [
           {
@@ -13460,7 +13460,7 @@
         ]
       },
       "post": {
-        "description": "A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The agent running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.",
+        "description": "A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The satellite running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.",
         "operationId": "create-organization-secret-backend",
         "parameters": [
           {
@@ -14975,265 +14975,6 @@
         ]
       }
     },
-    "/api/v1/organizations/{organization_id}/agents": {
-      "get": {
-        "operationId": "list-agents",
-        "parameters": [
-          {
-            "description": "Organization ID",
-            "in": "path",
-            "name": "organization_id",
-            "required": true,
-            "schema": {
-              "description": "Organization ID",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Include inactive agents (default: false, only active agents)",
-            "explode": false,
-            "in": "query",
-            "name": "include_inactive",
-            "schema": {
-              "description": "Include inactive agents (default: false, only active agents)",
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AgentListResponseModel"
-                  },
-                  "type": [
-                    "array",
-                    "null"
-                  ]
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorModel"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "apiKeyAuth": []
-          }
-        ],
-        "summary": "List all agents for an organization",
-        "tags": [
-          "Agents"
-        ]
-      }
-    },
-    "/api/v1/organizations/{organization_id}/agents/connect-token": {
-      "post": {
-        "description": "Issues a token with a 5-second TTL that can be used to authenticate an agent WebSocket connection. The token can only be used once.",
-        "operationId": "create-agent-token",
-        "parameters": [
-          {
-            "description": "Organization ID",
-            "in": "path",
-            "name": "organization_id",
-            "required": true,
-            "schema": {
-              "description": "Organization ID",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentTokenResponseModel"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorModel"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "apiKeyAuth": []
-          }
-        ],
-        "summary": "Create a short-lived token for agent WebSocket authentication",
-        "tags": [
-          "Agents"
-        ]
-      }
-    },
-    "/api/v1/organizations/{organization_id}/agents/jobs/{job_id}/secrets": {
-      "post": {
-        "description": "For agents. Serves only the tokens in this job's own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.",
-        "operationId": "pull-job-secrets",
-        "parameters": [
-          {
-            "description": "Organization ID",
-            "in": "path",
-            "name": "organization_id",
-            "required": true,
-            "schema": {
-              "description": "Organization ID",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Agent job ID",
-            "in": "path",
-            "name": "job_id",
-            "required": true,
-            "schema": {
-              "description": "Agent job ID",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PullJobSecretsRequestModel"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PullJobSecretsResponseModel"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorModel"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "apiKeyAuth": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Fetch the values behind a running job's secret placeholders",
-        "tags": [
-          "Secrets",
-          "Agents"
-        ]
-      }
-    },
-    "/api/v1/organizations/{organization_id}/agents/{agent_id}/jobs": {
-      "get": {
-        "operationId": "list-agent-jobs",
-        "parameters": [
-          {
-            "description": "Organization ID",
-            "in": "path",
-            "name": "organization_id",
-            "required": true,
-            "schema": {
-              "description": "Organization ID",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Agent ID",
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "description": "Agent ID",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AgentJobListResponseModel"
-                  },
-                  "type": [
-                    "array",
-                    "null"
-                  ]
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorModel"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "apiKeyAuth": []
-          }
-        ],
-        "summary": "List all jobs for a specific agent",
-        "tags": [
-          "Agents"
-        ]
-      }
-    },
     "/api/v1/organizations/{organization_id}/deployments-overview": {
       "get": {
         "operationId": "get-deployments-overview",
@@ -15282,6 +15023,265 @@
         "summary": "Get deployments overview for an organization",
         "tags": [
           "Deploys"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/satellites": {
+      "get": {
+        "operationId": "list-satellites",
+        "parameters": [
+          {
+            "description": "Organization ID",
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "description": "Organization ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Include inactive satellites (default: false, only active satellites)",
+            "explode": false,
+            "in": "query",
+            "name": "include_inactive",
+            "schema": {
+              "description": "Include inactive satellites (default: false, only active satellites)",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SatelliteListResponseModel"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "List all satellites for an organization",
+        "tags": [
+          "Satellites"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/satellites/connect-token": {
+      "post": {
+        "description": "Issues a token with a 5-second TTL that can be used to authenticate a satellite WebSocket connection. The token can only be used once.",
+        "operationId": "create-satellite-token",
+        "parameters": [
+          {
+            "description": "Organization ID",
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "description": "Organization ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SatelliteTokenResponseModel"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Create a short-lived token for satellite WebSocket authentication",
+        "tags": [
+          "Satellites"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/satellites/jobs/{job_id}/secrets": {
+      "post": {
+        "description": "For satellites. Serves only the tokens in this job's own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.",
+        "operationId": "pull-job-secrets",
+        "parameters": [
+          {
+            "description": "Organization ID",
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "description": "Organization ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Satellite job ID",
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "description": "Satellite job ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullJobSecretsRequestModel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullJobSecretsResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Fetch the values behind a running job's secret placeholders",
+        "tags": [
+          "Secrets",
+          "Satellites"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/satellites/{satellite_id}/jobs": {
+      "get": {
+        "operationId": "list-satellite-jobs",
+        "parameters": [
+          {
+            "description": "Organization ID",
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "description": "Organization ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Satellite ID",
+            "in": "path",
+            "name": "satellite_id",
+            "required": true,
+            "schema": {
+              "description": "Satellite ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SatelliteJobListResponseModel"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "List all jobs for a specific satellite",
+        "tags": [
+          "Satellites"
         ]
       }
     },

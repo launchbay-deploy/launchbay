@@ -7,7 +7,7 @@ import (
 )
 
 func TestUnmarshalMessage_SatelliteID(t *testing.T) {
-	jsonData := `{"type":"agent_id","agent_id":"123","name":"test-agent"}`
+	jsonData := `{"type":"satellite_id","satellite_id":"123","name":"test-satellite"}`
 
 	msg, err := UnmarshalMessage([]byte(jsonData))
 	if err != nil {
@@ -16,14 +16,14 @@ func TestUnmarshalMessage_SatelliteID(t *testing.T) {
 
 	satelliteIDMsg, ok := msg.(*SatelliteIDMessage)
 	if !ok {
-		t.Fatalf("Expected *AgentIDMessage, got %T", msg)
+		t.Fatalf("Expected *SatelliteIDMessage, got %T", msg)
 	}
 
 	if satelliteIDMsg.SatelliteID != "123" {
-		t.Errorf("Expected agent_id=123, got %s", satelliteIDMsg.SatelliteID)
+		t.Errorf("Expected satellite_id=123, got %s", satelliteIDMsg.SatelliteID)
 	}
-	if satelliteIDMsg.Name != "test-agent" {
-		t.Errorf("Expected name=test-agent, got %s", satelliteIDMsg.Name)
+	if satelliteIDMsg.Name != "test-satellite" {
+		t.Errorf("Expected name=test-satellite, got %s", satelliteIDMsg.Name)
 	}
 }
 
@@ -103,7 +103,7 @@ func TestNewConstructors(t *testing.T) {
 		msg      Message
 		expected MessageType
 	}{
-		{"AgentID", NewSatelliteIDMessage("id1", "name1"), TypeSatelliteID},
+		{"SatelliteID", NewSatelliteIDMessage("id1", "name1"), TypeSatelliteID},
 		{"Disconnect", NewDisconnectMessage("msg", "reason"), TypeDisconnect},
 		{"DeployJob", NewDeployJobMessage("j1", "d1", nil), TypeDeployJob},
 		{"Ping", NewPingMessage(), TypePing},

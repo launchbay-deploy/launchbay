@@ -1,6 +1,6 @@
 # Sign-in
 
-How people sign in to a LaunchBay installation, and how to set it up with Microsoft Entra ID, Google or Auth0. Machines never use any of this: agents and the CLI authenticate with API keys.
+How people sign in to a LaunchBay installation, and how to set it up with Microsoft Entra ID, Google or Auth0. Machines never use any of this: satellites and the CLI authenticate with API keys.
 
 Connecting Claude or another MCP client goes through this same sign-in, followed by a consent screen. See [mcp.md](mcp.md).
 

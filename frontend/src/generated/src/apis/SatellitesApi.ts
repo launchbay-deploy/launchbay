@@ -15,38 +15,38 @@
 
 import * as runtime from '../runtime';
 import type {
-  AgentJobListResponseModel,
-  AgentListResponseModel,
-  AgentTokenResponseModel,
   ErrorModel,
   PullJobSecretsRequestModel,
   PullJobSecretsResponseModel,
+  SatelliteJobListResponseModel,
+  SatelliteListResponseModel,
+  SatelliteTokenResponseModel,
 } from '../models/index';
 import {
-    AgentJobListResponseModelFromJSON,
-    AgentJobListResponseModelToJSON,
-    AgentListResponseModelFromJSON,
-    AgentListResponseModelToJSON,
-    AgentTokenResponseModelFromJSON,
-    AgentTokenResponseModelToJSON,
     ErrorModelFromJSON,
     ErrorModelToJSON,
     PullJobSecretsRequestModelFromJSON,
     PullJobSecretsRequestModelToJSON,
     PullJobSecretsResponseModelFromJSON,
     PullJobSecretsResponseModelToJSON,
+    SatelliteJobListResponseModelFromJSON,
+    SatelliteJobListResponseModelToJSON,
+    SatelliteListResponseModelFromJSON,
+    SatelliteListResponseModelToJSON,
+    SatelliteTokenResponseModelFromJSON,
+    SatelliteTokenResponseModelToJSON,
 } from '../models/index';
 
-export interface CreateAgentTokenRequest {
+export interface CreateSatelliteTokenRequest {
     organizationId: string;
 }
 
-export interface ListAgentJobsRequest {
+export interface ListSatelliteJobsRequest {
     organizationId: string;
-    agentId: string;
+    satelliteId: string;
 }
 
-export interface ListAgentsRequest {
+export interface ListSatellitesRequest {
     organizationId: string;
     includeInactive?: boolean;
 }
@@ -58,74 +58,74 @@ export interface PullJobSecretsRequest {
 }
 
 /**
- * AgentsApi - interface
+ * SatellitesApi - interface
  * 
  * @export
- * @interface AgentsApiInterface
+ * @interface SatellitesApiInterface
  */
-export interface AgentsApiInterface {
+export interface SatellitesApiInterface {
     /**
-     * Issues a token with a 5-second TTL that can be used to authenticate an agent WebSocket connection. The token can only be used once.
-     * @summary Create a short-lived token for agent WebSocket authentication
+     * Issues a token with a 5-second TTL that can be used to authenticate a satellite WebSocket connection. The token can only be used once.
+     * @summary Create a short-lived token for satellite WebSocket authentication
      * @param {string} organizationId Organization ID
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
-     * @memberof AgentsApiInterface
+     * @memberof SatellitesApiInterface
      */
-    createAgentTokenRaw(requestParameters: CreateAgentTokenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AgentTokenResponseModel>>;
+    createSatelliteTokenRaw(requestParameters: CreateSatelliteTokenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SatelliteTokenResponseModel>>;
 
     /**
-     * Issues a token with a 5-second TTL that can be used to authenticate an agent WebSocket connection. The token can only be used once.
-     * Create a short-lived token for agent WebSocket authentication
+     * Issues a token with a 5-second TTL that can be used to authenticate a satellite WebSocket connection. The token can only be used once.
+     * Create a short-lived token for satellite WebSocket authentication
      */
-    createAgentToken(requestParameters: CreateAgentTokenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AgentTokenResponseModel>;
+    createSatelliteToken(requestParameters: CreateSatelliteTokenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SatelliteTokenResponseModel>;
 
     /**
      * 
-     * @summary List all jobs for a specific agent
+     * @summary List all jobs for a specific satellite
      * @param {string} organizationId Organization ID
-     * @param {string} agentId Agent ID
+     * @param {string} satelliteId Satellite ID
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
-     * @memberof AgentsApiInterface
+     * @memberof SatellitesApiInterface
      */
-    listAgentJobsRaw(requestParameters: ListAgentJobsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<AgentJobListResponseModel>>>;
+    listSatelliteJobsRaw(requestParameters: ListSatelliteJobsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<SatelliteJobListResponseModel>>>;
 
     /**
-     * List all jobs for a specific agent
+     * List all jobs for a specific satellite
      */
-    listAgentJobs(requestParameters: ListAgentJobsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<AgentJobListResponseModel>>;
+    listSatelliteJobs(requestParameters: ListSatelliteJobsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SatelliteJobListResponseModel>>;
 
     /**
      * 
-     * @summary List all agents for an organization
+     * @summary List all satellites for an organization
      * @param {string} organizationId Organization ID
-     * @param {boolean} [includeInactive] Include inactive agents (default: false, only active agents)
+     * @param {boolean} [includeInactive] Include inactive satellites (default: false, only active satellites)
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
-     * @memberof AgentsApiInterface
+     * @memberof SatellitesApiInterface
      */
-    listAgentsRaw(requestParameters: ListAgentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<AgentListResponseModel>>>;
+    listSatellitesRaw(requestParameters: ListSatellitesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<SatelliteListResponseModel>>>;
 
     /**
-     * List all agents for an organization
+     * List all satellites for an organization
      */
-    listAgents(requestParameters: ListAgentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<AgentListResponseModel>>;
+    listSatellites(requestParameters: ListSatellitesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SatelliteListResponseModel>>;
 
     /**
-     * For agents. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
+     * For satellites. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
      * @summary Fetch the values behind a running job\'s secret placeholders
      * @param {string} organizationId Organization ID
-     * @param {string} jobId Agent job ID
+     * @param {string} jobId Satellite job ID
      * @param {PullJobSecretsRequestModel} pullJobSecretsRequestModel 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
-     * @memberof AgentsApiInterface
+     * @memberof SatellitesApiInterface
      */
     pullJobSecretsRaw(requestParameters: PullJobSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PullJobSecretsResponseModel>>;
 
     /**
-     * For agents. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
+     * For satellites. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
      * Fetch the values behind a running job\'s secret placeholders
      */
     pullJobSecrets(requestParameters: PullJobSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PullJobSecretsResponseModel>;
@@ -135,17 +135,17 @@ export interface AgentsApiInterface {
 /**
  * 
  */
-export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
+export class SatellitesApi extends runtime.BaseAPI implements SatellitesApiInterface {
 
     /**
-     * Issues a token with a 5-second TTL that can be used to authenticate an agent WebSocket connection. The token can only be used once.
-     * Create a short-lived token for agent WebSocket authentication
+     * Issues a token with a 5-second TTL that can be used to authenticate a satellite WebSocket connection. The token can only be used once.
+     * Create a short-lived token for satellite WebSocket authentication
      */
-    async createAgentTokenRaw(requestParameters: CreateAgentTokenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AgentTokenResponseModel>> {
+    async createSatelliteTokenRaw(requestParameters: CreateSatelliteTokenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SatelliteTokenResponseModel>> {
         if (requestParameters['organizationId'] == null) {
             throw new runtime.RequiredError(
                 'organizationId',
-                'Required parameter "organizationId" was null or undefined when calling createAgentToken().'
+                'Required parameter "organizationId" was null or undefined when calling createSatelliteToken().'
             );
         }
 
@@ -166,7 +166,7 @@ export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
             }
         }
 
-        let urlPath = `/api/v1/organizations/{organization_id}/agents/connect-token`;
+        let urlPath = `/api/v1/organizations/{organization_id}/satellites/connect-token`;
         urlPath = urlPath.replace(`{${"organization_id"}}`, encodeURIComponent(String(requestParameters['organizationId'])));
 
         const response = await this.request({
@@ -176,33 +176,33 @@ export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
             query: queryParameters,
         }, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => AgentTokenResponseModelFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => SatelliteTokenResponseModelFromJSON(jsonValue));
     }
 
     /**
-     * Issues a token with a 5-second TTL that can be used to authenticate an agent WebSocket connection. The token can only be used once.
-     * Create a short-lived token for agent WebSocket authentication
+     * Issues a token with a 5-second TTL that can be used to authenticate a satellite WebSocket connection. The token can only be used once.
+     * Create a short-lived token for satellite WebSocket authentication
      */
-    async createAgentToken(requestParameters: CreateAgentTokenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AgentTokenResponseModel> {
-        const response = await this.createAgentTokenRaw(requestParameters, initOverrides);
+    async createSatelliteToken(requestParameters: CreateSatelliteTokenRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SatelliteTokenResponseModel> {
+        const response = await this.createSatelliteTokenRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * List all jobs for a specific agent
+     * List all jobs for a specific satellite
      */
-    async listAgentJobsRaw(requestParameters: ListAgentJobsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<AgentJobListResponseModel>>> {
+    async listSatelliteJobsRaw(requestParameters: ListSatelliteJobsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<SatelliteJobListResponseModel>>> {
         if (requestParameters['organizationId'] == null) {
             throw new runtime.RequiredError(
                 'organizationId',
-                'Required parameter "organizationId" was null or undefined when calling listAgentJobs().'
+                'Required parameter "organizationId" was null or undefined when calling listSatelliteJobs().'
             );
         }
 
-        if (requestParameters['agentId'] == null) {
+        if (requestParameters['satelliteId'] == null) {
             throw new runtime.RequiredError(
-                'agentId',
-                'Required parameter "agentId" was null or undefined when calling listAgentJobs().'
+                'satelliteId',
+                'Required parameter "satelliteId" was null or undefined when calling listSatelliteJobs().'
             );
         }
 
@@ -223,9 +223,9 @@ export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
             }
         }
 
-        let urlPath = `/api/v1/organizations/{organization_id}/agents/{agent_id}/jobs`;
+        let urlPath = `/api/v1/organizations/{organization_id}/satellites/{satellite_id}/jobs`;
         urlPath = urlPath.replace(`{${"organization_id"}}`, encodeURIComponent(String(requestParameters['organizationId'])));
-        urlPath = urlPath.replace(`{${"agent_id"}}`, encodeURIComponent(String(requestParameters['agentId'])));
+        urlPath = urlPath.replace(`{${"satellite_id"}}`, encodeURIComponent(String(requestParameters['satelliteId'])));
 
         const response = await this.request({
             path: urlPath,
@@ -234,25 +234,25 @@ export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
             query: queryParameters,
         }, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(AgentJobListResponseModelFromJSON));
+        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(SatelliteJobListResponseModelFromJSON));
     }
 
     /**
-     * List all jobs for a specific agent
+     * List all jobs for a specific satellite
      */
-    async listAgentJobs(requestParameters: ListAgentJobsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<AgentJobListResponseModel>> {
-        const response = await this.listAgentJobsRaw(requestParameters, initOverrides);
+    async listSatelliteJobs(requestParameters: ListSatelliteJobsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SatelliteJobListResponseModel>> {
+        const response = await this.listSatelliteJobsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * List all agents for an organization
+     * List all satellites for an organization
      */
-    async listAgentsRaw(requestParameters: ListAgentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<AgentListResponseModel>>> {
+    async listSatellitesRaw(requestParameters: ListSatellitesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<SatelliteListResponseModel>>> {
         if (requestParameters['organizationId'] == null) {
             throw new runtime.RequiredError(
                 'organizationId',
-                'Required parameter "organizationId" was null or undefined when calling listAgents().'
+                'Required parameter "organizationId" was null or undefined when calling listSatellites().'
             );
         }
 
@@ -277,7 +277,7 @@ export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
             }
         }
 
-        let urlPath = `/api/v1/organizations/{organization_id}/agents`;
+        let urlPath = `/api/v1/organizations/{organization_id}/satellites`;
         urlPath = urlPath.replace(`{${"organization_id"}}`, encodeURIComponent(String(requestParameters['organizationId'])));
 
         const response = await this.request({
@@ -287,19 +287,19 @@ export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
             query: queryParameters,
         }, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(AgentListResponseModelFromJSON));
+        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(SatelliteListResponseModelFromJSON));
     }
 
     /**
-     * List all agents for an organization
+     * List all satellites for an organization
      */
-    async listAgents(requestParameters: ListAgentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<AgentListResponseModel>> {
-        const response = await this.listAgentsRaw(requestParameters, initOverrides);
+    async listSatellites(requestParameters: ListSatellitesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SatelliteListResponseModel>> {
+        const response = await this.listSatellitesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
     /**
-     * For agents. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
+     * For satellites. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
      * Fetch the values behind a running job\'s secret placeholders
      */
     async pullJobSecretsRaw(requestParameters: PullJobSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PullJobSecretsResponseModel>> {
@@ -343,7 +343,7 @@ export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
             }
         }
 
-        let urlPath = `/api/v1/organizations/{organization_id}/agents/jobs/{job_id}/secrets`;
+        let urlPath = `/api/v1/organizations/{organization_id}/satellites/jobs/{job_id}/secrets`;
         urlPath = urlPath.replace(`{${"organization_id"}}`, encodeURIComponent(String(requestParameters['organizationId'])));
         urlPath = urlPath.replace(`{${"job_id"}}`, encodeURIComponent(String(requestParameters['jobId'])));
 
@@ -359,7 +359,7 @@ export class AgentsApi extends runtime.BaseAPI implements AgentsApiInterface {
     }
 
     /**
-     * For agents. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
+     * For satellites. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
      * Fetch the values behind a running job\'s secret placeholders
      */
     async pullJobSecrets(requestParameters: PullJobSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PullJobSecretsResponseModel> {

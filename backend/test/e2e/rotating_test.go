@@ -287,7 +287,7 @@ func TestRotating_AnSatelliteNamingASlotTakesTheDeploysPickedForIt(t *testing.T)
 				Save(ctx)
 			require.NoError(t, err)
 			satellite := fixture.client.Satellite.Create().
-				SetPublicID(uuid.New()).SetName("agent").SetIsActive(true).
+				SetPublicID(uuid.New()).SetName("satellite").SetIsActive(true).
 				SetTargets(tc.targets).SetLastSeen(time.Now()).
 				SetOrganizationID(fixture.org.ID).
 				SaveX(ctx)

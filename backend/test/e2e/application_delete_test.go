@@ -48,7 +48,7 @@ func (f *reassignFixture) history(t *testing.T, app *ent.Application, ver *ent.V
 		SetStepName("run").SetStepType("stdlib.log").SetStepConfig(map[string]interface{}{}).
 		SaveX(ctx)
 	satellite := f.client.Satellite.Create().
-		SetPublicID(uuid.New()).SetName("agent-" + dep.PublicID.String()).SetIsActive(true).
+		SetPublicID(uuid.New()).SetName("satellite-" + dep.PublicID.String()).SetIsActive(true).
 		SetTargets(map[string][]string{}).SetLastSeen(time.Now()).SetOrganizationID(f.org.ID).
 		SaveX(ctx)
 	f.client.SatelliteJob.Create().
@@ -94,7 +94,7 @@ func (f *reassignFixture) owned(t *testing.T, appID int, secret *ent.Secret) map
 		"artifacts":        f.client.Artifact.Query().Where(artifact.HasVersionWith(version.HasApplicationWith(application.ID(appID))), artifact.StatusEQ(artifact.StatusReady)).CountX(ctx),
 		"deploys":          f.client.Deploy.Query().Where(deploys).CountX(ctx),
 		"steps":            f.client.DeployStep.Query().Where(deploystep.HasDeployWith(deploys)).CountX(ctx),
-		"agent_jobs":       f.client.SatelliteJob.Query().Where(satellitejob.HasDeployWith(deploys)).CountX(ctx),
+		"satellite_jobs":   f.client.SatelliteJob.Query().Where(satellitejob.HasDeployWith(deploys)).CountX(ctx),
 		"log_lines":        f.client.LogLine.Query().Where(logline.HasDeployWith(deploys)).CountX(ctx),
 		"deploy_logs":      f.client.DeployLog.Query().Where(deploylog.HasDeployWith(deploys)).CountX(ctx),
 		"current_versions": f.client.ApplicationCurrentVersion.Query().Where(applicationcurrentversion.ApplicationID(appID)).CountX(ctx),
@@ -107,7 +107,7 @@ func (f *reassignFixture) owned(t *testing.T, appID int, secret *ent.Secret) map
 // eachOwned is n of everything an application owns.
 func eachOwned(n int) map[string]int {
 	return map[string]int{
-		"application": n, "versions": n, "artifacts": n, "deploys": n, "steps": n, "agent_jobs": n,
+		"application": n, "versions": n, "artifacts": n, "deploys": n, "steps": n, "satellite_jobs": n,
 		"log_lines": n, "deploy_logs": n, "current_versions": n, "open_values": n, "secrets": n, "secret_values": n,
 	}
 }

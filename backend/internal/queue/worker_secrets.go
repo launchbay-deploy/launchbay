@@ -95,7 +95,7 @@ func (w *ExecuteStepWorker) resolveWorkerRunSecrets(
 		backend, err := instance.Backend()
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf(
-				"secret %s (%s scope) lives in backend %q, which only an agent can read, but this step runs in Launchbay itself",
+				"secret %s (%s scope) lives in backend %q, which only a satellite can read, but this step runs in Launchbay itself",
 				ref.SecretName, ref.Scope, ref.Backend)
 		}
 

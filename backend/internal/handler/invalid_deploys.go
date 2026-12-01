@@ -97,7 +97,7 @@ func (h *InvalidDeploysHandler) RegisterRoutes(api huma.API) {
 		Method:      http.MethodDelete,
 		Path:        path,
 		Summary:     "Delete an application's deploys to invalid combinations",
-		Description: "Permanently deletes the application's finished deploys to a deploy target its current dimension group does not permit, with their steps, agent jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.",
+		Description: "Permanently deletes the application's finished deploys to a deploy target its current dimension group does not permit, with their steps, satellite jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.",
 		Tags:        []string{"Applications"},
 		Security:    security,
 	}, h.Delete)

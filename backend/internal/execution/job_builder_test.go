@@ -161,7 +161,7 @@ func TestBuildDockerJobConfigTimeout(t *testing.T) {
 		return &ent.StepTypeRegistry{Type: "RunDockerContainerV1", Spec: spec}
 	}
 
-	t.Run("a step type without a timeout leaves it to the agent", func(t *testing.T) {
+	t.Run("a step type without a timeout leaves it to the satellite", func(t *testing.T) {
 		config, err := BuildDockerJobConfig(stepType(map[string]interface{}{}), nil)
 		require.NoError(t, err)
 		assert.Zero(t, config.Timeout)
@@ -184,7 +184,7 @@ func TestBuildKubernetesPodJobConfig(t *testing.T) {
 		return &ent.StepTypeRegistry{Type: "RunKubernetesPodV1", Spec: spec}
 	}
 
-	t.Run("a step type without a timeout leaves it to the agent", func(t *testing.T) {
+	t.Run("a step type without a timeout leaves it to the satellite", func(t *testing.T) {
 		config, err := BuildKubernetesPodJobConfig(stepType(map[string]interface{}{}), nil)
 		require.NoError(t, err)
 		assert.Zero(t, config.Timeout)

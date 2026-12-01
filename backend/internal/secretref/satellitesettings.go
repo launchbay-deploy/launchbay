@@ -30,7 +30,7 @@ const (
 // SatelliteSetting is one environment variable a satellite reads.
 type SatelliteSetting struct {
 	// Suffix is the part after the backend's prefix and its type, so "ADDR"
-	// becomes AGENT_TEAM_VAULT_VAULT_ADDR for a backend named "team-vault".
+	// becomes SATELLITE_TEAM_VAULT_VAULT_ADDR for a backend named "team-vault".
 	Suffix string
 	// Required marks a setting without which the satellite cannot reach the
 	// backend at all.
@@ -55,7 +55,7 @@ var satelliteSettings = map[string][]SatelliteSetting{
 		{
 			Suffix:      "ROLE",
 			Required:    true,
-			Description: "The Vault role the agent logs in as",
+			Description: "The Vault role the satellite logs in as",
 		},
 		{
 			Suffix:      "AUTH_MOUNT",
@@ -86,7 +86,7 @@ const SatelliteEnvPrefixPlaceholder = "{prefix}"
 // satelliteEnvPrefix is the first segment of every variable a satellite reads, here
 // rather than in the satellite so that what is printed and what is parsed cannot
 // be two different strings.
-const satelliteEnvPrefix = "AGENT_"
+const satelliteEnvPrefix = "SATELLITE_"
 
 // SatelliteEnvName is the variable one setting is read from.
 //
@@ -102,7 +102,7 @@ func SatelliteEnvName(prefix, backendType, suffix string) string {
 // variable names, for one backend type, or ok false when it names neither.
 //
 // The type segment is found from the right, so a backend actually called
-// "vault" still works: its address is AGENT_VAULT_VAULT_ADDR.
+// "vault" still works: its address is SATELLITE_VAULT_VAULT_ADDR.
 func SatelliteEnvParse(name, backendType string) (prefix, suffix string, ok bool) {
 	if !strings.HasPrefix(name, satelliteEnvPrefix) {
 		return "", "", false
@@ -134,7 +134,7 @@ func SatelliteEnvTemplate(backendType, suffix string) string {
 	return SatelliteEnvName(SatelliteEnvPrefixPlaceholder, backendType, suffix)
 }
 
-// SatelliteEnvTypeSegment is the "_VAULT_" in AGENT_TEAM_VAULT_VAULT_ADDR: what
+// SatelliteEnvTypeSegment is the "_VAULT_" in SATELLITE_TEAM_VAULT_VAULT_ADDR: what
 // tells a backend's prefix from a setting's suffix.
 func SatelliteEnvTypeSegment(backendType string) string {
 	return "_" + strings.ToUpper(backendType) + "_"

@@ -431,7 +431,7 @@ func TestOpen_AnSatelliteTakesTheOpenValuesItsTargetsMatch(t *testing.T) {
 			defer cleanup()
 			ctx := context.Background()
 			satellite := fixture.client.Satellite.Create().
-				SetPublicID(uuid.New()).SetName("agent").SetIsActive(true).
+				SetPublicID(uuid.New()).SetName("satellite").SetIsActive(true).
 				SetTargets(tc.targets).SetLastSeen(time.Now()).
 				SetOrganizationID(fixture.org.ID).
 				SaveX(ctx)

@@ -1,7 +1,7 @@
-.PHONY: all clean build-api build-agent build-worker build-seeder build-dimensions build-cli build-init test
+.PHONY: all clean build-api build-satellite build-worker build-seeder build-dimensions build-cli build-init test
 
 # Default target - build all binaries
-all: build-api build-agent build-worker build-seeder build-dimensions build-cli build-init
+all: build-api build-satellite build-worker build-seeder build-dimensions build-cli build-init
 
 # Create bin directory if it doesn't exist
 bin:
@@ -12,10 +12,10 @@ build-api: bin
 	@echo "Building API server..."
 	@go build -o bin/api ./cmd/api
 
-# Build agent
-build-agent: bin
-	@echo "Building agent..."
-	@go build -o bin/agent ./cmd/agent
+# Build satellite
+build-satellite: bin
+	@echo "Building satellite..."
+	@go build -o bin/satellite ./cmd/satellite
 
 # Build worker
 build-worker: bin

@@ -18,7 +18,7 @@ const AREA_LABELS: Record<string, string> = {
   settings: 'Administration',
   users: 'Members',
   'api-keys': 'API Keys',
-  agents: 'Agents',
+  satellites: 'Satellites',
   'secret-backends': 'Secret Backends',
 };
 

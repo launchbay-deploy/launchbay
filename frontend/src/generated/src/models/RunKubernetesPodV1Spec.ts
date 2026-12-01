@@ -38,7 +38,7 @@ export interface RunKubernetesPodV1Spec {
      */
     skip_pod_deletion?: RunKubernetesPodV1SpecSkipPodDeletionEnum;
     /**
-     * How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies.
+     * How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies.
      * @type {number}
      * @memberof RunKubernetesPodV1Spec
      */

@@ -100,7 +100,7 @@ func vaultResolver(t *testing.T, vault *fakeVault) *VaultResolver {
 	// The existing tests all use a backend called "team-vault".
 	return NewVaultResolver(vault.server.Client(), map[string]VaultConfig{
 		secretref.BackendEnvPrefix("team-vault"): NewVaultConfig(map[string]string{
-			"ADDR": vault.server.URL, "ROLE": "launchbay-agent", "TOKEN_PATH": tokenPath,
+			"ADDR": vault.server.URL, "ROLE": "launchbay-satellite", "TOKEN_PATH": tokenPath,
 		}),
 	})
 }
@@ -124,8 +124,8 @@ func TestVaultResolver_LogsInAndReadsTheNamedField(t *testing.T) {
 
 	assert.Equal(t, map[string]string{"__LB_SECRET_0000000000000001__": "hunter2"}, values)
 	assert.Equal(t, "auth/kubernetes", vault.authPath, "the Kubernetes auth method is the default mount")
-	assert.Equal(t, "launchbay-agent", vault.role)
-	assert.Equal(t, "sa-jwt", vault.jwt, "the service account token is what proves the agent's identity")
+	assert.Equal(t, "launchbay-satellite", vault.role)
+	assert.Equal(t, "sa-jwt", vault.jwt, "the service account token is what proves the satellite's identity")
 	assert.Equal(t, []string{"secret/data/app/db"}, vault.reads, "a KV v2 read goes through the mount's data path")
 }
 
@@ -148,7 +148,7 @@ func TestVaultResolver_ReusesOneLoginForEveryRead(t *testing.T) {
 		}, values)
 	}
 
-	assert.Equal(t, 1, vault.logins, "the agent keeps its Vault token rather than logging in per secret")
+	assert.Equal(t, 1, vault.logins, "the satellite keeps its Vault token rather than logging in per secret")
 }
 
 func TestVaultResolver_ARefusedLoginNamesTheSecretNotThePath(t *testing.T) {
@@ -163,7 +163,7 @@ func TestVaultResolver_ARefusedLoginNamesTheSecretNotThePath(t *testing.T) {
 	assert.Contains(t, err.Error(), "DB_PASSWORD")
 	assert.Contains(t, err.Error(), "application scope")
 	assert.NotContains(t, err.Error(), "app/db", "where the value lives is not for the deploy log")
-	assert.NotContains(t, err.Error(), "sa-jwt", "nor is the credential the agent logged in with")
+	assert.NotContains(t, err.Error(), "sa-jwt", "nor is the credential the satellite logged in with")
 	assert.NotContains(t, err.Error(), "service account not authorized",
 		"what Vault puts in a response body is Vault's choice, so none of it is repeated")
 }
@@ -188,7 +188,7 @@ func TestVaultResolver_AMissingPathOrFieldIsUnresolvable(t *testing.T) {
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "DB_PASSWORD")
 			assert.NotContains(t, err.Error(), "hunter2")
-			assert.NotContains(t, err.Error(), "hvs.minted", "the agent's Vault token stays in memory")
+			assert.NotContains(t, err.Error(), "hvs.minted", "the satellite's Vault token stays in memory")
 		})
 	}
 }
@@ -227,7 +227,7 @@ func TestVaultResolver_AnExpiredTokenIsRenewed(t *testing.T) {
 
 func TestVaultResolver_NeedsAnAddressAndRole(t *testing.T) {
 	for _, config := range []VaultConfig{
-		NewVaultConfig(map[string]string{"ROLE": "launchbay-agent"}),
+		NewVaultConfig(map[string]string{"ROLE": "launchbay-satellite"}),
 		NewVaultConfig(map[string]string{"ADDR": "https://vault.example.com"}),
 	} {
 		resolver := NewVaultResolver(nil, map[string]VaultConfig{"TEAM_VAULT": config})
@@ -242,7 +242,7 @@ func TestVaultResolver_ReportsAnUnreadableServiceAccountToken(t *testing.T) {
 	vault := newFakeVault(t)
 	resolver := NewVaultResolver(vault.server.Client(), map[string]VaultConfig{
 		secretref.BackendEnvPrefix("team-vault"): NewVaultConfig(map[string]string{
-			"ADDR": vault.server.URL, "ROLE": "launchbay-agent",
+			"ADDR": vault.server.URL, "ROLE": "launchbay-satellite",
 			"TOKEN_PATH": filepath.Join(t.TempDir(), "absent"),
 		}),
 	})
@@ -336,8 +336,8 @@ func TestVaultResolver_ReadsEachBackendFromItsOwnVault(t *testing.T) {
 	require.NoError(t, os.WriteFile(tokenPath, []byte("sa-jwt"), 0o600))
 
 	resolver := NewVaultResolver(nil, map[string]VaultConfig{
-		"TEAM_VAULT":    NewVaultConfig(map[string]string{"ADDR": team.server.URL, "ROLE": "launchbay-agent", "TOKEN_PATH": tokenPath}),
-		"FINANCE_VAULT": NewVaultConfig(map[string]string{"ADDR": finance.server.URL, "ROLE": "launchbay-agent", "TOKEN_PATH": tokenPath}),
+		"TEAM_VAULT":    NewVaultConfig(map[string]string{"ADDR": team.server.URL, "ROLE": "launchbay-satellite", "TOKEN_PATH": tokenPath}),
+		"FINANCE_VAULT": NewVaultConfig(map[string]string{"ADDR": finance.server.URL, "ROLE": "launchbay-satellite", "TOKEN_PATH": tokenPath}),
 	})
 
 	fromTeam, err := resolver.ResolveTokens(context.Background(), &satellitemsg.ExecuteJobMessage{},
@@ -362,7 +362,7 @@ func TestVaultResolver_RoutesByThePrefixOfTheBackendName(t *testing.T) {
 	require.NoError(t, os.WriteFile(tokenPath, []byte("sa-jwt"), 0o600))
 
 	resolver := NewVaultResolver(nil, map[string]VaultConfig{
-		"TEAM_VAULT": NewVaultConfig(map[string]string{"ADDR": vault.server.URL, "ROLE": "launchbay-agent", "TOKEN_PATH": tokenPath}),
+		"TEAM_VAULT": NewVaultConfig(map[string]string{"ADDR": vault.server.URL, "ROLE": "launchbay-satellite", "TOKEN_PATH": tokenPath}),
 	})
 
 	values, err := resolver.ResolveTokens(context.Background(), &satellitemsg.ExecuteJobMessage{},
@@ -382,7 +382,7 @@ func TestVaultResolver_AnUnconfiguredBackendNamesWhatToSet(t *testing.T) {
 
 	assert.Contains(t, err.Error(), "DB_PASSWORD", "the secret is named")
 	assert.Contains(t, err.Error(), "team-vault", "and so is the backend")
-	assert.Contains(t, err.Error(), "AGENT_TEAM_VAULT_VAULT_ADDR", "and the variable to set")
+	assert.Contains(t, err.Error(), "SATELLITE_TEAM_VAULT_VAULT_ADDR", "and the variable to set")
 	assert.NotContains(t, err.Error(), "app/db", "but not where the value lives")
 }
 

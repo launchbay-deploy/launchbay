@@ -13,74 +13,74 @@
  */
 
 import { mapValues } from '../runtime';
-import type { CurrentAgentJob } from './CurrentAgentJob';
+import type { CurrentSatelliteJob } from './CurrentSatelliteJob';
 import {
-    CurrentAgentJobFromJSON,
-    CurrentAgentJobFromJSONTyped,
-    CurrentAgentJobToJSON,
-    CurrentAgentJobToJSONTyped,
-} from './CurrentAgentJob';
+    CurrentSatelliteJobFromJSON,
+    CurrentSatelliteJobFromJSONTyped,
+    CurrentSatelliteJobToJSON,
+    CurrentSatelliteJobToJSONTyped,
+} from './CurrentSatelliteJob';
 
 /**
  * 
  * @export
- * @interface AgentListResponseModel
+ * @interface SatelliteListResponseModel
  */
-export interface AgentListResponseModel {
+export interface SatelliteListResponseModel {
     /**
-     * Agent capabilities (e.g., docker, kubernetespod, argoworkflow)
+     * Satellite capabilities (e.g., docker, kubernetespod, argoworkflow)
      * @type {Array<string>}
-     * @memberof AgentListResponseModel
+     * @memberof SatelliteListResponseModel
      */
     capabilities: Array<string> | null;
     /**
      * Currently executing job, if any
-     * @type {CurrentAgentJob}
-     * @memberof AgentListResponseModel
+     * @type {CurrentSatelliteJob}
+     * @memberof SatelliteListResponseModel
      */
-    current_job?: CurrentAgentJob;
+    current_job?: CurrentSatelliteJob;
     /**
-     * When the agent first connected
+     * When the satellite first connected
      * @type {Date}
-     * @memberof AgentListResponseModel
+     * @memberof SatelliteListResponseModel
      */
     first_seen?: Date;
     /**
      * 
      * @type {string}
-     * @memberof AgentListResponseModel
+     * @memberof SatelliteListResponseModel
      */
     id: string;
     /**
-     * Whether the agent is currently connected
+     * Whether the satellite is currently connected
      * @type {boolean}
-     * @memberof AgentListResponseModel
+     * @memberof SatelliteListResponseModel
      */
     is_active: boolean;
     /**
-     * When the agent was last seen (last heartbeat)
+     * When the satellite was last seen (last heartbeat)
      * @type {Date}
-     * @memberof AgentListResponseModel
+     * @memberof SatelliteListResponseModel
      */
     last_seen?: Date;
     /**
-     * Agent name
+     * Satellite name
      * @type {string}
-     * @memberof AgentListResponseModel
+     * @memberof SatelliteListResponseModel
      */
     name: string;
     /**
-     * Target labels for this agent (e.g., {'env': ['prod'], 'region': ['us-east']})
+     * Target labels for this satellite (e.g., {'env': ['prod'], 'region': ['us-east']})
      * @type {{ [key: string]: Array<string> | null; }}
-     * @memberof AgentListResponseModel
+     * @memberof SatelliteListResponseModel
      */
     targets?: { [key: string]: Array<string> | null; };
 }
 
 /**
- * Check if a given object implements the AgentListResponseModel interface.
+ * Check if a given object implements the SatelliteListResponseModel interface.
  */
-export function instanceOfAgentListResponseModel(value: object): value is AgentListResponseModel {
+export function instanceOfSatelliteListResponseModel(value: object): value is SatelliteListResponseModel {
     if (!('capabilities' in value) || value['capabilities'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('is_active' in value) || value['is_active'] === undefined) return false;
@@ -88,18 +88,18 @@ export function instanceOfAgentListResponseModel(value: object): value is AgentL
     return true;
 }
 
-export function AgentListResponseModelFromJSON(json: any): AgentListResponseModel {
-    return AgentListResponseModelFromJSONTyped(json, false);
+export function SatelliteListResponseModelFromJSON(json: any): SatelliteListResponseModel {
+    return SatelliteListResponseModelFromJSONTyped(json, false);
 }
 
-export function AgentListResponseModelFromJSONTyped(json: any, ignoreDiscriminator: boolean): AgentListResponseModel {
+export function SatelliteListResponseModelFromJSONTyped(json: any, ignoreDiscriminator: boolean): SatelliteListResponseModel {
     if (json == null) {
         return json;
     }
     return {
         
         'capabilities': json['capabilities'] == null ? null : json['capabilities'],
-        'current_job': json['current_job'] == null ? undefined : CurrentAgentJobFromJSON(json['current_job']),
+        'current_job': json['current_job'] == null ? undefined : CurrentSatelliteJobFromJSON(json['current_job']),
         'first_seen': json['first_seen'] == null ? undefined : (new Date(json['first_seen'])),
         'id': json['id'],
         'is_active': json['is_active'],
@@ -109,11 +109,11 @@ export function AgentListResponseModelFromJSONTyped(json: any, ignoreDiscriminat
     };
 }
 
-export function AgentListResponseModelToJSON(json: any): AgentListResponseModel {
-    return AgentListResponseModelToJSONTyped(json, false);
+export function SatelliteListResponseModelToJSON(json: any): SatelliteListResponseModel {
+    return SatelliteListResponseModelToJSONTyped(json, false);
 }
 
-export function AgentListResponseModelToJSONTyped(value?: AgentListResponseModel | null, ignoreDiscriminator: boolean = false): any {
+export function SatelliteListResponseModelToJSONTyped(value?: SatelliteListResponseModel | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -121,7 +121,7 @@ export function AgentListResponseModelToJSONTyped(value?: AgentListResponseModel
     return {
         
         'capabilities': value['capabilities'],
-        'current_job': CurrentAgentJobToJSON(value['current_job']),
+        'current_job': CurrentSatelliteJobToJSON(value['current_job']),
         'first_seen': value['first_seen'] == null ? undefined : ((value['first_seen']).toISOString()),
         'id': value['id'],
         'is_active': value['is_active'],

@@ -64,7 +64,7 @@ func backendCatalogue(store *recordingBackend) map[string]secrets.TypeDefinition
 			Capabilities: secrets.Capabilities{Writable: false, Verifiable: true},
 			Open:         func(map[string]string) (secrets.Backend, error) { return store, nil },
 		},
-		"agent-only": {
+		"satellite-only": {
 			Capabilities:        secrets.Capabilities{Writable: false, Verifiable: false},
 			AlwaysDecentralized: true,
 		},
@@ -76,7 +76,7 @@ func backendInstances() []secrets.InstanceConfig {
 		{Name: "central", Type: "verifiable-store", Centralized: true},
 		{Name: "blind", Type: "blind-store", Centralized: true},
 		{Name: "read-only", Type: "read-only-store", Centralized: true},
-		{Name: "tenant", Type: "agent-only"},
+		{Name: "tenant", Type: "satellite-only"},
 		// The same writable type as "central", but reachable only by a satellite:
 		// this is what isolates the centralized half of the create rule.
 		{Name: "tenant-writable", Type: "verifiable-store"},
@@ -204,12 +204,12 @@ func TestSecretBackends_CreateWithAValueNeedsAWritableCentralizedBackend(t *test
 		assert.Contains(t, recorder.Body.String(), "register an existing path")
 	})
 
-	t.Run("a writable backend only the agent can reach is refused", func(t *testing.T) {
+	t.Run("a writable backend only the satellite can reach is refused", func(t *testing.T) {
 		recorder := fixture.create(t, dto.CreateSecretRequestModel{
 			Name: "B", Value: "hunter2", Backend: "tenant-writable",
 		})
 		require.Equal(t, http.StatusBadRequest, recorder.Code)
-		assert.Contains(t, recorder.Body.String(), "only reachable by the agent",
+		assert.Contains(t, recorder.Body.String(), "only reachable by the satellite",
 			"the message says which half failed")
 	})
 }
@@ -495,7 +495,7 @@ func TestSecretBackends_VaultIsRegisterOnlyThoughTheTypeIsWritable(t *testing.T)
 		assert.False(t, vault.Centralized)
 		assert.True(t, vault.Writable, "Vault accepts writes in principle")
 		assert.True(t, vault.Verifiable, "and a read would confirm a key exists")
-		assert.False(t, vault.CanCreate, "but this instance is the agent's to reach, not Launchbay's")
+		assert.False(t, vault.CanCreate, "but this instance is the satellite's to reach, not Launchbay's")
 		assert.False(t, vault.CanVerify)
 	})
 
@@ -504,7 +504,7 @@ func TestSecretBackends_VaultIsRegisterOnlyThoughTheTypeIsWritable(t *testing.T)
 			Name: "VAULT_PASSWORD", Backend: "team-vault", Value: "hunter2",
 		})
 		require.Equal(t, http.StatusBadRequest, recorder.Code, recorder.Body.String())
-		assert.Contains(t, recorder.Body.String(), "only reachable by the agent")
+		assert.Contains(t, recorder.Body.String(), "only reachable by the satellite")
 		assert.NotContains(t, recorder.Body.String(), "hunter2")
 	})
 

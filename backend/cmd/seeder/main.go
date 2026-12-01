@@ -96,7 +96,7 @@ func Seed(ctx context.Context, client *ent.Client) error {
 	if err != nil {
 		return fmt.Errorf("failed to declare the organization's Vault backend: %w", err)
 	}
-	log.Printf("Declared secret backend: %s (agent settings AGENT_%s_VAULT_*)",
+	log.Printf("Declared secret backend: %s (satellite settings SATELLITE_%s_VAULT_*)",
 		vaultBackend.Name, secretref.BackendEnvPrefix(vaultBackend.Name))
 
 	// Step 2b: Create a login user.
@@ -172,15 +172,15 @@ func Seed(ctx context.Context, client *ent.Client) error {
 	}
 
 	// Step 9: An API key for a satellite to authenticate with.
-	log.Println("Creating agent API key...")
+	log.Println("Creating satellite API key...")
 	satelliteKey, err := seedSatelliteAPIKey(ctx, client, org.ID)
 	if err != nil {
-		return fmt.Errorf("failed to create agent API key: %w", err)
+		return fmt.Errorf("failed to create satellite API key: %w", err)
 	}
 
 	log.Println("\n=== Seeding Summary ===")
 	log.Printf("Organization: %s (%s)", org.DisplayName, org.PublicID)
-	log.Printf("Agent API key: %s", satelliteKey)
+	log.Printf("Satellite API key: %s", satelliteKey)
 	log.Printf("Dimension groups: %d", len(dimensionGroups))
 	log.Printf("Application groups: %d", len(applicationGroups))
 	log.Printf("Applications: %d", totalApps)
@@ -239,12 +239,12 @@ func seedValue() int64 {
 // seedSatelliteAPIKey creates the key a satellite authenticates with, and returns it.
 //
 // This is the only moment the key exists in readable form: the row holds a
-// bcrypt hash, and no endpoint will ever show it again. SEED_AGENT_API_KEY
+// bcrypt hash, and no endpoint will ever show it again. SEED_SATELLITE_API_KEY
 // pins it so that a development environment can carry the same value in an
 // satellite's configuration and survive a re-seed; without it a random one is
 // generated and printed, which is what the real create endpoint does.
 func seedSatelliteAPIKey(ctx context.Context, client *ent.Client, orgID int) (string, error) {
-	key := os.Getenv("SEED_AGENT_API_KEY")
+	key := os.Getenv("SEED_SATELLITE_API_KEY")
 
 	var prefix, hash string
 	var err error
@@ -255,15 +255,15 @@ func seedSatelliteAPIKey(ctx context.Context, client *ent.Client, orgID int) (st
 		}
 	} else {
 		if prefix, err = auth.ExtractKeyPrefix(key); err != nil {
-			return "", fmt.Errorf("SEED_AGENT_API_KEY is not a LaunchBay API key: %w", err)
+			return "", fmt.Errorf("SEED_SATELLITE_API_KEY is not a LaunchBay API key: %w", err)
 		}
 		if hash, err = auth.HashAPIKey(key); err != nil {
-			return "", fmt.Errorf("failed to hash SEED_AGENT_API_KEY: %w", err)
+			return "", fmt.Errorf("failed to hash SEED_SATELLITE_API_KEY: %w", err)
 		}
 	}
 
 	if _, err := client.APIKey.Create().
-		SetName(envOr("SEED_AGENT_NAME", "dev-agent")).
+		SetName(envOr("SEED_SATELLITE_NAME", "dev-satellite")).
 		SetKeyHash(hash).
 		SetKeyPrefix(prefix).
 		SetOrganizationID(orgID).
@@ -370,7 +370,7 @@ func ClearDatabase(ctx context.Context, client *ent.Client) error {
 
 	// Delete SatelliteJobs (has FK to Satellite)
 	if _, err := client.SatelliteJob.Delete().Exec(ctx); err != nil {
-		return fmt.Errorf("failed to delete agent jobs: %w", err)
+		return fmt.Errorf("failed to delete satellite jobs: %w", err)
 	}
 
 	// Delete DeploySteps
@@ -396,7 +396,7 @@ func ClearDatabase(ctx context.Context, client *ent.Client) error {
 
 	// Delete Satellites (has FK to Organization and Instance)
 	if _, err := client.Satellite.Delete().Exec(ctx); err != nil {
-		return fmt.Errorf("failed to delete agents: %w", err)
+		return fmt.Errorf("failed to delete satellites: %w", err)
 	}
 
 	// Instances are deliberately left alone. A row there is not seed data: it
@@ -404,7 +404,7 @@ func ClearDatabase(ctx context.Context, client *ent.Client) error {
 	// that process for as long as it lives. Deleting one leaves the API
 	// holding an id that no longer exists, and every satellite that connects
 	// afterwards is refused by the foreign key with a message about
-	// "agents_instances_agents" that says nothing about the cause.
+	// "satellites_instances_satellites" that says nothing about the cause.
 	//
 	// Satellites above point at instances, so they still have to go first.
 

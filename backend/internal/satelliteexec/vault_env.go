@@ -8,10 +8,10 @@ import (
 
 // The shape of a named backend's Vault settings:
 //
-//	AGENT_<PREFIX>_VAULT_ADDR
-//	AGENT_<PREFIX>_VAULT_ROLE
-//	AGENT_<PREFIX>_VAULT_AUTH_MOUNT
-//	AGENT_<PREFIX>_VAULT_TOKEN_PATH
+//	SATELLITE_<PREFIX>_VAULT_ADDR
+//	SATELLITE_<PREFIX>_VAULT_ROLE
+//	SATELLITE_<PREFIX>_VAULT_AUTH_MOUNT
+//	SATELLITE_<PREFIX>_VAULT_TOKEN_PATH
 //
 // where <PREFIX> is the backend's name uppercased with hyphens as underscores.
 //

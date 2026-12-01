@@ -26,7 +26,7 @@ func ValidateBackendName(name string) error {
 // BackendEnvPrefix is the environment variable fragment a backend's name maps
 // to: uppercased, with hyphens as underscores. A satellite reads a backend's
 // configuration from variables built on it, such as
-// AGENT_TEAM_VAULT_VAULT_ADDR for a backend named "team-vault".
+// SATELLITE_TEAM_VAULT_VAULT_ADDR for a backend named "team-vault".
 //
 // It is deliberately not injective: "team-vault" and "team_vault" both become
 // TEAM_VAULT. That is why two backends are compared by prefix rather than by

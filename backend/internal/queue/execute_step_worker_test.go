@@ -852,7 +852,7 @@ func TestExecuteStepWorker_SatelliteJobTimeout_MarksStepAsFailed(t *testing.T) {
 	require.NoError(t, err)
 
 	// Create satellite with matching targets
-	satellite := createTestSatellite(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
+	satellite := createTestSatellite(t, ctx, client, org.ID, "test-satellite", true, map[string][]string{"env": {"test"}})
 
 	// Create satellite job with "timeout" status (simulating a timed out pod execution)
 	satelliteJob := createTestSatelliteJob(t, ctx, client, satellite.ID, deploy.ID, step.ID, org.ID, "timeout")
@@ -875,7 +875,7 @@ func TestExecuteStepWorker_SatelliteJobTimeout_MarksStepAsFailed(t *testing.T) {
 	// Verify the step is marked as failed
 	updatedStep, err := client.DeployStep.Get(ctx, step.ID)
 	require.NoError(t, err)
-	assert.Equal(t, deploystep.StatusFailure, updatedStep.Status, "step should be marked as failure when agent job times out")
+	assert.Equal(t, deploystep.StatusFailure, updatedStep.Status, "step should be marked as failure when satellite job times out")
 
 	// Verify deploy hook status is set to failure
 	updatedDeploy, err := client.Deploy.Get(ctx, deploy.ID)
@@ -911,7 +911,7 @@ func TestExecuteStepWorker_SatelliteJobFailed_MarksStepAsFailed(t *testing.T) {
 	require.NoError(t, err)
 
 	// Create satellite with matching targets
-	satellite := createTestSatellite(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
+	satellite := createTestSatellite(t, ctx, client, org.ID, "test-satellite", true, map[string][]string{"env": {"test"}})
 
 	// Create satellite job with "failed" status
 	satelliteJob := createTestSatelliteJob(t, ctx, client, satellite.ID, deploy.ID, step.ID, org.ID, "failed")
@@ -933,7 +933,7 @@ func TestExecuteStepWorker_SatelliteJobFailed_MarksStepAsFailed(t *testing.T) {
 	// Verify the step is marked as failed
 	updatedStep, err := client.DeployStep.Get(ctx, step.ID)
 	require.NoError(t, err)
-	assert.Equal(t, deploystep.StatusFailure, updatedStep.Status, "step should be marked as failure when agent job fails")
+	assert.Equal(t, deploystep.StatusFailure, updatedStep.Status, "step should be marked as failure when satellite job fails")
 }
 
 // TestExecuteStepWorker_SatelliteJobCompleted_MarksStepAsSuccess tests that when a satellite job
@@ -964,7 +964,7 @@ func TestExecuteStepWorker_SatelliteJobCompleted_MarksStepAsSuccess(t *testing.T
 	require.NoError(t, err)
 
 	// Create satellite with matching targets
-	satellite := createTestSatellite(t, ctx, client, org.ID, "test-agent", true, map[string][]string{"env": {"test"}})
+	satellite := createTestSatellite(t, ctx, client, org.ID, "test-satellite", true, map[string][]string{"env": {"test"}})
 
 	// Create satellite job with "completed" status
 	satelliteJob := createTestSatelliteJob(t, ctx, client, satellite.ID, deploy.ID, step.ID, org.ID, "completed")
@@ -986,7 +986,7 @@ func TestExecuteStepWorker_SatelliteJobCompleted_MarksStepAsSuccess(t *testing.T
 	// Verify the step is marked as success
 	updatedStep, err := client.DeployStep.Get(ctx, step.ID)
 	require.NoError(t, err)
-	assert.Equal(t, deploystep.StatusSuccess, updatedStep.Status, "step should be marked as success when agent job completes")
+	assert.Equal(t, deploystep.StatusSuccess, updatedStep.Status, "step should be marked as success when satellite job completes")
 }
 
 // TestExecuteStepWorker_TemplateVariables tests that template variables are passed

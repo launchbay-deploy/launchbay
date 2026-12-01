@@ -44,12 +44,12 @@ kubectl apply -f hacking/k8s/postgres/
 echo "📦 Deploying NATS..."
 kubectl apply -f hacking/k8s/nats/
 
-# The agent's identity and its API key, before anything that references them:
+# The satellite's identity and its API key, before anything that references them:
 # the seeder hashes that key, and Vault's role binds to the service account by
-# name. The agent itself is deployed after seeding, by ./hacking/agent.sh.
-echo "📦 Deploying agent identity..."
-kubectl apply -f hacking/k8s/agent/rbac.yml
-kubectl apply -f hacking/k8s/agent/secret.yml
+# name. The satellite itself is deployed after seeding, by ./hacking/satellite.sh.
+echo "📦 Deploying satellite identity..."
+kubectl apply -f hacking/k8s/satellite/rbac.yml
+kubectl apply -f hacking/k8s/satellite/secret.yml
 
 echo "📦 Deploying Vault..."
 kubectl apply -f hacking/k8s/vault/rbac.yml
@@ -102,4 +102,4 @@ echo "  - Frontend: http://launchbay-frontend.localhost:8080"
 echo "  - Postgres: kubectl -n ${NAMESPACE} port-forward svc/postgres 5432:5432"
 echo "  - NATS:     kubectl -n ${NAMESPACE} port-forward svc/nats 4222:4222"
 echo "  - Vault UI: http://launchbay-vault.localhost:8080"
-echo "  - Vault:    ./hacking/vault.sh   (root token and agent settings)"
+echo "  - Vault:    ./hacking/vault.sh   (root token and satellite settings)"

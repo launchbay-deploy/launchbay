@@ -32,13 +32,13 @@ export interface CreateOrganizationBackendRequestModel {
      */
     description?: string;
     /**
-     * How secrets refer to this backend. It also names the settings an agent reads for it, so it must start with a letter and hold only letters, digits, hyphens and underscores.
+     * How secrets refer to this backend. It also names the settings a satellite reads for it, so it must start with a letter and hold only letters, digits, hyphens and underscores.
      * @type {string}
      * @memberof CreateOrganizationBackendRequestModel
      */
     name: string;
     /**
-     * The backend type, which chooses the resolver an agent uses.
+     * The backend type, which chooses the resolver a satellite uses.
      * @type {string}
      * @memberof CreateOrganizationBackendRequestModel
      */

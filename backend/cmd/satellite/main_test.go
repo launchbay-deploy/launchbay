@@ -137,7 +137,7 @@ func TestBuildWebSocketURL(t *testing.T) {
 			name:                 "No capabilities",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
-			satelliteName:        "test-agent",
+			satelliteName:        "test-satellite",
 			satelliteID:          "",
 			capabilities:         []string{},
 			expectedCapabilities: "",
@@ -146,7 +146,7 @@ func TestBuildWebSocketURL(t *testing.T) {
 			name:                 "Single capability",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
-			satelliteName:        "test-agent",
+			satelliteName:        "test-satellite",
 			satelliteID:          "",
 			capabilities:         []string{"docker"},
 			expectedCapabilities: "docker",
@@ -155,7 +155,7 @@ func TestBuildWebSocketURL(t *testing.T) {
 			name:                 "Multiple capabilities as array",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
-			satelliteName:        "test-agent",
+			satelliteName:        "test-satellite",
 			satelliteID:          "",
 			capabilities:         []string{"docker", "kubernetespod"},
 			expectedCapabilities: "docker,kubernetespod",
@@ -164,7 +164,7 @@ func TestBuildWebSocketURL(t *testing.T) {
 			name:                 "All three capabilities",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
-			satelliteName:        "test-agent",
+			satelliteName:        "test-satellite",
 			satelliteID:          "",
 			capabilities:         []string{"docker", "kubernetespod", "argoworkflow"},
 			expectedCapabilities: "docker,kubernetespod,argoworkflow",
@@ -173,7 +173,7 @@ func TestBuildWebSocketURL(t *testing.T) {
 			name:                 "Comma-separated in single flag",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
-			satelliteName:        "test-agent",
+			satelliteName:        "test-satellite",
 			satelliteID:          "",
 			capabilities:         []string{"docker,kubernetespod"},
 			expectedCapabilities: "docker,kubernetespod",
@@ -182,7 +182,7 @@ func TestBuildWebSocketURL(t *testing.T) {
 			name:                 "Mixed array and comma-separated",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
-			satelliteName:        "test-agent",
+			satelliteName:        "test-satellite",
 			satelliteID:          "",
 			capabilities:         []string{"docker", "kubernetespod,argoworkflow"},
 			expectedCapabilities: "docker,kubernetespod,argoworkflow",
@@ -191,7 +191,7 @@ func TestBuildWebSocketURL(t *testing.T) {
 			name:                 "With spaces (should be trimmed)",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
-			satelliteName:        "test-agent",
+			satelliteName:        "test-satellite",
 			satelliteID:          "",
 			capabilities:         []string{"docker, kubernetespod , argoworkflow"},
 			expectedCapabilities: "docker,kubernetespod,argoworkflow",
@@ -200,17 +200,17 @@ func TestBuildWebSocketURL(t *testing.T) {
 			name:                 "Empty values filtered out",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
-			satelliteName:        "test-agent",
+			satelliteName:        "test-satellite",
 			satelliteID:          "",
 			capabilities:         []string{"docker", "", "kubernetespod"},
 			expectedCapabilities: "docker,kubernetespod",
 		},
 		{
-			name:                 "With agent_id (reconnect)",
+			name:                 "With satellite_id (reconnect)",
 			serverAddr:           "localhost:8080",
 			orgID:                "org123",
 			satelliteName:        "",
-			satelliteID:          "agent-uuid-123",
+			satelliteID:          "satellite-uuid-123",
 			capabilities:         []string{"docker", "kubernetespod"},
 			expectedCapabilities: "docker,kubernetespod",
 		},
@@ -251,7 +251,7 @@ func TestBuildWebSocketURL(t *testing.T) {
 			}
 
 			// Verify path
-			expectedPath := "/api/v1/organizations/" + tt.orgID + "/agents/ws"
+			expectedPath := "/api/v1/organizations/" + tt.orgID + "/satellites/ws"
 			if parsedURL.Path != expectedPath {
 				t.Errorf("Expected path %s, got: %s", expectedPath, parsedURL.Path)
 			}
@@ -264,10 +264,10 @@ func TestBuildWebSocketURL(t *testing.T) {
 				t.Errorf("Expected token=%s, got: %s", testToken.String(), query.Get("token"))
 			}
 
-			// Verify agent_id or name parameter
+			// Verify satellite_id or name parameter
 			if tt.satelliteID != "" {
-				if query.Get("agent_id") != tt.satelliteID {
-					t.Errorf("Expected agent_id=%s, got: %s", tt.satelliteID, query.Get("agent_id"))
+				if query.Get("satellite_id") != tt.satelliteID {
+					t.Errorf("Expected satellite_id=%s, got: %s", tt.satelliteID, query.Get("satellite_id"))
 				}
 			} else if tt.satelliteName != "" {
 				if query.Get("name") != tt.satelliteName {

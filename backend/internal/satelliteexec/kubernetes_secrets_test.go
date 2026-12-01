@@ -124,7 +124,7 @@ func TestLazyKubernetesResolver_OpensOnlyWhenNeeded(t *testing.T) {
 	values, err := resolver.ResolveTokens(context.Background(), &satellitemsg.ExecuteJobMessage{}, nil)
 	require.NoError(t, err)
 	assert.Empty(t, values)
-	assert.Zero(t, opened, "an agent with no cluster secret to read needs no cluster")
+	assert.Zero(t, opened, "a satellite with no cluster secret to read needs no cluster")
 
 	for i := 0; i < 3; i++ {
 		values, err = resolver.ResolveTokens(context.Background(), &satellitemsg.ExecuteJobMessage{},
@@ -152,5 +152,5 @@ func TestLazyKubernetesResolver_AFailedOpenIsRetried(t *testing.T) {
 
 	values, err := resolver.ResolveTokens(context.Background(), &satellitemsg.ExecuteJobMessage{}, k8sToken("deploys/app-credentials/password"))
 	require.NoError(t, err)
-	assert.Equal(t, "hunter2", values["__LB_SECRET_0000000000000001__"], "a transient failure does not poison the agent")
+	assert.Equal(t, "hunter2", values["__LB_SECRET_0000000000000001__"], "a transient failure does not poison the satellite")
 }

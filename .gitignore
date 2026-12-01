@@ -6,7 +6,7 @@ deployment-config.json
 bin/
 /backend/api
 /backend/worker
-/backend/agent
+/backend/satellite
 launchbaydeploy-private-key.pem
 .env
 .envrc

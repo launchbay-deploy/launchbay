@@ -11,34 +11,34 @@ import (
 
 func TestVaultConfigsFromEnvironment(t *testing.T) {
 	environment := []string{
-		"AGENT_TEAM_VAULT_VAULT_ADDR=https://team.example.com",
-		"AGENT_TEAM_VAULT_VAULT_ROLE=launchbay-agent",
-		"AGENT_FINANCE_VAULT_VAULT_ADDR=https://finance.example.com",
-		"AGENT_FINANCE_VAULT_VAULT_ROLE=finance-agent",
-		"AGENT_FINANCE_VAULT_VAULT_AUTH_MOUNT=k8s",
-		"AGENT_FINANCE_VAULT_VAULT_TOKEN_PATH=/var/run/other/token",
-		"AGENT_ORG_ID=irrelevant",
+		"SATELLITE_TEAM_VAULT_VAULT_ADDR=https://team.example.com",
+		"SATELLITE_TEAM_VAULT_VAULT_ROLE=launchbay-satellite",
+		"SATELLITE_FINANCE_VAULT_VAULT_ADDR=https://finance.example.com",
+		"SATELLITE_FINANCE_VAULT_VAULT_ROLE=finance-satellite",
+		"SATELLITE_FINANCE_VAULT_VAULT_AUTH_MOUNT=k8s",
+		"SATELLITE_FINANCE_VAULT_VAULT_TOKEN_PATH=/var/run/other/token",
+		"SATELLITE_ORG_ID=irrelevant",
 		"PATH=/usr/bin",
 	}
 
 	configs := VaultConfigsFromEnvironment(environment)
 
-	assert.Equal(t, NewVaultConfig(map[string]string{"ADDR": "https://team.example.com", "ROLE": "launchbay-agent"}), configs["TEAM_VAULT"])
-	assert.Equal(t, NewVaultConfig(map[string]string{"ADDR": "https://finance.example.com", "ROLE": "finance-agent", "AUTH_MOUNT": "k8s", "TOKEN_PATH": "/var/run/other/token"}), configs["FINANCE_VAULT"])
+	assert.Equal(t, NewVaultConfig(map[string]string{"ADDR": "https://team.example.com", "ROLE": "launchbay-satellite"}), configs["TEAM_VAULT"])
+	assert.Equal(t, NewVaultConfig(map[string]string{"ADDR": "https://finance.example.com", "ROLE": "finance-satellite", "AUTH_MOUNT": "k8s", "TOKEN_PATH": "/var/run/other/token"}), configs["FINANCE_VAULT"])
 	assert.Len(t, configs, 2, "nothing else in the environment is a backend")
 }
 
 // The address is what declares a backend. A stray role on its own is a
 // half-configured backend, and saying so beats resolving against nothing.
 func TestVaultConfigsFromEnvironment_ARoleWithoutAnAddressStillCounts(t *testing.T) {
-	configs := VaultConfigsFromEnvironment([]string{"AGENT_TEAM_VAULT_VAULT_ROLE=r"})
+	configs := VaultConfigsFromEnvironment([]string{"SATELLITE_TEAM_VAULT_VAULT_ROLE=r"})
 	assert.Equal(t, NewVaultConfig(map[string]string{"ROLE": "r"}), configs["TEAM_VAULT"])
 }
 
 func TestVaultConfigsFromEnvironment_IgnoresTheUnprefixedSettings(t *testing.T) {
-	// AGENT_VAULT_ADDR was the single-Vault setting and no longer exists.
+	// SATELLITE_VAULT_ADDR was the single-Vault setting and no longer exists.
 	// Reading it as a backend named "" would resurrect the fallback.
-	configs := VaultConfigsFromEnvironment([]string{"AGENT_VAULT_ADDR=https://vault.example.com"})
+	configs := VaultConfigsFromEnvironment([]string{"SATELLITE_VAULT_ADDR=https://vault.example.com"})
 	assert.Empty(t, configs)
 }
 
@@ -94,7 +94,7 @@ func TestVaultConfig_CompleteFollowsTheCatalogue(t *testing.T) {
 // An optional setting falls back to the value the catalogue promises, so what
 // the UI prints as the default is what the satellite actually uses.
 func TestVaultConfig_DefaultsComeFromTheCatalogue(t *testing.T) {
-	config := NewVaultConfig(map[string]string{"ADDR": "https://vault", "ROLE": "agent"})
+	config := NewVaultConfig(map[string]string{"ADDR": "https://vault", "ROLE": "satellite"})
 
 	assert.Equal(t, secretref.DefaultVaultAuthMount, config.AuthMount())
 	assert.Equal(t, secretref.DefaultServiceAccountTokenPath, config.TokenPath())

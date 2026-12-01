@@ -13,13 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
-import type { AgentSettingResponseModel } from './AgentSettingResponseModel';
+import type { SatelliteSettingResponseModel } from './SatelliteSettingResponseModel';
 import {
-    AgentSettingResponseModelFromJSON,
-    AgentSettingResponseModelFromJSONTyped,
-    AgentSettingResponseModelToJSON,
-    AgentSettingResponseModelToJSONTyped,
-} from './AgentSettingResponseModel';
+    SatelliteSettingResponseModelFromJSON,
+    SatelliteSettingResponseModelFromJSONTyped,
+    SatelliteSettingResponseModelToJSON,
+    SatelliteSettingResponseModelToJSONTyped,
+} from './SatelliteSettingResponseModel';
 
 /**
  * 
@@ -34,12 +34,6 @@ export interface SecretBackendResponseModel {
      */
     readonly __schema?: string;
     /**
-     * The environment variables an agent must be equipped with for this backend, fully named. Empty when the type needs none.
-     * @type {Array<AgentSettingResponseModel>}
-     * @memberof SecretBackendResponseModel
-     */
-    agent_settings: Array<AgentSettingResponseModel> | null;
-    /**
      * True when a secret may be created here by supplying a value.
      * @type {boolean}
      * @memberof SecretBackendResponseModel
@@ -52,7 +46,7 @@ export interface SecretBackendResponseModel {
      */
     can_verify: boolean;
     /**
-     * True when Launchbay itself can reach the backend. A decentralized backend is read only by the agent running the deploy.
+     * True when Launchbay itself can reach the backend. A decentralized backend is read only by the satellite running the deploy.
      * @type {boolean}
      * @memberof SecretBackendResponseModel
      */
@@ -81,6 +75,12 @@ export interface SecretBackendResponseModel {
      * @memberof SecretBackendResponseModel
      */
     owned_by_organization: boolean;
+    /**
+     * The environment variables a satellite must be equipped with for this backend, fully named. Empty when the type needs none.
+     * @type {Array<SatelliteSettingResponseModel>}
+     * @memberof SecretBackendResponseModel
+     */
+    satellite_settings: Array<SatelliteSettingResponseModel> | null;
     /**
      * 
      * @type {string}
@@ -111,12 +111,12 @@ export interface SecretBackendResponseModel {
  * Check if a given object implements the SecretBackendResponseModel interface.
  */
 export function instanceOfSecretBackendResponseModel(value: object): value is SecretBackendResponseModel {
-    if (!('agent_settings' in value) || value['agent_settings'] === undefined) return false;
     if (!('can_create' in value) || value['can_create'] === undefined) return false;
     if (!('can_verify' in value) || value['can_verify'] === undefined) return false;
     if (!('centralized' in value) || value['centralized'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('owned_by_organization' in value) || value['owned_by_organization'] === undefined) return false;
+    if (!('satellite_settings' in value) || value['satellite_settings'] === undefined) return false;
     if (!('type' in value) || value['type'] === undefined) return false;
     if (!('verifiable' in value) || value['verifiable'] === undefined) return false;
     if (!('writable' in value) || value['writable'] === undefined) return false;
@@ -134,7 +134,6 @@ export function SecretBackendResponseModelFromJSONTyped(json: any, ignoreDiscrim
     return {
         
         '__schema': json['$schema'] == null ? undefined : json['$schema'],
-        'agent_settings': (json['agent_settings'] == null ? null : (json['agent_settings'] as Array<any>).map(AgentSettingResponseModelFromJSON)),
         'can_create': json['can_create'],
         'can_verify': json['can_verify'],
         'centralized': json['centralized'],
@@ -142,6 +141,7 @@ export function SecretBackendResponseModelFromJSONTyped(json: any, ignoreDiscrim
         'id': json['id'] == null ? undefined : json['id'],
         'name': json['name'],
         'owned_by_organization': json['owned_by_organization'],
+        'satellite_settings': (json['satellite_settings'] == null ? null : (json['satellite_settings'] as Array<any>).map(SatelliteSettingResponseModelFromJSON)),
         'type': json['type'],
         'unusable_reason': json['unusable_reason'] == null ? undefined : json['unusable_reason'],
         'verifiable': json['verifiable'],
@@ -160,7 +160,6 @@ export function SecretBackendResponseModelToJSONTyped(value?: Omit<SecretBackend
 
     return {
         
-        'agent_settings': (value['agent_settings'] == null ? null : (value['agent_settings'] as Array<any>).map(AgentSettingResponseModelToJSON)),
         'can_create': value['can_create'],
         'can_verify': value['can_verify'],
         'centralized': value['centralized'],
@@ -168,6 +167,7 @@ export function SecretBackendResponseModelToJSONTyped(value?: Omit<SecretBackend
         'id': value['id'],
         'name': value['name'],
         'owned_by_organization': value['owned_by_organization'],
+        'satellite_settings': (value['satellite_settings'] == null ? null : (value['satellite_settings'] as Array<any>).map(SatelliteSettingResponseModelToJSON)),
         'type': value['type'],
         'unusable_reason': value['unusable_reason'],
         'verifiable': value['verifiable'],

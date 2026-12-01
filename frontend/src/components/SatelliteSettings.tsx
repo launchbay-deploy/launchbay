@@ -1,4 +1,4 @@
-import type { AgentSettingResponseModel } from '../generated/src/models';
+import type { SatelliteSettingResponseModel } from '../generated/src/models';
 
 /**
  * The environment variable prefix a backend's name maps to: uppercased, with
@@ -6,7 +6,7 @@ import type { AgentSettingResponseModel } from '../generated/src/models';
  *
  * This mirrors `secretref.BackendEnvPrefix` on the server, and it is the only
  * part of the naming this side knows. Which variables exist, their order and
- * the `AGENT_`/`_VAULT_` scaffolding all arrive from the API, so a setting
+ * the `SATELLITE_`/`_VAULT_` scaffolding all arrive from the API, so a setting
  * added to a backend type shows up here without a frontend change.
  *
  * It exists at all because the create form has to show the names while the
@@ -23,11 +23,11 @@ export function backendEnvPrefix(name: string): string {
  * returns. Only the create form needs this.
  */
 export function resolveSettingNames(
-    settings: AgentSettingResponseModel[],
+    settings: SatelliteSettingResponseModel[],
     backendName: string
-): AgentSettingResponseModel[] {
+): SatelliteSettingResponseModel[] {
     // With no name yet, the placeholder is left standing. Substituting an
-    // empty prefix would print AGENT__VAULT_ADDR, and inventing a specimen
+    // empty prefix would print SATELLITE__VAULT_ADDR, and inventing a specimen
     // name would print a variable that is not the one to set.
     if (!backendName) return settings;
 
@@ -35,13 +35,13 @@ export function resolveSettingNames(
     return settings.map((setting) => ({ ...setting, name: setting.name.replace('{prefix}', prefix) }));
 }
 
-interface AgentSettingsProps {
+interface SatelliteSettingsProps {
     /** Settings whose names are already final. */
-    settings: AgentSettingResponseModel[];
+    settings: SatelliteSettingResponseModel[];
     /**
      * What to say when there are none. There is always a reason, and the
      * reasons differ: Launchbay reads a centralized backend itself, while an
-     * agent reads a Kubernetes Secret from the cluster it already runs in.
+     * satellite reads a Kubernetes Secret from the cluster it already runs in.
      */
     emptyNote: string;
     /** Renders the names as not-yet-real, for a form with no name typed. */
@@ -49,16 +49,16 @@ interface AgentSettingsProps {
 }
 
 /**
- * What an agent must be equipped with for one backend.
+ * What a satellite must be equipped with for one backend.
  *
  * Declaring a backend records that a store exists and does nothing to any
- * agent. Without this, the only way to learn these names is to run a deploy
+ * satellite. Without this, the only way to learn these names is to run a deploy
  * and read the failure, which names them one backend at a time.
  *
  * No settings is a real answer rather than an empty state, which is why the
  * caller has to supply the sentence that says why.
  */
-export function AgentSettings({ settings, emptyNote, provisional = false }: AgentSettingsProps) {
+export function SatelliteSettings({ settings, emptyNote, provisional = false }: SatelliteSettingsProps) {
     if (settings.length === 0) {
         return <p className="text-ui text-muted">{emptyNote}</p>;
     }

@@ -15,7 +15,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 		expected         bool
 	}{
 		{
-			name: "agent not naming a dimension that does not apply to the target",
+			name: "satellite not naming a dimension that does not apply to the target",
 			satelliteTargets: map[string][]string{
 				"env": {"dev"},
 			},
@@ -35,7 +35,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: true,
 		},
 		{
-			name: "agent supports multiple values",
+			name: "satellite supports multiple values",
 			satelliteTargets: map[string][]string{
 				"region": {"us-west-2", "us-east-1"},
 				"env":    {"production", "staging"},
@@ -47,7 +47,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: true,
 		},
 		{
-			name: "agent missing dimension - matches all values (wildcard)",
+			name: "satellite missing dimension - matches all values (wildcard)",
 			satelliteTargets: map[string][]string{
 				"region": {"us-west-2"},
 			},
@@ -58,7 +58,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: true, // Satellite matches because it doesn't specify "env" dimension
 		},
 		{
-			name: "agent has key but not the required value",
+			name: "satellite has key but not the required value",
 			satelliteTargets: map[string][]string{
 				"region": {"us-east-1"},
 			},
@@ -68,7 +68,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: false,
 		},
 		{
-			name: "deploy has no targets - any agent matches",
+			name: "deploy has no targets - any satellite matches",
 			satelliteTargets: map[string][]string{
 				"region": {"us-west-2"},
 			},
@@ -77,7 +77,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 		},
 		{
 			// Unlike logic.MatchesDeployTarget, which refuses this; see SatelliteMatchesTargets.
-			name: "agent names a dimension the deploy target lacks - still matches",
+			name: "satellite names a dimension the deploy target lacks - still matches",
 			satelliteTargets: map[string][]string{
 				"env":     {"production"},
 				"cluster": {"main"},
@@ -88,13 +88,13 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: true,
 		},
 		{
-			name:             "agent has no targets - only matches empty deploy targets",
+			name:             "satellite has no targets - only matches empty deploy targets",
 			satelliteTargets: map[string][]string{},
 			deployTargets:    map[string]string{},
 			expected:         true,
 		},
 		{
-			name:             "agent has no targets - matches all deploy targets (wildcard)",
+			name:             "satellite has no targets - matches all deploy targets (wildcard)",
 			satelliteTargets: map[string][]string{},
 			deployTargets: map[string]string{
 				"region": "us-west-2",
@@ -102,7 +102,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: true, // Satellite with no dimensions matches everything
 		},
 		{
-			name:             "nil agent targets treated as empty - matches all",
+			name:             "nil satellite targets treated as empty - matches all",
 			satelliteTargets: nil,
 			deployTargets: map[string]string{
 				"region": "us-west-2",
@@ -124,7 +124,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: true,
 		},
 		{
-			name: "agent specifies only env - matches any region",
+			name: "satellite specifies only env - matches any region",
 			satelliteTargets: map[string][]string{
 				"env": {"production"},
 			},
@@ -135,7 +135,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: true, // Satellite doesn't specify region, so it matches all regions
 		},
 		{
-			name: "agent specifies only env - does not match different env",
+			name: "satellite specifies only env - does not match different env",
 			satelliteTargets: map[string][]string{
 				"env": {"production"},
 			},
@@ -158,7 +158,7 @@ func TestSatelliteMatchesTargets(t *testing.T) {
 			expected: true, // Satellite matches env, and doesn't specify region/cluster (wildcard)
 		},
 		{
-			name:             "agent naming one open value takes only that value",
+			name:             "satellite naming one open value takes only that value",
 			satelliteTargets: map[string][]string{"branch": {"one"}},
 			deployTargets:    map[string]string{"env": "dev", "branch": "two"},
 			expected:         false,

@@ -1,6 +1,6 @@
 # Logger Package
 
-Shared structured logging package for all LaunchBay services (API, Worker, Agent).
+Shared structured logging package for all LaunchBay services (API, Worker, Satellite).
 
 ## Features
 
@@ -33,7 +33,7 @@ func main() {
     logger.Initialize(logger.Config{
         Level:   cfg.LogLevel,   // "debug", "info", "warn", "error"
         Format:  cfg.LogFormat,  // "json" or "text"
-        Service: "api",          // or "worker", "agent", etc.
+        Service: "api",          // or "worker", "satellite", etc.
     })
 
     logger.Info("Service starting", "version", buildinfo.Version(cfg.APIVersion))
@@ -140,16 +140,16 @@ logger.Info("Processing deploy message", "deploy_id", deployID)
 logger.Error("Deploy failed", "error", err, "deploy_id", deployID)
 ```
 
-### Agent Service
+### Satellite Service
 ```go
 logger.Initialize(logger.Config{
     Level:   "debug",
     Format:  "text",
-    Service: "agent",
+    Service: "satellite",
 })
 
-logger.Info("Agent connected", "agent_id", agentID)
-logger.Debug("Heartbeat sent", "agent_id", agentID)
+logger.Info("Satellite connected", "satellite_id", satelliteID)
+logger.Debug("Heartbeat sent", "satellite_id", satelliteID)
 ```
 
 ## Output Examples

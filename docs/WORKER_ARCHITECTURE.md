@@ -12,7 +12,7 @@ This document describes how the LaunchBay worker system functions, including the
 - [Step Execution Flow](#step-execution-flow)
 - [Variable Rendering](#variable-rendering)
 - [Error Handling](#error-handling)
-- [Agent Integration](#agent-integration)
+- [Satellite Integration](#satellite-integration)
 
 ## Overview
 
@@ -23,7 +23,7 @@ LaunchBay uses a worker-based architecture to process deployments asynchronously
 - **Worker Process**: Processes jobs from the queue, executes deployment steps
 - **Database**: Shared state between API and workers (PostgreSQL)
 - **Queue**: Job queue for async processing (River + PostgreSQL)
-- **Message Bus**: Real-time communication with agents (NATS)
+- **Message Bus**: Real-time communication with satellites (NATS)
 
 ## Core Components
 
@@ -40,9 +40,9 @@ The worker process is responsible for:
 **Key Initialization Steps:**
 1. Load configuration
 2. Connect to PostgreSQL database
-3. Initialize repositories (deploy, agent, step, etc.)
+3. Initialize repositories (deploy, satellite, step, etc.)
 4. Create service instances (deploy service, schema service)
-5. Initialize NATS for agent broadcasts
+5. Initialize NATS for satellite broadcasts
 6. Create worker instances
 7. Start River queue workers
 8. Wait for shutdown signal
@@ -52,8 +52,8 @@ The worker process is responsible for:
 Repositories provide data access abstractions:
 - `DeployRepository`: CRUD operations for deploys
 - `DeployStepRepository`: CRUD operations for deploy steps
-- `AgentRepository`: Agent management
-- `AgentJobRepository`: Agent job tracking
+- `SatelliteRepository`: Satellite management
+- `SatelliteJobRepository`: Satellite job tracking
 - `StepTypeRegistryRepository`: Step type definitions
 - `ApplicationCurrentVersionRepository`: Current version tracking
 
@@ -74,7 +74,7 @@ Services contain business logic:
 - Worker pool management
 
 **NATS Messaging**:
-- Real-time agent communication
+- Real-time satellite communication
 - Broadcast messages to all API instances
 - Lightweight pub/sub for websocket notifications
 
@@ -107,12 +107,12 @@ River is used for durable job processing:
 NATS is used for real-time communication:
 
 **Use Cases:**
-- Agent job broadcasts to all API instances
+- Satellite job broadcasts to all API instances
 - WebSocket notifications about deployment progress
 - Lightweight, non-durable messaging
 
 **Topics:**
-- `agent.broadcast` - Agent status updates
+- `satellite.broadcast` - Satellite status updates
 
 ## Worker Types
 
@@ -168,7 +168,7 @@ NATS is used for real-time communication:
 **Responsibilities:**
 1. Execute the step using appropriate step executor
 2. Handle wait/delay steps (using job snoozing)
-3. Handle agent-based steps (external execution)
+3. Handle satellite-based steps (external execution)
 4. Update step status (running → success/failure)
 5. Handle step failures (trigger onFailure hook)
 6. Determine and enqueue next step
@@ -195,7 +195,7 @@ NATS is used for real-time communication:
 8. Execute step using `StepExecutor.Execute()`
 9. Handle execution results:
    - **Waiting** → Snooze job, reschedule for later
-   - **Pending Agent** → Set up agent job, wait for callback
+   - **Pending Satellite** → Set up satellite job, wait for callback
    - **Success** → Mark complete, proceed to next step
    - **Failure** → Mark failed, trigger failure handling
 
@@ -207,7 +207,7 @@ type StepResult {
     Error         error
     Waiting       bool        // Step needs to wait (stdlib.wait, polling)
     WaitDuration  float64     // Seconds to wait
-    PendingAgent  bool        // Step delegated to agent
+    PendingSatellite  bool        // Step delegated to satellite
     ExternalID    *string     // External reference (e.g., GitHub Actions run ID)
 }
 ```
@@ -237,7 +237,7 @@ type StepResult {
 **Error Handling:**
 - Step execution failure → triggers onFailure hook
 - No next step found → marks deploy complete
-- Agent setup failure → marks step as failed
+- Satellite setup failure → marks step as failed
 
 ### 3. DeployWorker (`internal/queue/deploy_worker.go`)
 
@@ -343,11 +343,11 @@ Here's the complete step-by-step flow when a deployment is created:
    │  │  ├─ stdlib.log → Log message (with rendered variables)
    │  │  ├─ stdlib.wait → Return wait result
    │  │  ├─ stdlib.githubactions → Trigger workflow (with rendered inputs)
-   │  │  └─ External type → Set up agent job
+   │  │  └─ External type → Set up satellite job
    │  └─ Return StepResult
    ├─ Handle result:
    │  ├─ If Waiting → JobSnooze(duration), reschedule this job
-   │  ├─ If PendingAgent → Create agent job, wait for callback
+   │  ├─ If PendingSatellite → Create satellite job, wait for callback
    │  ├─ If Success → Continue to next step
    │  └─ If Failure → Trigger failure handling
    └─ [Assuming success] Find and enqueue next step
@@ -506,7 +506,7 @@ Body: {"mode": "soft"}
 
 #### Hard Cancellation
 
-Hard cancellation immediately stops all work, including running agent jobs.
+Hard cancellation immediately stops all work, including running satellite jobs.
 
 **API Endpoint:**
 ```
@@ -519,9 +519,9 @@ Body: {"mode": "hard"}
 1. API receives cancel request
 ├─ Validate deploy can be cancelled (status must be "pending" or "running")
 ├─ Cancel all River queue jobs for this deploy
-├─ Find all running agent jobs for this deploy
-│  ├─ Send cancel command to each agent via NATS
-│  └─ Mark agent jobs as "cancelled" in database
+├─ Find all running satellite jobs for this deploy
+│  ├─ Send cancel command to each satellite via NATS
+│  └─ Mark satellite jobs as "cancelled" in database
 ├─ Mark all remaining pending steps as "skipped"
 ├─ Set deploy status directly to "cancelled" (skips "cancelling" state)
 ├─ Set finished timestamp
@@ -531,7 +531,7 @@ Body: {"mode": "hard"}
 
 **Characteristics:**
 - Immediate termination
-- Running agent jobs receive cancel signal
+- Running satellite jobs receive cancel signal
 - May leave work in incomplete state
 - Use when immediate stop is required
 
@@ -610,12 +610,12 @@ T+5s:   Remaining 3 steps marked as skipped
 T+5s:   Deploy status: cancelling → cancelled
 ```
 
-**Hard Cancel During Agent Job:**
+**Hard Cancel During Satellite Job:**
 ```
 T+0s:   Cancel request received (mode: hard)
 T+0s:   River jobs cancelled
-T+0s:   Cancel message sent to agent
-T+0s:   Agent job marked as cancelled
+T+0s:   Cancel message sent to satellite
+T+0s:   Satellite job marked as cancelled
 T+0s:   Remaining steps marked as skipped
 T+0s:   Deploy status: running → cancelled
 ```
@@ -656,9 +656,9 @@ The StepExecutor is responsible for actually running a step:
 
 4. **External Step Types** (from registry)
    - Loaded from StepTypeRegistry
-   - Delegated to agents for execution
-   - Returns `PendingAgent=true`
-   - Agent executes and reports back
+   - Delegated to satellites for execution
+   - Returns `PendingSatellite=true`
+   - Satellite executes and reports back
 
 **Template Variables:**
 
@@ -872,7 +872,7 @@ Post hook step:
 2. **No Dynamic Variables**: Variables are static - they're set when the deploy is created and don't change
 3. **Undefined Variables Never Reach a Step**: A reference to a template variable nothing provides is refused when the step sequence is saved or the deploy is created (see docs/step-sequences.md); a template with a syntax error fails its step
 4. **All String Values**: Only string values in configs are processed for templates; numbers, booleans, etc. are passed through as-is
-5. **Available to All Step Types**: Both stdlib steps and external (agent-based) steps receive rendered configs
+5. **Available to All Step Types**: Both stdlib steps and external (satellite-based) steps receive rendered configs
 
 ### File References
 
@@ -930,7 +930,7 @@ River automatically retries failed jobs:
 **Retry Configuration (ExecuteStepWorker):**
 - Max attempts: 4 (configured via `MaxAttempts()`)
 - Fixed 10-second retry interval (configured via `NextRetry()`)
-- Important for "no agents available" errors where quick retry is desired
+- Important for "no satellites available" errors where quick retry is desired
 
 **Non-Retryable Errors:**
 - Parse errors (invalid UUID)
@@ -939,8 +939,8 @@ River automatically retries failed jobs:
 - Deploy already cancelled or failed
 
 **Retryable Errors:**
-- No agents available (will retry up to max attempts)
-- Network errors (connecting to agents)
+- No satellites available (will retry up to max attempts)
+- Network errors (connecting to satellites)
 - Temporary database errors
 - GitHub API rate limits
 
@@ -958,39 +958,39 @@ River automatically retries failed jobs:
 - Uses exponential backoff
 - New job attempt
 
-## Agent Integration
+## Satellite Integration
 
-### Agent-Based Steps
+### Satellite-Based Steps
 
-Some steps run on remote agents rather than in the worker:
+Some steps run on remote satellites rather than in the worker:
 
 **Flow:**
 1. Worker determines step is external type
-2. Creates `AgentJob` record
+2. Creates `SatelliteJob` record
 3. Broadcasts job via NATS to all API instances
-4. Agent connected to any API instance receives job
-5. Agent executes step
-6. Agent reports results via WebSocket
-7. API updates `AgentJob` record
+4. Satellite connected to any API instance receives job
+5. Satellite executes step
+6. Satellite reports results via WebSocket
+7. API updates `SatelliteJob` record
 8. Worker polls for completion, updates `DeployStep`
 
-**Agent Job States:**
-- `pending` - Created, waiting for agent
-- `running` - Agent is executing
-- `completed` - Agent completed successfully
-- `failed` - Agent reported failure
+**Satellite Job States:**
+- `pending` - Created, waiting for satellite
+- `running` - Satellite is executing
+- `completed` - Satellite completed successfully
+- `failed` - Satellite reported failure
 - `cancelled` - Job was cancelled (via hard cancel)
-- `timeout` - No agent response within deadline
+- `timeout` - No satellite response within deadline
 
 **Communication:**
 - NATS broadcast: Worker → All API instances
-- WebSocket: Agent ↔ Specific API instance
-- Database polling: Worker checks AgentJob status
+- WebSocket: Satellite ↔ Specific API instance
+- Database polling: Worker checks SatelliteJob status
 
-### Agent Message Flow
+### Satellite Message Flow
 
 ```
-Worker                    NATS                API Instances             Agent
+Worker                    NATS                API Instances             Satellite
   |                        |                        |                     |
   |-- Broadcast job -----> |                        |                     |
   |                        |--- Publish ----------> |                     |
@@ -998,7 +998,7 @@ Worker                    NATS                API Instances             Agent
   |                        |                        |                     |
   |                        |                        | <-- Result -------- |
   |                        |                        |                     |
-  | <-- Poll AgentJob -----|----------------------- |                     |
+  | <-- Poll SatelliteJob -----|----------------------- |                     |
   |                        |                        |                     |
   |-- Update DeployStep ---|-----------------------                       |
 ```
@@ -1051,7 +1051,7 @@ Worker                    NATS                API Instances             Agent
 
 ### Queue Package (`internal/queue/`)
 - `initialize_deploy_worker.go` - Deployment initialization, cancellation handling
-- `execute_step_worker.go` - Step execution, cancellation handling, agent polling
+- `execute_step_worker.go` - Step execution, cancellation handling, satellite polling
 - `deploy_worker.go` - Legacy worker (deprecated)
 - `deploy_completion.go` - Completion service interface
 - `river.go` - River queue setup, job cancellation (`CancelDeployJobs`)
@@ -1069,8 +1069,8 @@ Worker                    NATS                API Instances             Agent
 ### Repository Layer
 - `internal/repository/deploy.go` - Deploy data access (`SetCancelling`, `SetCancelled`)
 - `internal/repository/deploystep.go` - Step data access (`MarkRemainingAsSkipped`)
-- `internal/repository/satellite.go` - Agent data access
-- `internal/repository/satellitejob.go` - Agent job data access (`GetRunningByDeployID`, `MarkAsCancelled`)
+- `internal/repository/satellite.go` - Satellite data access
+- `internal/repository/satellitejob.go` - Satellite job data access (`GetRunningByDeployID`, `MarkAsCancelled`)
 - `internal/repository/application_current_version.go` - Version tracking
 
 ### Execution Engine
@@ -1081,8 +1081,8 @@ Worker                    NATS                API Instances             Agent
 ### Handler Layer
 - `internal/handler/deploy.go` - HTTP request handling including `Cancel()` handler
 
-### Agent Messages
-- `internal/satellitemsg/messages.go` - Agent message types including `CancelJobMessage`
+### Satellite Messages
+- `internal/satellitemsg/messages.go` - Satellite message types including `CancelJobMessage`
 
 ## Monitoring and Debugging
 
@@ -1106,9 +1106,9 @@ Key log messages to watch:
 - "Deploy is being cancelled - marking remaining steps as skipped" - Soft cancel
 - "Step marked as running" - Step status updated
 - "Step is waiting - using JobSnooze" - Wait operation
-- "Agent job dispatched - scheduling completion poll" - Agent step dispatched
-- "Polling for agent job completion" - Checking agent status
-- "Agent appears offline" - Agent heartbeat timeout (>60 seconds)
+- "Satellite job dispatched - scheduling completion poll" - Satellite step dispatched
+- "Polling for satellite job completion" - Checking satellite status
+- "Satellite appears offline" - Satellite heartbeat timeout (>60 seconds)
 - "Step execution complete" - Step finished
 - "Hook completed" - All steps in hook done
 - "Deploy marked as success" - Deployment complete
@@ -1118,15 +1118,15 @@ Key log messages to watch:
 - "Soft cancel initiated for deploy" - Soft cancel started
 - "Hard cancel completed for deploy" - Hard cancel finished
 - "Cancelled River jobs for deploy" - River jobs cancelled
-- "Sent cancel command to agent" - Agent notified
+- "Sent cancel command to satellite" - Satellite notified
 - "Marked remaining steps as skipped" - Steps skipped
 
 **Errors:**
 - "Failed to..." - Operation failures
 - "Invalid step sequence definition" - Validation errors
 - "No steps found for hook" - Configuration issues
-- "No agents available - will retry" - Agent retry in progress
-- "No agents available after all retry attempts" - Agent retry exhausted
+- "No satellites available - will retry" - Satellite retry in progress
+- "No satellites available after all retry attempts" - Satellite retry exhausted
 
 ### Database Queries for Debugging
 
@@ -1171,9 +1171,9 @@ ORDER BY started DESC
 LIMIT 10;
 ```
 
-**Check agent jobs for a deploy:**
+**Check satellite jobs for a deploy:**
 ```sql
-SELECT aj.public_id, aj.status, aj.job_type, a.name as agent_name, aj.created_at
+SELECT aj.public_id, aj.status, aj.job_type, a.name as satellite_name, aj.created_at
 FROM satellite_jobs aj
 JOIN satellites a ON aj.satellite_id = a.id
 WHERE aj.deploy_id = (SELECT id FROM deploys WHERE public_id = '<deploy-uuid>')
@@ -1200,8 +1200,8 @@ Potential improvements to the worker architecture:
 A step sequence references a secret as `{{ secrets.NAME }}`. Deploy creation
 pins each name to the secret it will use and records a placeholder token; the
 worker substitutes the token before rendering, so the template engine never
-sees a secret reference. For an agent step, the job carries the tokenised
-config plus a map saying what each token stands for, and the agent fetches the
+sees a secret reference. For a satellite step, the job carries the tokenised
+config plus a map saying what each token stands for, and the satellite fetches the
 values. For a stdlib step, which the worker runs itself, the worker resolves
 the values immediately before the step and masks them in anything it logs.
 

@@ -95,7 +95,7 @@ func main() {
 		logger.Error("failed to initialize NATS", "error", err)
 		panic(err)
 	}
-	logger.Info("NATS initialized for agent broadcasts", "url", cfg.NATSURL)
+	logger.Info("NATS initialized for satellite broadcasts", "url", cfg.NATSURL)
 
 	// Secrets. A stdlib step runs in this process, so the worker resolves
 	// centralized values itself and needs the same key ring the API holds.

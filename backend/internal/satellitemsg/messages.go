@@ -12,7 +12,7 @@ type MessageType string
 
 const (
 	// Server to Satellite messages
-	TypeSatelliteID     MessageType = "agent_id"
+	TypeSatelliteID     MessageType = "satellite_id"
 	TypeDisconnect      MessageType = "disconnect"
 	TypeDeployJob       MessageType = "deploy_job"
 	TypeExecuteJob      MessageType = "execute_job"
@@ -57,7 +57,7 @@ func (m BaseMessage) GetType() MessageType {
 // SatelliteIDMessage is sent by server when satellite first connects
 type SatelliteIDMessage struct {
 	BaseMessage
-	SatelliteID string `json:"agent_id"`
+	SatelliteID string `json:"satellite_id"`
 	Name        string `json:"name"`
 }
 

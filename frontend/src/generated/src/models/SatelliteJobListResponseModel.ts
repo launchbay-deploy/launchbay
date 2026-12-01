@@ -16,70 +16,70 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface AgentJobListResponseModel
+ * @interface SatelliteJobListResponseModel
  */
-export interface AgentJobListResponseModel {
+export interface SatelliteJobListResponseModel {
     [key: string]: any | any;
     /**
-     * When the job was assigned to the agent
+     * When the job was assigned to the satellite
      * @type {Date}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     assigned_at: Date;
     /**
      * When the job completed
      * @type {Date}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     completed_at?: Date;
     /**
      * Deploy ID this job belongs to
      * @type {string}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     deploy_id: string;
     /**
-     * Agent job ID
+     * Satellite job ID
      * @type {string}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     id: string;
     /**
      * Job configuration (docker image, command, etc.)
      * @type {object}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     job_config?: object;
     /**
      * Type of job (docker, kubernetespod, argoworkflow)
      * @type {string}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     job_type: string;
     /**
      * When the job started executing
      * @type {Date}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     started_at?: Date;
     /**
      * Job status (pending, running, completed, failed)
      * @type {string}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     status: string;
     /**
      * Deploy step ID this job is executing
      * @type {string}
-     * @memberof AgentJobListResponseModel
+     * @memberof SatelliteJobListResponseModel
      */
     step_id: string;
 }
 
 /**
- * Check if a given object implements the AgentJobListResponseModel interface.
+ * Check if a given object implements the SatelliteJobListResponseModel interface.
  */
-export function instanceOfAgentJobListResponseModel(value: object): value is AgentJobListResponseModel {
+export function instanceOfSatelliteJobListResponseModel(value: object): value is SatelliteJobListResponseModel {
     if (!('assigned_at' in value) || value['assigned_at'] === undefined) return false;
     if (!('deploy_id' in value) || value['deploy_id'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
@@ -89,11 +89,11 @@ export function instanceOfAgentJobListResponseModel(value: object): value is Age
     return true;
 }
 
-export function AgentJobListResponseModelFromJSON(json: any): AgentJobListResponseModel {
-    return AgentJobListResponseModelFromJSONTyped(json, false);
+export function SatelliteJobListResponseModelFromJSON(json: any): SatelliteJobListResponseModel {
+    return SatelliteJobListResponseModelFromJSONTyped(json, false);
 }
 
-export function AgentJobListResponseModelFromJSONTyped(json: any, ignoreDiscriminator: boolean): AgentJobListResponseModel {
+export function SatelliteJobListResponseModelFromJSONTyped(json: any, ignoreDiscriminator: boolean): SatelliteJobListResponseModel {
     if (json == null) {
         return json;
     }
@@ -112,11 +112,11 @@ export function AgentJobListResponseModelFromJSONTyped(json: any, ignoreDiscrimi
     };
 }
 
-export function AgentJobListResponseModelToJSON(json: any): AgentJobListResponseModel {
-    return AgentJobListResponseModelToJSONTyped(json, false);
+export function SatelliteJobListResponseModelToJSON(json: any): SatelliteJobListResponseModel {
+    return SatelliteJobListResponseModelToJSONTyped(json, false);
 }
 
-export function AgentJobListResponseModelToJSONTyped(value?: AgentJobListResponseModel | null, ignoreDiscriminator: boolean = false): any {
+export function SatelliteJobListResponseModelToJSONTyped(value?: SatelliteJobListResponseModel | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

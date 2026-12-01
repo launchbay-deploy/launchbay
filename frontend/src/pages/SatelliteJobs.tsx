@@ -1,38 +1,38 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { agentsApi } from '../api/config';
-import type { AgentJobListResponseModel } from '../generated/src/models';
+import { satellitesApi } from '../api/config';
+import type { SatelliteJobListResponseModel } from '../generated/src/models';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDateTime } from '../utils/datetime';
 import { useOrganization } from '../org/OrganizationContext';
 
-export default function AgentJobs() {
+export default function SatelliteJobs() {
   const { orgId, slug: orgSlug } = useOrganization();
-  const { agentId } = useParams<{ agentId: string }>();
-  const [jobs, setJobs] = useState<AgentJobListResponseModel[]>([]);
+  const { satelliteId } = useParams<{ satelliteId: string }>();
+  const [jobs, setJobs] = useState<SatelliteJobListResponseModel[]>([]);
   const [loading, setLoading] = useState(true);
-  const [agentName, setAgentName] = useState<string>('');
+  const [satelliteName, setSatelliteName] = useState<string>('');
 
   useEffect(() => {
     loadJobs();
-    // Get agent name from URL query params if available
+    // Get satellite name from URL query params if available
     const params = new URLSearchParams(window.location.search);
     const name = params.get('name');
     if (name) {
-      setAgentName(name);
+      setSatelliteName(name);
     }
-  }, [orgId, agentId]);
+  }, [orgId, satelliteId]);
 
   const loadJobs = async () => {
-    if (!orgId || !agentId) return;
+    if (!orgId || !satelliteId) return;
     try {
-      const data = await agentsApi.listAgentJobs({
+      const data = await satellitesApi.listSatelliteJobs({
         organizationId: orgId,
-        agentId
+        satelliteId
       });
       setJobs(data || []);
     } catch (error) {
-      alert('Failed to load agent jobs: ' + (error as Error).message);
+      alert('Failed to load satellite jobs: ' + (error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -74,21 +74,21 @@ export default function AgentJobs() {
       {/* Breadcrumb */}
       <div className="mb-4">
         <Link
-          to={`/orgs/${orgSlug}/agents`}
+          to={`/orgs/${orgSlug}/satellites`}
           className="text-info-text hover:text-info-text text-ui"
         >
-          ← Back to Agents
+          ← Back to Satellites
         </Link>
       </div>
 
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-title font-semibold text-ink">Agent Jobs</h1>
+          <h1 className="text-title font-semibold text-ink">Satellite Jobs</h1>
           <p className="text-dim mt-1 text-ui">
-            {agentName && <span className="font-medium">{agentName}</span>}
-            {agentName && ' • '}
-            <span className="font-mono text-ui-sm">{agentId}</span>
+            {satelliteName && <span className="font-medium">{satelliteName}</span>}
+            {satelliteName && ' • '}
+            <span className="font-mono text-ui-sm">{satelliteId}</span>
           </p>
         </div>
         <button
@@ -101,7 +101,7 @@ export default function AgentJobs() {
 
       {jobs.length === 0 ? (
         <div className="bg-panel shadow rounded-lg p-8 text-center text-muted">
-          No jobs found for this agent.
+          No jobs found for this satellite.
         </div>
       ) : (
         <div className="bg-panel shadow rounded-lg overflow-hidden">

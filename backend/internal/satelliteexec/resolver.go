@@ -140,7 +140,7 @@ func (p *PullResolver) ResolveTokens(ctx context.Context, job *satellitemsg.Exec
 		return nil, fmt.Errorf("failed to encode secret request: %w", err)
 	}
 
-	url := fmt.Sprintf("%s/api/v1/organizations/%s/agents/jobs/%s/secrets", p.baseURL, p.orgID, job.JobID)
+	url := fmt.Sprintf("%s/api/v1/organizations/%s/satellites/jobs/%s/secrets", p.baseURL, p.orgID, job.JobID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("failed to build secret request: %w", err)

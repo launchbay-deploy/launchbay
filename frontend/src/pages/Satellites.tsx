@@ -1,32 +1,32 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { agentsApi } from '../api/config';
-import type { AgentListResponseModel } from '../generated/src/models';
+import { satellitesApi } from '../api/config';
+import type { SatelliteListResponseModel } from '../generated/src/models';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDateTime } from '../utils/datetime';
 import { useOrganization } from '../org/OrganizationContext';
 
-export default function Agents() {
+export default function Satellites() {
   const { orgId, slug: orgSlug } = useOrganization();
   
-  const [agents, setAgents] = useState<AgentListResponseModel[]>([]);
+  const [satellites, setSatellites] = useState<SatelliteListResponseModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [includeInactive, setIncludeInactive] = useState(false);
 
   useEffect(() => {
-    loadAgents();
+    loadSatellites();
   }, [orgId, includeInactive]);
 
-  const loadAgents = async () => {
+  const loadSatellites = async () => {
     if (!orgId) return;
     try {
-      const data = await agentsApi.listAgents({
+      const data = await satellitesApi.listSatellites({
         organizationId: orgId,
         includeInactive
       });
-      setAgents(data || []);
+      setSatellites(data || []);
     } catch (error) {
-      alert('Failed to load agents: ' + (error as Error).message);
+      alert('Failed to load satellites: ' + (error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -63,7 +63,7 @@ export default function Agents() {
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-title font-semibold text-ink">Agents</h1>
+        <h1 className="text-title font-semibold text-ink">Satellites</h1>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-2 text-ui text-dim">
             <input
@@ -72,10 +72,10 @@ export default function Agents() {
               onChange={(e) => setIncludeInactive(e.target.checked)}
               className="rounded border-line"
             />
-            Show inactive agents
+            Show inactive satellites
           </label>
           <button
-            onClick={loadAgents}
+            onClick={loadSatellites}
             className="h-[30px] inline-flex items-center rounded-ui-lg bg-accent px-3 text-ui font-semibold text-accent-ink hover:brightness-105"
           >
             Refresh
@@ -83,9 +83,9 @@ export default function Agents() {
         </div>
       </div>
 
-      {agents.length === 0 ? (
+      {satellites.length === 0 ? (
         <div className="bg-panel shadow rounded-lg p-8 text-center text-muted">
-          No agents found. {!includeInactive && 'Try enabling "Show inactive agents".'}
+          No satellites found. {!includeInactive && 'Try enabling "Show inactive satellites".'}
         </div>
       ) : (
         <div className="bg-panel shadow rounded-lg overflow-hidden">
@@ -101,26 +101,26 @@ export default function Agents() {
               </tr>
             </thead>
             <tbody className="bg-panel divide-y divide-line">
-              {agents.map((agent) => (
-                <tr key={agent.id} className="hover:bg-panel-2">
+              {satellites.map((satellite) => (
+                <tr key={satellite.id} className="hover:bg-panel-2">
                   <td className="px-6 py-4">
                     <Link
-                      to={`/orgs/${orgSlug}/agents/${agent.id}/jobs?name=${encodeURIComponent(agent.name)}`}
+                      to={`/orgs/${orgSlug}/satellites/${satellite.id}/jobs?name=${encodeURIComponent(satellite.name)}`}
                       className="block hover:text-info-text"
                     >
-                      <div className="font-medium text-ink hover:text-info-text">{agent.name}</div>
-                      <div className="text-ui-sm text-muted font-mono">{agent.id}</div>
+                      <div className="font-medium text-ink hover:text-info-text">{satellite.name}</div>
+                      <div className="text-ui-sm text-muted font-mono">{satellite.id}</div>
                     </Link>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 text-ui-sm rounded ${getStatusColor(agent.is_active)}`}>
-                      {agent.is_active ? 'Active' : 'Inactive'}
+                    <span className={`px-2 py-1 text-ui-sm rounded ${getStatusColor(satellite.is_active)}`}>
+                      {satellite.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex flex-wrap gap-1">
-                      {agent.capabilities && agent.capabilities.length > 0 ? (
-                        agent.capabilities.map((cap, idx) => (
+                      {satellite.capabilities && satellite.capabilities.length > 0 ? (
+                        satellite.capabilities.map((cap, idx) => (
                           <span
                             key={idx}
                             className="px-2 py-1 text-ui-sm bg-info-bg text-info-text rounded"
@@ -134,9 +134,9 @@ export default function Agents() {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    {agent.targets && Object.keys(agent.targets).length > 0 ? (
+                    {satellite.targets && Object.keys(satellite.targets).length > 0 ? (
                       <div className="flex flex-wrap gap-1">
-                        {Object.entries(agent.targets).map(([key, values]) => (
+                        {Object.entries(satellite.targets).map(([key, values]) => (
                           <span
                             key={key}
                             className="px-2 py-1 text-ui-sm bg-chip text-purple rounded"
@@ -150,19 +150,19 @@ export default function Agents() {
                     )}
                   </td>
                   <td className="px-6 py-4">
-                    {agent.current_job ? (
+                    {satellite.current_job ? (
                       <div className="text-ui">
                         <div className="flex items-center gap-2">
-                          <span className={`px-2 py-1 text-ui-sm rounded ${getJobStatusColor(agent.current_job.status)}`}>
-                            {agent.current_job.status}
+                          <span className={`px-2 py-1 text-ui-sm rounded ${getJobStatusColor(satellite.current_job.status)}`}>
+                            {satellite.current_job.status}
                           </span>
-                          <span className="text-dim">{agent.current_job.job_type}</span>
+                          <span className="text-dim">{satellite.current_job.job_type}</span>
                         </div>
                         <div className="text-ui-sm text-muted mt-1">
-                          Deploy: {agent.current_job.deploy_id.substring(0, 8)}...
+                          Deploy: {satellite.current_job.deploy_id.substring(0, 8)}...
                         </div>
                         <div className="text-ui-sm text-muted">
-                          Started: {fmtDate(agent.current_job.started_at)}
+                          Started: {fmtDate(satellite.current_job.started_at)}
                         </div>
                       </div>
                     ) : (
@@ -171,10 +171,10 @@ export default function Agents() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-ui">
-                      <div className="text-ink">{fmtDate(agent.last_seen)}</div>
-                      {agent.first_seen && (
+                      <div className="text-ink">{fmtDate(satellite.last_seen)}</div>
+                      {satellite.first_seen && (
                         <div className="text-ui-sm text-muted">
-                          First seen: {fmtDate(agent.first_seen)}
+                          First seen: {fmtDate(satellite.first_seen)}
                         </div>
                       )}
                     </div>

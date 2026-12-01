@@ -79,7 +79,7 @@ func (l *lazyKubernetesResolver) ResolveTokens(ctx context.Context, job *satelli
 		client, err := l.open()
 		if err != nil {
 			l.mu.Unlock()
-			return nil, fmt.Errorf("this agent cannot reach a Kubernetes cluster to read secrets: %w", err)
+			return nil, fmt.Errorf("this satellite cannot reach a Kubernetes cluster to read secrets: %w", err)
 		}
 		l.client = client
 	}

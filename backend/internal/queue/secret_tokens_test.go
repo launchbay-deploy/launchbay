@@ -82,7 +82,7 @@ func TestExecuteStepWorker_SatelliteJobCarriesTokensNotValues(t *testing.T) {
 		SetOrganizationID(org.ID).
 		Save(ctx)
 	require.NoError(t, err)
-	createTestSatellite(t, ctx, client, org.ID, "agent", true, map[string][]string{"env": {"test"}})
+	createTestSatellite(t, ctx, client, org.ID, "satellite", true, map[string][]string{"env": {"test"}})
 
 	step := createTestDeployStep(t, ctx, client, deploy.ID, "execute", 0, "registry.docker")
 	_, err = client.DeployStep.UpdateOneID(step.ID).
@@ -103,7 +103,7 @@ func TestExecuteStepWorker_SatelliteJobCarriesTokensNotValues(t *testing.T) {
 	// deploy's jobs.
 	satelliteJobs, err := client.SatelliteJob.Query().Where(satellitejob.DeployID(deploy.ID)).All(ctx)
 	require.NoError(t, err)
-	require.Len(t, satelliteJobs, 1, "the step was dispatched as an agent job")
+	require.Len(t, satelliteJobs, 1, "the step was dispatched as a satellite job")
 	satelliteJob := satelliteJobs[0]
 
 	env, _ := satelliteJob.JobConfig["environment"].(map[string]interface{})
@@ -159,7 +159,7 @@ func TestExecuteStepWorker_ASecretValuedTargetVariableReachesTheSatelliteAsAPlac
 		SetOrganizationID(org.ID).
 		Save(ctx)
 	require.NoError(t, err)
-	createTestSatellite(t, ctx, client, org.ID, "agent", true, map[string][]string{"env": {"test"}})
+	createTestSatellite(t, ctx, client, org.ID, "satellite", true, map[string][]string{"env": {"test"}})
 
 	step := createTestDeployStep(t, ctx, client, deploy.ID, "execute", 0, "registry.docker")
 	_, err = client.DeployStep.UpdateOneID(step.ID).
@@ -173,13 +173,13 @@ func TestExecuteStepWorker_ASecretValuedTargetVariableReachesTheSatelliteAsAPlac
 
 	satelliteJobs, err := client.SatelliteJob.Query().Where(satellitejob.DeployID(deploy.ID)).All(ctx)
 	require.NoError(t, err)
-	require.Len(t, satelliteJobs, 1, "the step was dispatched as an agent job")
+	require.Len(t, satelliteJobs, 1, "the step was dispatched as a satellite job")
 	satelliteJob := satelliteJobs[0]
 
 	env, _ := satelliteJob.JobConfig["environment"].(map[string]interface{})
 	assert.Equal(t, "postgres://"+viaVariable.Token+"@db/app", env["DATABASE_URL"],
 		"rendering put the placeholder where the target variable was read")
-	require.Contains(t, satelliteJob.SecretTokens, viaVariable.Token, "and the agent is told how to resolve it")
+	require.Contains(t, satelliteJob.SecretTokens, viaVariable.Token, "and the satellite is told how to resolve it")
 	assert.Equal(t, "DB_CREDS_2", satelliteJob.SecretTokens[viaVariable.Token].SecretName)
 	assert.NotContains(t, satelliteJob.SecretTokens, unread.Token, "a target variable the step does not read is not sent")
 	assert.NotNil(t, satelliteJob.JobToken, "a job with secrets can pull the centralized ones")
@@ -212,7 +212,7 @@ func TestExecuteStepWorker_ADeletedSecretFailsBeforeDispatch(t *testing.T) {
 		SetOrganizationID(org.ID).
 		Save(ctx)
 	require.NoError(t, err)
-	createTestSatellite(t, ctx, client, org.ID, "agent", true, map[string][]string{"env": {"test"}})
+	createTestSatellite(t, ctx, client, org.ID, "satellite", true, map[string][]string{"env": {"test"}})
 
 	step := createTestDeployStep(t, ctx, client, deploy.ID, "execute", 0, "registry.docker")
 	_, err = client.DeployStep.UpdateOneID(step.ID).
@@ -289,7 +289,7 @@ func TestExecuteStepWorker_AJobWithSecretsCarriesAJobToken(t *testing.T) {
 		SetSpec(map[string]interface{}{"dockerImage": "alpine:3"}).
 		SetOrganizationID(org.ID).Save(ctx)
 	require.NoError(t, err)
-	createTestSatellite(t, ctx, client, org.ID, "agent", true, map[string][]string{"env": {"test"}})
+	createTestSatellite(t, ctx, client, org.ID, "satellite", true, map[string][]string{"env": {"test"}})
 
 	step := createTestDeployStep(t, ctx, client, deploy.ID, "execute", 0, "registry.docker")
 	_, err = client.DeployStep.UpdateOneID(step.ID).
@@ -305,7 +305,7 @@ func TestExecuteStepWorker_AJobWithSecretsCarriesAJobToken(t *testing.T) {
 	require.NotNil(t, satelliteJob.JobToken, "a job that carries secret tokens is issued a job token")
 	require.NotNil(t, satelliteJob.JobTokenExpiresAt)
 	assert.True(t, satelliteJob.JobTokenExpiresAt.After(time.Now()), "and it has not expired yet")
-	assert.NotContains(t, satelliteJob.JobConfig, "job_token", "the token is not part of the config the agent-jobs API returns")
+	assert.NotContains(t, satelliteJob.JobConfig, "job_token", "the token is not part of the config the satellite-jobs API returns")
 }
 
 // testSecretRegistry is the backend registry the worker resolves stdlib-step
@@ -414,7 +414,7 @@ func TestExecuteStepWorker_AWorkerRunStepCannotReadADecentralizedBackend(t *test
 		SetName("CLUSTER_KEY").
 		SetScope(secret.ScopeApplication).
 		SetBackend("tenant").
-		SetBackendType("agent-only").
+		SetBackendType("satellite-only").
 		SetBackendKey("ns/name/key").
 		SetOrganizationID(org.ID).
 		SetApplicationID(app.ID).
@@ -461,7 +461,7 @@ func TestExecuteStepWorker_AWorkerRunStepOnlyResolvesTheTargetVariablesItReads(t
 		SetName("CLUSTER_KEY").
 		SetScope(secret.ScopeApplication).
 		SetBackend("tenant").
-		SetBackendType("agent-only").
+		SetBackendType("satellite-only").
 		SetBackendKey("ns/name/key").
 		SetOrganizationID(org.ID).
 		SetApplicationID(app.ID).

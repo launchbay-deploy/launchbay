@@ -81,7 +81,7 @@ See [docs/mcp.md](../docs/mcp.md).
 3. **Argo Workflows** — used by the Kubernetes step type
 4. **PostgreSQL** — persistent storage, plus a `launchbay_queue` database created
    by an initdb script for River
-5. **NATS** — message broker for agent fan-out
+5. **NATS** — message broker for satellite fan-out
 6. **Vault** — dev mode with its UI on, declared as the `team-vault` secret
    backend, with a Job that enables Kubernetes auth and writes a demo secret.
    See `./hacking/vault.sh`.
@@ -92,9 +92,9 @@ See [docs/mcp.md](../docs/mcp.md).
 
 8. **API** (2 replicas), **Worker**, **Frontend**
 
-`agent.sh`, after `run-seeder.sh`:
+`satellite.sh`, after `run-seeder.sh`:
 
-9. **Agent**, plus the secret, step type and step sequence a deploy needs to
+9. **Satellite**, plus the secret, step type and step sequence a deploy needs to
    reach it. See "Testing a Vault secret end to end" below.
 
 ## Images
@@ -123,7 +123,7 @@ cluster with `k3d image import`, which is why the deployments set
 ```
 hacking/
 ├── README.md
-├── start.sh · build-and-deploy.sh · rebuild.sh · run-seeder.sh · agent.sh
+├── start.sh · build-and-deploy.sh · rebuild.sh · run-seeder.sh · satellite.sh
 ├── logs.sh · status.sh · psql.sh · vault.sh · teardown.sh
 ├── Dockerfile          # backend: api + worker + seeder
 └── k8s/
@@ -132,7 +132,7 @@ hacking/
     ├── postgres/       # pvc, deployment, service, initdb configmap
     ├── nats/
     ├── vault/          # dev-mode Vault, its RBAC, and the configure job
-    ├── agent/          # the agent, its identity and its API key
+    ├── satellite/          # the satellite, its identity and its API key
     ├── river/          # migrate-up job
     ├── api/
     ├── worker/
@@ -174,7 +174,7 @@ Environment is set inline in the deployment manifests. Notable values:
   ```
 
   `name` and `type` are required. `centralized` says whether Launchbay itself
-  can reach the backend; when false the values are read only by the agent
+  can reach the backend; when false the values are read only by the satellite
   running the deploy and never pass through the control plane. `orgs` is a
   pipe-separated allowlist of organization names; omit it to offer the backend
   to everyone, and note that an empty `orgs=` is rejected rather than read as
@@ -182,12 +182,12 @@ Environment is set inline in the deployment manifests. Notable values:
   misspelled key is an error rather than a setting that is quietly ignored.
   A backend that is not centralized takes no settings at all, because nothing
   in the control plane would read them; that configuration belongs on the
-  agent. The manifests declare none, so only the built-in backend is offered.
+  satellite. The manifests declare none, so only the built-in backend is offered.
 
 ### Kubernetes Secrets as a backend
 
-`type=kubernetes` points Launchbay at Secrets in the cluster an agent runs in.
-Launchbay never reads or writes them: the agent does, with its own service
+`type=kubernetes` points Launchbay at Secrets in the cluster a satellite runs in.
+Launchbay never reads or writes them: the satellite does, with its own service
 account, and the control plane refuses to serve their values. A secret in this
 backend is registered, never created, with a key of the form
 `namespace/name/key`. That shape is checked at registration; whether the Secret
@@ -197,7 +197,7 @@ exists is not, because nothing in the control plane can look.
 SECRETS_BACKENDS="name=cluster,type=kubernetes"
 ```
 
-The agent needs RBAC to read the Secrets it will be asked for. Grant it
+The satellite needs RBAC to read the Secrets it will be asked for. Grant it
 per namespace, listing the Secrets rather than the whole namespace where you
 can:
 
@@ -205,7 +205,7 @@ can:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: launchbay-agent-secrets
+  name: launchbay-satellite-secrets
   namespace: deploys
 rules:
   - apiGroups: [""]
@@ -216,29 +216,29 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: launchbay-agent-secrets
+  name: launchbay-satellite-secrets
   namespace: deploys
 subjects:
   - kind: ServiceAccount
-    name: launchbay-agent
+    name: launchbay-satellite
     namespace: launchbay
 roleRef:
   kind: Role
-  name: launchbay-agent-secrets
+  name: launchbay-satellite-secrets
   apiGroup: rbac.authorization.k8s.io
 ```
 
-Repeat the Role and RoleBinding in every namespace the agent should read from.
-Launchbay imposes no namespace restriction of its own: what the agent can read
+Repeat the Role and RoleBinding in every namespace the satellite should read from.
+Launchbay imposes no namespace restriction of its own: what the satellite can read
 is exactly what the cluster lets it read, and a refused read fails the step the
 same way a missing Secret does, naming the secret but not its key.
 
-**The hacking environment runs no agent**, so there is nothing here to grant.
+**The hacking environment runs no satellite**, so there is nothing here to grant.
 Run one outside the cluster against this API to exercise the path.
 
 ### HashiCorp Vault as a backend
 
-`type=vault` points Launchbay at a Vault KV v2 store that only the agent can
+`type=vault` points Launchbay at a Vault KV v2 store that only the satellite can
 reach. Vault can be written to and read back, so the listing reports the type
 as writable and verifiable, but every Vault instance is decentralized in this
 version: create is refused and a registered key is taken on trust, because the
@@ -260,27 +260,27 @@ deployments:
 SECRETS_BACKENDS="name=team-vault,type=vault"
 ```
 
-Either way the agent is what talks to Vault, so the address lives there along
+Either way the satellite is what talks to Vault, so the address lives there along
 with the rest of its Vault configuration:
 
 Each variable carries the backend's name, uppercased with hyphens replaced by
-underscores, so one agent can serve several Vaults without them sharing a store.
+underscores, so one satellite can serve several Vaults without them sharing a store.
 For the backend `team-vault` the prefix is `TEAM_VAULT`:
 
 | Variable | Meaning |
 | --- | --- |
-| `AGENT_TEAM_VAULT_VAULT_ADDR` | The Vault server, scheme and host |
-| `AGENT_TEAM_VAULT_VAULT_ROLE` | The Vault role the agent logs in as |
-| `AGENT_TEAM_VAULT_VAULT_AUTH_MOUNT` | Where Vault mounts the Kubernetes auth method, default `kubernetes` |
-| `AGENT_TEAM_VAULT_VAULT_TOKEN_PATH` | The service account token to log in with, default the one Kubernetes projects |
+| `SATELLITE_TEAM_VAULT_VAULT_ADDR` | The Vault server, scheme and host |
+| `SATELLITE_TEAM_VAULT_VAULT_ROLE` | The Vault role the satellite logs in as |
+| `SATELLITE_TEAM_VAULT_VAULT_AUTH_MOUNT` | Where Vault mounts the Kubernetes auth method, default `kubernetes` |
+| `SATELLITE_TEAM_VAULT_VAULT_TOKEN_PATH` | The service account token to log in with, default the one Kubernetes projects |
 
 There is deliberately no unprefixed form. A single default Vault is how a
 mistyped prefix would quietly read the wrong store.
 
-The agent authenticates with Vault's Kubernetes auth method, presenting the
+The satellite authenticates with Vault's Kubernetes auth method, presenting the
 service account token its own pod is given. Vault's role decides what it may
 read, so the policy attached to that role is the access control, not anything
-in Launchbay. The Vault token the agent mints is held in memory for the life of
+in Launchbay. The Vault token the satellite mints is held in memory for the life of
 its lease and never logged. A refused login, a missing path, or a missing field
 fails the step before the container starts, naming the secret and its scope but
 not the path it lives at.
@@ -296,7 +296,7 @@ and configures it.
 
 Vault is at **http://launchbay-vault.localhost:8080**, through the same k3d load
 balancer as the API and the frontend. That one address serves both the web UI
-and Vault's own API, so nothing here needs a port-forward, including an agent
+and Vault's own API, so nothing here needs a port-forward, including a satellite
 running on your machine. In a browser, sign in with the Token method and the
 root token that `./hacking/vault.sh` prints. The UI is the quickest way to add a
 secret to register against, or to see why a policy refused a read.
@@ -306,15 +306,15 @@ To use it from a terminal:
 ```bash
 ./hacking/vault.sh             # address, root token, and what to export
 ./hacking/vault.sh configure   # after the Vault pod restarts
-./hacking/vault.sh token       # mint a fresh agent service account token
+./hacking/vault.sh token       # mint a fresh satellite service account token
 ./hacking/vault.sh cli kv get secret/launchbay/demo
 ./hacking/logs.sh vault        # why a login was refused
 ```
 
 `vault.sh` with no argument prints everything needed to register the demo
-secret and point an agent at it, including a freshly minted service account
-token for the `launchbay-agent` identity. That token is the same proof an agent
-pod would present from its own projected token, so an agent running on your
+secret and point a satellite at it, including a freshly minted service account
+token for the `launchbay-satellite` identity. That token is the same proof a satellite
+pod would present from its own projected token, so a satellite running on your
 machine can authenticate exactly as one in the cluster would.
 
 Dev mode keeps Vault entirely in memory. When the pod restarts, the auth
@@ -323,15 +323,15 @@ in a job that can be run again rather than on a volume.
 
 ### Testing a Vault secret end to end
 
-A Vault secret is only resolved by an agent, so seeing one reach a container
-takes an agent. `./hacking/agent.sh`, run after `./hacking/run-seeder.sh`,
+A Vault secret is only resolved by a satellite, so seeing one reach a container
+takes a satellite. `./hacking/satellite.sh`, run after `./hacking/run-seeder.sh`,
 wires up everything that needs:
 
 ```bash
-./hacking/agent.sh          # secret, step type, step sequence, agent
-./hacking/agent.sh deploy   # run a deploy and show what the step logged
-./hacking/agent.sh status   # what is wired up right now
-./hacking/logs.sh agent     # what the agent did with the job
+./hacking/satellite.sh          # secret, step type, step sequence, satellite
+./hacking/satellite.sh deploy   # run a deploy and show what the step logged
+./hacking/satellite.sh status   # what is wired up right now
+./hacking/logs.sh satellite     # what the satellite did with the job
 ```
 
 What it puts in place:
@@ -343,29 +343,29 @@ What it puts in place:
 3. **A step sequence** on the seeded application passing
    `{{ secrets.DB_PASSWORD }} `into that input. It replaces the seeded GitHub
    Actions sequence, which needs a GitHub App this environment does not have.
-4. **An agent**, targeted at `environment=dev`, running as the
-   `launchbay-agent` service account. That is what lets it log in to Vault with
+4. **A satellite**, targeted at `environment=dev`, running as the
+   `launchbay-satellite` service account. That is what lets it log in to Vault with
    its own projected token, and what lets it create the pod.
 
 The step prints the value it was given and then checks it, so a deploy log
 reading `the step was given: ***` followed by `resolved from Vault correctly`
 is the whole path working: the reference was pinned at deploy creation, the
-agent resolved it against Vault, the pod got the real value, and the log got a
+satellite resolved it against Vault, the pod got the real value, and the log got a
 masked one.
 
-The organization id is the one thing the agent's manifest cannot carry, because
-the seeder mints a new one each run. `agent.sh` writes it into a ConfigMap and
-restarts the agent, which is why it has to run after the seeder. The agent's
+The organization id is the one thing the satellite's manifest cannot carry, because
+the seeder mints a new one each run. `satellite.sh` writes it into a ConfigMap and
+restarts the satellite, which is why it has to run after the seeder. The satellite's
 API key needs no such handling: the seeder hashes the key from the
-`launchbay-agent-key` Secret and the agent presents the same literal, so a
-re-seed does not strand a running agent.
+`launchbay-satellite-key` Secret and the satellite presents the same literal, so a
+re-seed does not strand a running satellite.
 
-Everything else about the Vault path works without an agent: declaring the
+Everything else about the Vault path works without a satellite: declaring the
 backend, registering a key, seeing create refused, and seeing a stdlib step
 refuse to save against a decentralized secret.
 
-To check the agent's Vault resolver against this Vault without running a whole
-agent, there is an opt-in test. The rest of the package's Vault tests use a
+To check the satellite's Vault resolver against this Vault without running a whole
+satellite, there is an opt-in test. The rest of the package's Vault tests use a
 test server, which proves the resolver speaks the protocol it was written
 against; this one proves that protocol is the one Vault actually speaks:
 

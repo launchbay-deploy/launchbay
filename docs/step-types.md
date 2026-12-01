@@ -1,6 +1,6 @@
 # Step types
 
-A step in a [step sequence](step-sequences.md) names a **step type** with its `type`. The built-in `stdlib.*` types run inside LaunchBay itself. Every other type comes from the organization's **step type registry**: a step type there wraps a container image or a Kubernetes pod, declares the inputs a step gives it, and runs on an agent. A step uses one by setting `type` to the step type's name.
+A step in a [step sequence](step-sequences.md) names a **step type** with its `type`. The built-in `stdlib.*` types run inside LaunchBay itself. Every other type comes from the organization's **step type registry**: a step type there wraps a container image or a Kubernetes pod, declares the inputs a step gives it, and runs on a satellite. A step uses one by setting `type` to the step type's name.
 
 This is the reference for writing one: the document's shape, which version a step runs, how a step's inputs reach the container, and what is refused when.
 
@@ -64,20 +64,20 @@ Mixing integers with anything else has no consistent order at all once there are
 
 ### RunDockerContainerV1
 
-Runs `docker run --rm` on an agent with the `docker` capability.
+Runs `docker run --rm` on a satellite with the `docker` capability.
 
 | `spec` | |
 |---|---|
 | `dockerImage` | Required. The image. |
 | `dockerEntrypoint` | Optional list. The first element becomes `--entrypoint`; the rest go before the command. |
 | `dockerCommand` | Optional list. The arguments after the image. |
-| `timeout` | Optional. Seconds the step may run. Omitted or `0` means the agent's default of 5 minutes. |
+| `timeout` | Optional. Seconds the step may run. Omitted or `0` means the satellite's default of 5 minutes. |
 
 The arguments are passed to Docker as they are, never through a shell, so `$NAME` in `dockerCommand` is not expanded. To use an input in a command, run a shell in the container: `"dockerEntrypoint": ["sh", "-c"], "dockerCommand": ["migrate --url \"$DATABASE_URL\" up"]`.
 
 ### RunKubernetesPodV1
 
-Creates a pod and streams its logs, on an agent with the `kubernetespod` capability.
+Creates a pod and streams its logs, on a satellite with the `kubernetespod` capability.
 
 | `spec` | |
 |---|---|
@@ -92,9 +92,9 @@ LaunchBay sets `restartPolicy: Never`, names a container with no name `main`, an
 
 `workflowSpec` and `workflowMetadata`. **Registration accepts it, but a step of this type cannot run**: it fails with `unsupported step type implementation: RunArgoWorkflowV1`.
 
-### Which agent runs a step
+### Which satellite runs a step
 
-When the step runs, LaunchBay picks the first agent of the organization that is active, has the step's capability (`docker` or `kubernetespod`; an agent that declares no capabilities counts as having all), and whose targets match the deploy target: for each dimension the agent names, the deploy target's value must match one of the agent's values, and a dimension the agent does not name matches anything. With no such agent the step is retried for a while and then fails, saying which capability and targets it needed.
+When the step runs, LaunchBay picks the first satellite of the organization that is active, has the step's capability (`docker` or `kubernetespod`; a satellite that declares no capabilities counts as having all), and whose targets match the deploy target: for each dimension the satellite names, the deploy target's value must match one of the satellite's values, and a dimension the satellite does not name matches anything. With no such satellite the step is retried for a while and then fails, saying which capability and targets it needed.
 
 ## Inputs
 
@@ -178,12 +178,12 @@ An input that holds a secret is declared `kind: secret`:
 
 A step must fill it with a [secret reference](step-sequences.md#secrets), `{{ secrets.DB_PASSWORD }}`, possibly composed into a longer string, or a secret-valued [target variable](target-variables.md#secret-entries). A literal is refused when the step sequence is saved. See [secret inputs on a step type](step-sequences.md#secret-inputs-on-a-step-type).
 
-When the deploy is created, each reference is pinned and becomes a placeholder token. The agent resolves the token, but **only inside environment variable values**: Docker's environment, and the `env` values of a pod's containers and init containers. Anywhere else, such as the image, the command or a pod's arguments, the token stays as it is. So:
+When the deploy is created, each reference is pinned and becomes a placeholder token. The satellite resolves the token, but **only inside environment variable values**: Docker's environment, and the `env` values of a pod's containers and init containers. Anywhere else, such as the image, the command or a pod's arguments, the token stays as it is. So:
 
 - **Let a secret reach the container as its environment variable.** Do not mark a secret input `renderable` or write it into the spec as `{{ db_password }}`: the container would get the placeholder token, not the value.
 - **Do not write `{{ secrets.NAME }}` in a step type's spec.** A deploy pins only the names its application's step sequence references, so the step fails with `step references secrets that were not pinned when the deploy was created`. Declare a `kind: secret` input instead.
 
-The agent masks every resolved value in what the step writes to the deploy log, as `***`, by exact match.
+The satellite masks every resolved value in what the step writes to the deploy log, as `***`, by exact match.
 
 ## A worked example
 
@@ -224,7 +224,7 @@ A step in the application's step sequence that uses it:
 }
 ```
 
-The agent runs `ghcr.io/acme/migrate:1.4.2` with `DATABASE_URL` set to the URL for the deploy target and `DB_PASSWORD` to the secret's value. `TOOL_VERSION` is not set, since the step does not set it. Adding `"tool_version": "1.5.0"` to the step runs `migrate:1.5.0` and sets `TOOL_VERSION=1.5.0`.
+The satellite runs `ghcr.io/acme/migrate:1.4.2` with `DATABASE_URL` set to the URL for the deploy target and `DB_PASSWORD` to the secret's value. `TOOL_VERSION` is not set, since the step does not set it. Adding `"tool_version": "1.5.0"` to the step runs `migrate:1.5.0` and sets `TOOL_VERSION=1.5.0`.
 
 The same as a pod, with the input read from the environment:
 
@@ -279,7 +279,7 @@ See [RunArgoWorkflowV1](#runargoworkflowv1).
 | **When you register or edit** | Over REST, the request is checked against the schema: `spec` must match its implementation's (unknown fields, a missing `dockerImage`, `podSpec` or `podMetadata`, or a negative `timeout` are refused). Then the [input rules](#inputs), and that the name and version are new. |
 | **When a step sequence is saved** | The step's `type` must be a registered name, its `spec` must set every `required` input with values of the right JSON type, and `kind: secret` inputs must hold a secret reference. |
 | **When a deploy is created** | The same schema check, against the step types as they are then. A step type deleted, or edited to require a new input, since the step sequence was saved refuses the deploy here. |
-| **When the step runs** | The version is chosen, the step's `spec` and then the step type's `spec` are rendered, and an agent is picked. A key that is not a valid variable name, a template that does not parse, a secret reference the deploy did not pin, no step type left by that name, an Argo step type, or no matching agent fails the step here. |
+| **When the step runs** | The version is chosen, the step's `spec` and then the step type's `spec` are rendered, and a satellite is picked. A key that is not a valid variable name, a template that does not parse, a secret reference the deploy did not pin, no step type left by that name, an Argo step type, or no matching satellite fails the step here. |
 
 ## Troubleshooting
 
@@ -291,4 +291,4 @@ See [RunArgoWorkflowV1](#runargoworkflowv1).
 | An input with a default is missing from the environment | Defaults are not environment variables. |
 | The container sees an opaque token instead of a secret | The secret was rendered into the spec rather than passed as an environment variable. |
 | `variable names may only contain letters, digits and underscores` | A key in the step's `spec` has a dash or a dot in it. |
-| The step waits for an agent and then fails | No active agent has the capability and matches the deploy target. |
+| The step waits for a satellite and then fails | No active satellite has the capability and matches the deploy target. |

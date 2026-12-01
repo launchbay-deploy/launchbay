@@ -29,8 +29,8 @@ import Deploys from './pages/Deploys';
 import DeployDetail from './pages/DeployDetail';
 import DimensionGroups from './pages/DimensionGroups';
 import Users from './pages/Users';
-import Agents from './pages/Agents';
-import AgentJobs from './pages/AgentJobs';
+import Satellites from './pages/Satellites';
+import SatelliteJobs from './pages/SatelliteJobs';
 import GitHubCallback from './pages/GitHubCallback';
 import APIKeys from './pages/APIKeys';
 import SecretBackends from './pages/SecretBackends';
@@ -215,8 +215,8 @@ function App() {
           <Route path="secret-backends/new" element={<SecretBackends />} />
           <Route path="api-keys" element={<APIKeys />} />
           <Route path="api-keys/new" element={<APIKeys />} />
-          <Route path="agents" element={<Agents />} />
-          <Route path="agents/:agentId/jobs" element={<AgentJobs />} />
+          <Route path="satellites" element={<Satellites />} />
+          <Route path="satellites/:satelliteId/jobs" element={<SatelliteJobs />} />
           <Route path="step-type-registry" element={<StepTypeRegistries />} />
           <Route path="step-type-registry/new" element={<StepTypeRegistries />} />
           <Route path="step-type-registry/:stepTypeRegistryId" element={<StepTypeRegistryEditorPage />} />

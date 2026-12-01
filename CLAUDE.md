@@ -5,7 +5,7 @@ frontend's API client is generated from the backend's OpenAPI document, so
 `launchbay-frontend:X` is by construction the frontend for `launchbay:X`.
 
 ```
-backend/    Go API, worker, agent, seeder and CLI. See backend/CLAUDE.md.
+backend/    Go API, worker, satellite, seeder and CLI. See backend/CLAUDE.md.
 frontend/   React/Vite admin UI. See frontend/CLAUDE.md.
 hacking/    Local k3d environment that deploys both. See hacking/README.md.
 adr/        Architecture decision records.

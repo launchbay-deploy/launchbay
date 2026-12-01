@@ -27,7 +27,7 @@ func TestOrgParamForPath(t *testing.T) {
 		},
 		{
 			name:      "organization_id spelling",
-			path:      "/api/v1/organizations/{organization_id}/agents",
+			path:      "/api/v1/organizations/{organization_id}/satellites",
 			wantParam: "organization_id",
 			wantOK:    true,
 		},

@@ -16,43 +16,43 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface AgentTokenResponseModel
+ * @interface SatelliteTokenResponseModel
  */
-export interface AgentTokenResponseModel {
+export interface SatelliteTokenResponseModel {
     /**
      * A URL to the JSON Schema for this object.
      * @type {string}
-     * @memberof AgentTokenResponseModel
+     * @memberof SatelliteTokenResponseModel
      */
     readonly __schema?: string;
     /**
      * When the token expires (typically 5 seconds after creation)
      * @type {Date}
-     * @memberof AgentTokenResponseModel
+     * @memberof SatelliteTokenResponseModel
      */
     expires_at: Date;
     /**
      * The token to use for WebSocket authentication
      * @type {string}
-     * @memberof AgentTokenResponseModel
+     * @memberof SatelliteTokenResponseModel
      */
     token: string;
 }
 
 /**
- * Check if a given object implements the AgentTokenResponseModel interface.
+ * Check if a given object implements the SatelliteTokenResponseModel interface.
  */
-export function instanceOfAgentTokenResponseModel(value: object): value is AgentTokenResponseModel {
+export function instanceOfSatelliteTokenResponseModel(value: object): value is SatelliteTokenResponseModel {
     if (!('expires_at' in value) || value['expires_at'] === undefined) return false;
     if (!('token' in value) || value['token'] === undefined) return false;
     return true;
 }
 
-export function AgentTokenResponseModelFromJSON(json: any): AgentTokenResponseModel {
-    return AgentTokenResponseModelFromJSONTyped(json, false);
+export function SatelliteTokenResponseModelFromJSON(json: any): SatelliteTokenResponseModel {
+    return SatelliteTokenResponseModelFromJSONTyped(json, false);
 }
 
-export function AgentTokenResponseModelFromJSONTyped(json: any, ignoreDiscriminator: boolean): AgentTokenResponseModel {
+export function SatelliteTokenResponseModelFromJSONTyped(json: any, ignoreDiscriminator: boolean): SatelliteTokenResponseModel {
     if (json == null) {
         return json;
     }
@@ -64,11 +64,11 @@ export function AgentTokenResponseModelFromJSONTyped(json: any, ignoreDiscrimina
     };
 }
 
-export function AgentTokenResponseModelToJSON(json: any): AgentTokenResponseModel {
-    return AgentTokenResponseModelToJSONTyped(json, false);
+export function SatelliteTokenResponseModelToJSON(json: any): SatelliteTokenResponseModel {
+    return SatelliteTokenResponseModelToJSONTyped(json, false);
 }
 
-export function AgentTokenResponseModelToJSONTyped(value?: Omit<AgentTokenResponseModel, '$schema'> | null, ignoreDiscriminator: boolean = false): any {
+export function SatelliteTokenResponseModelToJSONTyped(value?: Omit<SatelliteTokenResponseModel, '$schema'> | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

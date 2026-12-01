@@ -427,7 +427,7 @@ func actorName(authCtx *auth.AuthContext) string {
 // PullJobSecretsInput defines the input for PullJobSecrets.
 type PullJobSecretsInput struct {
 	OrgID uuid.UUID `path:"organization_id" doc:"Organization ID"`
-	JobID uuid.UUID `path:"job_id" doc:"Agent job ID"`
+	JobID uuid.UUID `path:"job_id" doc:"Satellite job ID"`
 	Body  dto.PullJobSecretsRequestModel
 }
 
@@ -436,7 +436,7 @@ type PullJobSecretsOutput struct {
 	Body dto.PullJobSecretsResponseModel
 }
 
-// PullJobSecrets handles POST /organizations/{organization_id}/agents/jobs/{job_id}/secrets
+// PullJobSecrets handles POST /organizations/{organization_id}/satellites/jobs/{job_id}/secrets
 //
 // The caller authenticates as the satellite (its API key, which the organization
 // scope middleware checks like any other route) and proves it holds the job by
@@ -450,7 +450,7 @@ func (h *SecretHandler) PullJobSecrets(ctx context.Context, input *PullJobSecret
 	// token would only ever mean the token had leaked; refuse rather than
 	// let a leaked token be spent from a browser.
 	if authCtx.AuthType != auth.AuthTypeAPIKey {
-		return nil, huma.Error403Forbidden("secret values are served to agents only; authenticate with the agent's API key")
+		return nil, huma.Error403Forbidden("secret values are served to satellites only; authenticate with the satellite's API key")
 	}
 
 	values, err := h.service.PullJobSecrets(ctx, input.OrgID, input.JobID, input.Body.JobToken, input.Body.Tokens)
@@ -488,7 +488,7 @@ func (h *SecretHandler) RegisterRoutes(api huma.API) {
 		Method:      http.MethodGet,
 		Path:        "/organizations/{org_id}/secret-backend-types",
 		Summary:     "List the secret backend types this organization may declare",
-		Description: "The types a backend can be created with here, and the environment variables an agent must be equipped with for each. A type only Launchbay itself can reach is not among them.",
+		Description: "The types a backend can be created with here, and the environment variables a satellite must be equipped with for each. A type only Launchbay itself can reach is not among them.",
 		Tags:        []string{"Secrets"},
 		Security: []map[string][]string{
 			{"bearerAuth": {}},
@@ -696,12 +696,12 @@ func (h *SecretHandler) RegisterRoutes(api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "pull-job-secrets",
 		Method:      http.MethodPost,
-		Path:        "/organizations/{organization_id}/agents/jobs/{job_id}/secrets",
+		Path:        "/organizations/{organization_id}/satellites/jobs/{job_id}/secrets",
 		Summary:     "Fetch the values behind a running job's secret placeholders",
-		Description: "For agents. Serves only the tokens in this job's own map, only while the job runs, " +
+		Description: "For satellites. Serves only the tokens in this job's own map, only while the job runs, " +
 			"only from backends the control plane can reach, and only to the holder of the job token. " +
 			"This is the one response in the API that carries secret values; it is never logged or stored.",
-		Tags: []string{"Secrets", "Agents"},
+		Tags: []string{"Secrets", "Satellites"},
 		Security: []map[string][]string{
 			{"apiKeyAuth": {}},
 			{"bearerAuth": {}},
@@ -809,7 +809,7 @@ func (h *SecretHandler) RegisterRoutes(api huma.API) {
 // backend is always decentralized, so Launchbay records that it exists and
 // never reads it.
 const backendDescription = "A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. " +
-	"The agent running a deploy reads the store, using settings named after this backend. " +
+	"The satellite running a deploy reads the store, using settings named after this backend. " +
 	"The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores."
 
 const referencesDescription = "Where the secret is used: each application in its scope that it resolves for, " +

@@ -13,7 +13,7 @@ import { Select } from '../components/UI/Select';
 import { Table, Thead, Tbody, Tr, Th, Td, useSortedRows } from '../components/UI/Table';
 import { useOrganization } from '../org/OrganizationContext';
 import { readApiError } from '../utils/apiError';
-import { AgentSettings, resolveSettingNames } from '../components/AgentSettings';
+import { SatelliteSettings, resolveSettingNames } from '../components/SatelliteSettings';
 
 type ViewMode = 'list' | 'new';
 
@@ -28,7 +28,7 @@ interface PendingDelete {
  *
  * A backend declared here is always decentralized: Launchbay records that it
  * exists and never reads it, so there is nothing to configure beyond a name
- * and a type. The name is what an agent's settings are named after, and what
+ * and a type. The name is what a satellite's settings are named after, and what
  * every secret stored here records, which is why neither it nor the type can
  * be edited afterwards.
  */
@@ -157,7 +157,7 @@ export default function SecretBackends() {
           </h1>
           <p className="text-muted text-ui mt-1">
             {viewMode === 'new'
-              ? 'Launchbay records that the store exists. It never reads it: the agent running a deploy does.'
+              ? 'Launchbay records that the store exists. It never reads it: the satellite running a deploy does.'
               : 'Where this organization’s secrets live. Some are offered by the installation; the rest are your own.'}
           </p>
         </div>
@@ -184,7 +184,7 @@ export default function SecretBackends() {
               placeholder="e.g., team-vault"
             />
             <p className="-mt-2 text-ui text-muted">
-              Letters, digits, hyphens and underscores, starting with a letter. The agent reads this
+              Letters, digits, hyphens and underscores, starting with a letter. The satellite reads this
               backend from settings named after it: <code className="font-mono">team-vault</code>{' '}
               becomes <code className="font-mono">TEAM_VAULT_*</code>. Cannot be changed afterwards,
               because every secret stored here records it.
@@ -197,18 +197,18 @@ export default function SecretBackends() {
               ))}
             </Select>
 
-            {/* Declaring a backend does nothing to any agent. This says what
+            {/* Declaring a backend does nothing to any satellite. This says what
                 still has to be done, and it tracks the name as it is typed,
                 because the name is what produces the prefix. */}
             {selectedType && (
               <div className="rounded-lg border border-line bg-panel-2 p-4">
                 <h3 className="text-ui font-medium text-dim mb-2">
-                  What the agent will need
+                  What the satellite will need
                 </h3>
-                <AgentSettings
-                  settings={resolveSettingNames(selectedType.agent_settings, name.trim())}
+                <SatelliteSettings
+                  settings={resolveSettingNames(selectedType.satellite_settings, name.trim())}
                   provisional={!name.trim()}
-                  emptyNote="This kind of backend needs no agent settings: the agent reads it from the cluster it already runs in."
+                  emptyNote="This kind of backend needs no satellite settings: the satellite reads it from the cluster it already runs in."
                 />
               </div>
             )}
@@ -305,7 +305,7 @@ export default function SecretBackends() {
                         size="sm"
                         onClick={() => setExpanded(expanded === backend.name ? '' : backend.name)}
                       >
-                        {expanded === backend.name ? 'Hide settings' : 'Agent settings'}
+                        {expanded === backend.name ? 'Hide settings' : 'Satellite settings'}
                       </Button>
                       {/* Only its owner may delete one. An installation backend
                           belongs to the operator's configuration. */}
@@ -322,15 +322,15 @@ export default function SecretBackends() {
                     </Td>
                   </Tr>
                   {/* Expanded in place rather than on a page of its own: it is
-                      read while setting up an agent, alongside the others. */}
+                      read while setting up a satellite, alongside the others. */}
                   {expanded === backend.name && (
                     <Tr>
                       <Td colSpan={5} className="bg-panel-2 whitespace-normal">
                         <p className="text-ui-sm text-muted mb-2">
-                          What an agent must be equipped with to read{' '}
+                          What a satellite must be equipped with to read{' '}
                           <span className="font-medium text-dim">{backend.name}</span>.
                         </p>
-                        <AgentSettings settings={backend.agent_settings} emptyNote={emptyNoteFor(backend)} />
+                        <SatelliteSettings settings={backend.satellite_settings} emptyNote={emptyNoteFor(backend)} />
                       </Td>
                     </Tr>
                   )}
@@ -357,18 +357,18 @@ export default function SecretBackends() {
  */
 function resolvedBy(backend: SecretBackendResponseModel): string {
     if (backend.unusable_reason) return 'Nobody';
-    return backend.centralized ? 'Launchbay' : 'The agent';
+    return backend.centralized ? 'Launchbay' : 'The satellite';
 }
 
 /**
- * Why a backend needs no agent settings. There is always a reason and they are
+ * Why a backend needs no satellite settings. There is always a reason and they are
  * not the same reason: a centralized backend is read by Launchbay itself and
- * an agent never touches it, while a decentralized one with no settings is
- * read from the environment the agent already has.
+ * a satellite never touches it, while a decentralized one with no settings is
+ * read from the environment the satellite already has.
  */
 function emptyNoteFor(backend: SecretBackendResponseModel): string {
     if (backend.centralized) {
-        return 'Launchbay reads this backend itself, so no agent needs settings for it.';
+        return 'Launchbay reads this backend itself, so no satellite needs settings for it.';
     }
-    return 'This kind of backend needs no agent settings: the agent reads it from the cluster it already runs in.';
+    return 'This kind of backend needs no satellite settings: the satellite reads it from the cluster it already runs in.';
 }

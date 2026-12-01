@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { agentsApi, deploysApi } from '../../api/config';
+import { satellitesApi, deploysApi } from '../../api/config';
 import { signalFor, type ApplicationSignal } from './applicationSignal';
 
 export interface SidebarStatus {
-  /** Agents currently connected. Undefined until the first response. */
-  agentsOnline?: number;
+  /** Satellites currently connected. Undefined until the first response. */
+  satellitesOnline?: number;
   /**
    * One signal per application that has deployed at least once: failed when
    * the last deploy to any of its targets failed, ok otherwise. Applications
@@ -16,7 +16,7 @@ export interface SidebarStatus {
 const POLL_MS = 30_000;
 
 /**
- * The live numbers the sidebar shows: online agents and each application's
+ * The live numbers the sidebar shows: online satellites and each application's
  * deploy signal.
  *
  * Both come from single organization-wide requests, so polling them is cheap
@@ -35,15 +35,15 @@ export function useSidebarStatus(orgId?: string): SidebarStatus {
     let cancelled = false;
 
     const tick = async () => {
-      const [agents, overview] = await Promise.allSettled([
-        agentsApi.listAgents({ organizationId: orgId }),
+      const [satellites, overview] = await Promise.allSettled([
+        satellitesApi.listSatellites({ organizationId: orgId }),
         deploysApi.getDeploymentsOverview({ organizationId: orgId }),
       ]);
       if (cancelled) return;
       setStatus((prev) => {
         const next = { ...prev };
-        if (agents.status === 'fulfilled') {
-          next.agentsOnline = (agents.value ?? []).filter((a) => a.is_active).length;
+        if (satellites.status === 'fulfilled') {
+          next.satellitesOnline = (satellites.value ?? []).filter((a) => a.is_active).length;
         }
         if (overview.status === 'fulfilled') {
           const signals: Record<string, ApplicationSignal> = {};

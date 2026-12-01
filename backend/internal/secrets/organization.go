@@ -111,7 +111,7 @@ func (v *OrganizationRegistry) accept(declared OrganizationInstance) (*Instance,
 	if other, collides := v.byPrefix[prefix]; collides {
 		return nil, fmt.Errorf(
 			"secret backends %q and %q both become %s when uppercased with hyphens as underscores, "+
-				"so an agent would read both from the same settings and one would resolve from the other's store",
+				"so a satellite would read both from the same settings and one would resolve from the other's store",
 			other, declared.Name, prefix)
 	}
 

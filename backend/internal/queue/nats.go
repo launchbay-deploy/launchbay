@@ -23,7 +23,7 @@ func Initialize(natsURL string) error {
 		return fmt.Errorf("failed to connect to NATS: %w", err)
 	}
 
-	log.Println("NATS connection established (used for agent broadcasts only)")
+	log.Println("NATS connection established (used for satellite broadcasts only)")
 	return nil
 }
 
@@ -39,14 +39,14 @@ func Close() error {
 // This uses core NATS pub/sub (not JetStream) for low-latency real-time messaging
 func PublishBroadcastToSatellite(ctx context.Context, satelliteID string, message interface{}) error {
 	if satelliteID == "" {
-		return fmt.Errorf("agentID is required - broadcasting to all agents is not allowed")
+		return fmt.Errorf("satelliteID is required - broadcasting to all satellites is not allowed")
 	}
 	if natsConn == nil {
 		return fmt.Errorf("NATS connection not initialized")
 	}
 
 	broadcastMsg := struct {
-		SatelliteID string      `json:"agent_id"`
+		SatelliteID string      `json:"satellite_id"`
 		Message     interface{} `json:"message"`
 	}{
 		SatelliteID: satelliteID,
@@ -59,11 +59,11 @@ func PublishBroadcastToSatellite(ctx context.Context, satelliteID string, messag
 	}
 
 	// Use core NATS publish (not JetStream) for real-time broadcast
-	if err := natsConn.Publish("agent.broadcast", body); err != nil {
+	if err := natsConn.Publish("satellite.broadcast", body); err != nil {
 		return fmt.Errorf("failed to publish broadcast message: %w", err)
 	}
 
-	log.Printf("Broadcast message published to agent.broadcast (agent_id: %s)", satelliteID)
+	log.Printf("Broadcast message published to satellite.broadcast (satellite_id: %s)", satelliteID)
 	return nil
 }
 

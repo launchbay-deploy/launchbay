@@ -134,8 +134,8 @@ export default function OrganizationDetail() {
       <div className="grid gap-4 sm:grid-cols-3 mb-6">
         {[
           { to: `/orgs/${orgSlug}/users`, name: 'Members', blurb: 'Who can sign in to this organization' },
-          { to: `/orgs/${orgSlug}/api-keys`, name: 'API Keys', blurb: 'Programmatic access, and what agents authenticate with' },
-          { to: `/orgs/${orgSlug}/agents`, name: 'Agents', blurb: 'The workers that run deploy steps' },
+          { to: `/orgs/${orgSlug}/api-keys`, name: 'API Keys', blurb: 'Programmatic access, and what satellites authenticate with' },
+          { to: `/orgs/${orgSlug}/satellites`, name: 'Satellites', blurb: 'The workers that run deploy steps' },
           { to: `/orgs/${orgSlug}/secret-backends`, name: 'Secret Backends', blurb: 'Where secrets live, and which stores this organization declared' }
         ].map((destination) => (
           <Link key={destination.to} to={destination.to} className="block h-full">

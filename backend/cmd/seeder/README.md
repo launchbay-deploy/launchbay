@@ -9,7 +9,7 @@ The seeder performs the following operations:
 1. **Clears the database** - Removes all existing data from all tables
 2. **Seeds test data** including:
    - 1 Organization ("ACME Corporation")
-   - 1 login user (`admin` / `launchbay` by default) and 1 agent API key
+   - 1 login user (`admin` / `launchbay` by default) and 1 satellite API key
    - 1 organization-level secret backend ("team-vault", type vault), the
      development Vault from `hacking/vault.sh`
    - 3 Dimension Groups with three, two and one dimension
@@ -90,8 +90,8 @@ The seeder uses the same configuration system as the API. Configuration is loade
 | `SEED_USERNAME` | `admin` | Username of the login account |
 | `SEED_PASSWORD` | `launchbay` | Password of the login account |
 | `SEED_USER_NAME` | `LaunchBay Admin` | Display name of the login account |
-| `SEED_AGENT_NAME` | `dev-agent` | Name of the agent API key |
-| `SEED_AGENT_API_KEY` | generated | Pins the agent API key across re-seeds |
+| `SEED_SATELLITE_NAME` | `dev-satellite` | Name of the satellite API key |
+| `SEED_SATELLITE_API_KEY` | generated | Pins the satellite API key across re-seeds |
 | `SEED_RANDOM_SEED` | `20260913` | Random seed for versions and deploy history |
 
 Default connection string:
@@ -113,7 +113,7 @@ Creating application groups and applications...
   ...
 === Seeding Summary ===
 Organization: ACME Corporation (<uuid>)
-Agent API key: launchbay_...
+Satellite API key: launchbay_...
 Dimension groups: 3
 Application groups: 4
 Applications: 17
@@ -121,8 +121,8 @@ Versions: 117
 Deploys: 115 (all terminal - a seeded row is never picked up by a worker)
 ```
 
-The agent API key is printed once and never again; `SEED_AGENT_API_KEY` pins it
-so an agent's configuration survives a re-seed.
+The satellite API key is printed once and never again; `SEED_SATELLITE_API_KEY` pins it
+so a satellite's configuration survives a re-seed.
 
 ## Warning
 

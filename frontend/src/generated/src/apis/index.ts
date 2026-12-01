@@ -1,7 +1,6 @@
 /* tslint:disable */
 /* eslint-disable */
 export * from './APIKeysApi';
-export * from './AgentsApi';
 export * from './ApplicationGroupsApi';
 export * from './ApplicationsApi';
 export * from './ArtifactsApi';
@@ -15,6 +14,7 @@ export * from './HealthApi';
 export * from './InstallationApi';
 export * from './OrganizationsApi';
 export * from './RolloutsApi';
+export * from './SatellitesApi';
 export * from './SchemaApi';
 export * from './SecretsApi';
 export * from './StepTypeRegistryApi';

@@ -109,4 +109,4 @@ WHERE last_seen > NOW() - INTERVAL '1 minute';
 - Add metrics (CPU, memory, connection count) to instances
 - Implement automatic cleanup of stale instances (e.g., > 1 minute old)
 - Add instance version/build information
-- Track when agent connections are distributed across instances
+- Track when satellite connections are distributed across instances

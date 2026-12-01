@@ -11,5 +11,5 @@ type InvalidDeploysResponseModel struct {
 // DeleteInvalidDeploysResponseModel is what deleting an application's deploys
 // to invalid combinations removed.
 type DeleteInvalidDeploysResponseModel struct {
-	DeletedDeployCount int `json:"deleted_deploy_count" doc:"How many deploys were deleted, together with their steps, agent jobs, logs and current-version rows"`
+	DeletedDeployCount int `json:"deleted_deploy_count" doc:"How many deploys were deleted, together with their steps, satellite jobs, logs and current-version rows"`
 }

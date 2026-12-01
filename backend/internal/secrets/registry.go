@@ -126,7 +126,7 @@ func (i *Instance) ValidateKey(key string) error {
 // the instance is only reachable by a satellite.
 func (i *Instance) Backend() (Backend, error) {
 	if i.backend == nil {
-		return nil, fmt.Errorf("backend %q is not reachable from the control plane; its values are resolved by the agent", i.Name)
+		return nil, fmt.Errorf("backend %q is not reachable from the control plane; its values are resolved by the satellite", i.Name)
 	}
 	return i.backend, nil
 }
@@ -187,7 +187,7 @@ func NewRegistry(types map[string]TypeDefinition, configs []InstanceConfig) (*Re
 		if other, taken := byPrefix[prefix]; taken {
 			return nil, fmt.Errorf(
 				"secret backends %q and %q both become %s when uppercased with hyphens as underscores, "+
-					"so an agent would read both from AGENT_%s_VAULT_ADDR and one would resolve from the other's store; "+
+					"so a satellite would read both from SATELLITE_%s_VAULT_ADDR and one would resolve from the other's store; "+
 					"rename one of them, before either holds any secrets",
 				other, config.Name, prefix, prefix)
 		}
@@ -216,7 +216,7 @@ func newInstance(config InstanceConfig, definition TypeDefinition) (*Instance, e
 	case definition.AlwaysCentralized:
 		centralized = true
 	case definition.AlwaysDecentralized && centralized:
-		return nil, fmt.Errorf("secret backend %q is of type %q, which only an agent can reach, so it cannot be centralized",
+		return nil, fmt.Errorf("secret backend %q is of type %q, which only a satellite can reach, so it cannot be centralized",
 			config.Name, config.Type)
 	}
 
@@ -234,7 +234,7 @@ func newInstance(config InstanceConfig, definition TypeDefinition) (*Instance, e
 
 	if !centralized && len(config.Settings) > 0 {
 		return nil, fmt.Errorf(
-			"secret backend %q is only reachable by the agent, so the settings declared here would never be used; configure the agent instead",
+			"secret backend %q is only reachable by the satellite, so the settings declared here would never be used; configure the satellite instead",
 			config.Name)
 	}
 

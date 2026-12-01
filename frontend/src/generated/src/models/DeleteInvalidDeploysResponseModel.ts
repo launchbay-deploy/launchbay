@@ -26,7 +26,7 @@ export interface DeleteInvalidDeploysResponseModel {
      */
     readonly __schema?: string;
     /**
-     * How many deploys were deleted, together with their steps, agent jobs, logs and current-version rows
+     * How many deploys were deleted, together with their steps, satellite jobs, logs and current-version rows
      * @type {number}
      * @memberof DeleteInvalidDeploysResponseModel
      */

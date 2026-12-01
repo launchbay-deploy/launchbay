@@ -120,8 +120,8 @@ func TestPullResolver_FetchesFromTheControlPlane(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, map[string]string{"__LB_SECRET_0000000000000001__": "hunter2"}, values)
-	assert.Equal(t, "/api/v1/organizations/org-123/agents/jobs/"+job.JobID+"/secrets", got.path)
-	assert.Equal(t, "api-key-xyz", got.apiKey, "the agent authenticates as itself")
+	assert.Equal(t, "/api/v1/organizations/org-123/satellites/jobs/"+job.JobID+"/secrets", got.path)
+	assert.Equal(t, "api-key-xyz", got.apiKey, "the satellite authenticates as itself")
 	assert.Equal(t, "job-token-abc", got.body.JobToken, "and presents the job's own token")
 	assert.Equal(t, []string{"__LB_SECRET_0000000000000001__"}, got.body.Tokens)
 }

@@ -206,7 +206,7 @@ func TestSaveRules_RejectsAMalformedMention(t *testing.T) {
 // inside Launchbay, which cannot read a backend only a satellite can reach.
 func TestSaveRules_WorkerRunStepsNeedACentralizedBackend(t *testing.T) {
 	store := newRecordingBackend()
-	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "agent-only"}})
+	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "satellite-only"}})
 	defer cleanup()
 
 	require.Equal(t, http.StatusCreated, fixture.create(t, dto.CreateSecretRequestModel{
@@ -220,7 +220,7 @@ func TestSaveRules_WorkerRunStepsNeedACentralizedBackend(t *testing.T) {
 		assert.Contains(t, recorder.Body.String(), "runs in Launchbay")
 	})
 
-	t.Run("in an agent step it is fine", func(t *testing.T) {
+	t.Run("in a satellite step it is fine", func(t *testing.T) {
 		recorder := fixture.save(t, dockerStep(map[string]interface{}{"url": "{{ secrets.CLUSTER_KEY }}"}))
 		assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	})
@@ -348,7 +348,7 @@ func TestSaveRules_ASecretValuedTargetVariableIsRefusedWhereASecretIs(t *testing
 // the entries name must be one the worker can read.
 func TestSaveRules_AWorkerRunStepNeedsEveryEntrysSecretCentralized(t *testing.T) {
 	store := newRecordingBackend()
-	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "agent-only"}})
+	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "satellite-only"}})
 	defer cleanup()
 
 	require.Equal(t, http.StatusCreated, fixture.create(t,
@@ -371,13 +371,13 @@ func TestSaveRules_AWorkerRunStepNeedsEveryEntrysSecretCentralized(t *testing.T)
 		recorder := fixture.save(t, logStep("creds are {{ vars.db_creds }}"))
 		require.Equal(t, http.StatusBadRequest, recorder.Code, recorder.Body.String())
 		body := recorder.Body.String()
-		assert.Contains(t, body, `target variable db_creds, entry 2: names DB_CREDS_2, which comes from a backend only an agent can read`)
+		assert.Contains(t, body, `target variable db_creds, entry 2: names DB_CREDS_2, which comes from a backend only a satellite can read`)
 		assert.Contains(t, body, `step \"log\"`)
 		assert.Contains(t, body, "runs in Launchbay itself")
 		assert.NotContains(t, body, "entry 1:", "the centralized entry is fine")
 	})
 
-	t.Run("in an agent step it is fine", func(t *testing.T) {
+	t.Run("in a satellite step it is fine", func(t *testing.T) {
 		recorder := fixture.save(t, dockerStep(map[string]interface{}{"url": "{{ vars.db_creds }}"}))
 		assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	})
@@ -387,7 +387,7 @@ func TestSaveRules_AWorkerRunStepNeedsEveryEntrysSecretCentralized(t *testing.T)
 // target variable after the step sequence is not a way around the rules.
 func TestSaveRules_TargetVariablesCannotBreakTheSavedStepSequence(t *testing.T) {
 	store := newRecordingBackend()
-	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "agent-only"}})
+	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "satellite-only"}})
 	defer cleanup()
 	require.Equal(t, http.StatusCreated, fixture.create(t,
 		dto.CreateSecretRequestModel{Name: "DB_PASSWORD", Value: "hunter2"}).Code)
@@ -448,7 +448,7 @@ func TestSaveRules_TargetVariablesCannotBreakTheSavedStepSequence(t *testing.T) 
 // problem the edit introduces refuses it, however the edit renumbers entries.
 func TestSaveRules_AProblemTheStepSequenceAlreadyHasDoesNotStopAnEdit(t *testing.T) {
 	store := newRecordingBackend()
-	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "agent-only"}})
+	fixture, cleanup := setupSaveFixture(t, backendCatalogue(store), []secrets.InstanceConfig{{Name: "tenant", Type: "satellite-only"}})
 	defer cleanup()
 	require.Equal(t, http.StatusCreated, fixture.create(t,
 		dto.CreateSecretRequestModel{Name: "DB_PASSWORD", Value: "hunter2"}).Code)

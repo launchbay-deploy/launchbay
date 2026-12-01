@@ -49,13 +49,13 @@ spec:
           value: "launchbay"
         - name: SEED_USER_NAME
           value: "LaunchBay Admin"
-        # The key an agent authenticates with. The seeder stores a hash of it;
-        # the agent presents the same literal, from the same Secret, so the
-        # two cannot drift and a re-seed does not strand a running agent.
-        - name: SEED_AGENT_API_KEY
+        # The key a satellite authenticates with. The seeder stores a hash of it;
+        # the satellite presents the same literal, from the same Secret, so the
+        # two cannot drift and a re-seed does not strand a running satellite.
+        - name: SEED_SATELLITE_API_KEY
           valueFrom:
             secretKeyRef:
-              name: launchbay-agent-key
+              name: launchbay-satellite-key
               key: api-key
         resources:
           requests:

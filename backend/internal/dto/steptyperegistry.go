@@ -37,7 +37,7 @@ type RunDockerContainerV1Spec struct {
 	DockerImage      string   `json:"dockerImage" doc:"Docker image to execute" minLength:"1"`
 	DockerEntrypoint []string `json:"dockerEntrypoint,omitempty" doc:"Custom docker entrypoint (optional)"`
 	DockerCommand    []string `json:"dockerCommand,omitempty" doc:"Docker command to execute (optional)"`
-	Timeout          int      `json:"timeout,omitempty" minimum:"0" doc:"How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies."`
+	Timeout          int      `json:"timeout,omitempty" minimum:"0" doc:"How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies."`
 }
 
 type RunArgoWorkflowV1Spec struct {
@@ -51,7 +51,7 @@ type RunKubernetesPodV1Spec struct {
 	PodSpec         interface{} `json:"podSpec" doc:"Kubernetes pod spec"`
 	PodMetadata     interface{} `json:"podMetadata" doc:"Kubernetes pod metadata"`
 	SkipPodDeletion string      `json:"skipPodDeletion,omitempty" doc:"When to skip pod deletion after completion. Never (default): always delete. Always: never delete. OnFailure: keep pod only when it fails." enum:"Never,Always,OnFailure" default:"Never"`
-	Timeout         int         `json:"timeout,omitempty" minimum:"0" doc:"How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies."`
+	Timeout         int         `json:"timeout,omitempty" minimum:"0" doc:"How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies."`
 }
 
 // StepSpec is a polymorphic type that can be one of the step spec types.

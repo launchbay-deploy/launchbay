@@ -434,7 +434,7 @@ export default function Secrets() {
                 {pathField}
                 <p className="-mt-2 text-ui text-muted">
                   {selectedBackend?.centralized === false
-                    ? `${backendName} is read by the agent running the deploy, not by Launchbay, so the value never reaches Launchbay.`
+                    ? `${backendName} is read by the satellite running the deploy, not by Launchbay, so the value never reaches Launchbay.`
                     : `${backendName} does not accept values written by Launchbay.`}{' '}
                   {checkedNote}
                 </p>

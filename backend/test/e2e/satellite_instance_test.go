@@ -33,42 +33,42 @@ func TestSatelliteInstanceRelationship(t *testing.T) {
 		t.Fatalf("Failed to create instance 2: %v", err)
 	}
 
-	t.Run("Agent connected to instance", func(t *testing.T) {
+	t.Run("Satellite connected to instance", func(t *testing.T) {
 		// Create satellite
-		satellite, err := satelliteRepo.Create(ctx, "test-agent-1", org.ID, nil, nil)
+		satellite, err := satelliteRepo.Create(ctx, "test-satellite-1", org.ID, nil, nil)
 		if err != nil {
-			t.Fatalf("Failed to create agent: %v", err)
+			t.Fatalf("Failed to create satellite: %v", err)
 		}
 
 		// Initially not connected to any instance
 		if satellite.InstanceID != nil {
-			t.Error("New agent should not be connected to any instance")
+			t.Error("New satellite should not be connected to any instance")
 		}
 
 		// Connect satellite to instance 1
 		updatedSatellite, err := satelliteRepo.UpdateActiveStatusAndInstance(ctx, satellite.PublicID, true, &instance1.ID, org.ID)
 		if err != nil {
-			t.Fatalf("Failed to update agent with instance: %v", err)
+			t.Fatalf("Failed to update satellite with instance: %v", err)
 		}
 
 		if updatedSatellite.InstanceID == nil {
-			t.Fatal("Agent should be connected to instance")
+			t.Fatal("Satellite should be connected to instance")
 		}
 
 		if *updatedSatellite.InstanceID != instance1.ID {
-			t.Errorf("Expected agent connected to instance %d, got %d", instance1.ID, *updatedSatellite.InstanceID)
+			t.Errorf("Expected satellite connected to instance %d, got %d", instance1.ID, *updatedSatellite.InstanceID)
 		}
 
 		if !updatedSatellite.IsActive {
-			t.Error("Agent should be active")
+			t.Error("Satellite should be active")
 		}
 	})
 
-	t.Run("Agent moves between instances", func(t *testing.T) {
+	t.Run("Satellite moves between instances", func(t *testing.T) {
 		// Create satellite
-		satellite, err := satelliteRepo.Create(ctx, "test-agent-2", org.ID, nil, nil)
+		satellite, err := satelliteRepo.Create(ctx, "test-satellite-2", org.ID, nil, nil)
 		if err != nil {
-			t.Fatalf("Failed to create agent: %v", err)
+			t.Fatalf("Failed to create satellite: %v", err)
 		}
 
 		// Connect to instance 1
@@ -78,7 +78,7 @@ func TestSatelliteInstanceRelationship(t *testing.T) {
 		}
 
 		if *satellite.InstanceID != instance1.ID {
-			t.Error("Agent should be connected to instance 1")
+			t.Error("Satellite should be connected to instance 1")
 		}
 
 		// Move to instance 2
@@ -88,15 +88,15 @@ func TestSatelliteInstanceRelationship(t *testing.T) {
 		}
 
 		if *satellite.InstanceID != instance2.ID {
-			t.Errorf("Agent should be connected to instance 2, got instance %d", *satellite.InstanceID)
+			t.Errorf("Satellite should be connected to instance 2, got instance %d", *satellite.InstanceID)
 		}
 	})
 
-	t.Run("Agent disconnects from instance", func(t *testing.T) {
+	t.Run("Satellite disconnects from instance", func(t *testing.T) {
 		// Create satellite
-		satellite, err := satelliteRepo.Create(ctx, "test-agent-3", org.ID, nil, nil)
+		satellite, err := satelliteRepo.Create(ctx, "test-satellite-3", org.ID, nil, nil)
 		if err != nil {
-			t.Fatalf("Failed to create agent: %v", err)
+			t.Fatalf("Failed to create satellite: %v", err)
 		}
 
 		// Connect to instance
@@ -108,23 +108,23 @@ func TestSatelliteInstanceRelationship(t *testing.T) {
 		// Disconnect
 		satellite, err = satelliteRepo.UpdateActiveStatusAndInstance(ctx, satellite.PublicID, false, nil, org.ID)
 		if err != nil {
-			t.Fatalf("Failed to disconnect agent: %v", err)
+			t.Fatalf("Failed to disconnect satellite: %v", err)
 		}
 
 		if satellite.InstanceID != nil {
-			t.Error("Agent should not be connected to any instance after disconnect")
+			t.Error("Satellite should not be connected to any instance after disconnect")
 		}
 
 		if satellite.IsActive {
-			t.Error("Agent should be inactive after disconnect")
+			t.Error("Satellite should be inactive after disconnect")
 		}
 	})
 
-	t.Run("Query agents by instance", func(t *testing.T) {
+	t.Run("Query satellites by instance", func(t *testing.T) {
 		// Create multiple satellites
-		satellite1, _ := satelliteRepo.Create(ctx, "test-agent-4", org.ID, nil, nil)
-		satellite2, _ := satelliteRepo.Create(ctx, "test-agent-5", org.ID, nil, nil)
-		satellite3, _ := satelliteRepo.Create(ctx, "test-agent-6", org.ID, nil, nil)
+		satellite1, _ := satelliteRepo.Create(ctx, "test-satellite-4", org.ID, nil, nil)
+		satellite2, _ := satelliteRepo.Create(ctx, "test-satellite-5", org.ID, nil, nil)
+		satellite3, _ := satelliteRepo.Create(ctx, "test-satellite-6", org.ID, nil, nil)
 
 		// Connect satellites to different instances
 		satelliteRepo.UpdateActiveStatusAndInstance(ctx, satellite1.PublicID, true, &instance1.ID, org.ID)
@@ -137,11 +137,11 @@ func TestSatelliteInstanceRelationship(t *testing.T) {
 			All(ctx)
 
 		if err != nil {
-			t.Fatalf("Failed to query agents for instance: %v", err)
+			t.Fatalf("Failed to query satellites for instance: %v", err)
 		}
 
 		if len(satellitesOnInstance1) < 2 {
-			t.Errorf("Expected at least 2 agents connected to instance 1, got %d", len(satellitesOnInstance1))
+			t.Errorf("Expected at least 2 satellites connected to instance 1, got %d", len(satellitesOnInstance1))
 		}
 	})
 }

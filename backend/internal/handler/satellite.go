@@ -107,7 +107,7 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 	// Validate token exists, is not expired, and has not been used
 	satelliteToken, err := h.satelliteTokenRepo.GetValidToken(ctx, tokenUUID, org.ID)
 	if err != nil {
-		logger.Info("Invalid agent token", "error", err, "token", tokenStr, "org_id", org.PublicID)
+		logger.Info("Invalid satellite token", "error", err, "token", tokenStr, "org_id", org.PublicID)
 		http.Error(w, "invalid or expired token", http.StatusUnauthorized)
 		return
 	}
@@ -124,28 +124,28 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 		if deleted, err := h.satelliteTokenRepo.DeleteExpired(context.Background()); err != nil {
 			logger.Info("Failed to clean up expired tokens", "error", err)
 		} else if deleted > 0 {
-			logger.Debug("Cleaned up expired agent tokens", "count", deleted)
+			logger.Debug("Cleaned up expired satellite tokens", "count", deleted)
 		}
 	}()
 
-	logger.Info("Agent token validated successfully", "org_id", org.PublicID)
+	logger.Info("Satellite token validated successfully", "org_id", org.PublicID)
 
-	// Check if reconnecting with agent_id
-	satelliteIDStr := r.URL.Query().Get("agent_id")
+	// Check if reconnecting with satellite_id
+	satelliteIDStr := r.URL.Query().Get("satellite_id")
 	var satellite *ent.Satellite
 	isReconnect := false
 
 	if satelliteIDStr != "" {
-		// Reconnecting with existing agent_id
+		// Reconnecting with existing satellite_id
 		satellitePublicID, err := uuid.Parse(satelliteIDStr)
 		if err != nil {
-			http.Error(w, "invalid agent_id", http.StatusBadRequest)
+			http.Error(w, "invalid satellite_id", http.StatusBadRequest)
 			return
 		}
 
 		satellite, err = h.satelliteRepo.GetByPublicID(ctx, satellitePublicID, org.ID)
 		if err != nil {
-			http.Error(w, "agent not found", http.StatusNotFound)
+			http.Error(w, "satellite not found", http.StatusNotFound)
 			return
 		}
 
@@ -163,7 +163,7 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 			return
 		}
 
-		logger.Debug("Parsed capabilities for reconnecting agent", "agent_id", satellite.PublicID, "capabilities", capabilities, "count", len(capabilities))
+		logger.Debug("Parsed capabilities for reconnecting satellite", "satellite_id", satellite.PublicID, "capabilities", capabilities, "count", len(capabilities))
 
 		// Update last_seen, targets, and capabilities
 		satellite, err = h.satelliteRepo.UpdateLastSeenTargetsAndCapabilities(ctx, satellite.PublicID, org.ID, targets, capabilities)
@@ -171,14 +171,14 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 			logger.Info("Failed to update last_seen, targets, and capabilities", "error", err)
 			// Continue with connection
 		} else {
-			logger.Debug("Updated agent capabilities", "agent_id", satellite.PublicID, "stored_capabilities", satellite.Capabilities, "stored_count", len(satellite.Capabilities))
+			logger.Debug("Updated satellite capabilities", "satellite_id", satellite.PublicID, "stored_capabilities", satellite.Capabilities, "stored_count", len(satellite.Capabilities))
 		}
 		isReconnect = true
 	} else {
 		// First time connection - need satellite name
 		satelliteName := r.URL.Query().Get("name")
 		if satelliteName == "" {
-			http.Error(w, "agent name is required for new connection", http.StatusBadRequest)
+			http.Error(w, "satellite name is required for new connection", http.StatusBadRequest)
 			return
 		}
 
@@ -196,7 +196,7 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 			return
 		}
 
-		logger.Debug("Parsed capabilities for new agent", "name", satelliteName, "capabilities", capabilities, "count", len(capabilities))
+		logger.Debug("Parsed capabilities for new satellite", "name", satelliteName, "capabilities", capabilities, "count", len(capabilities))
 
 		// Check if satellite exists by name
 		existingSatellite, err := h.satelliteRepo.GetByNameAndOrganizationID(ctx, satelliteName, org.ID)
@@ -216,7 +216,7 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 			disconnectMsg := map[string]string{
 				"type":    "disconnect",
 				"reason":  "duplicate_connection",
-				"message": "Another agent with the same name has connected",
+				"message": "Another satellite with the same name has connected",
 			}
 			disconnectJSON, err := json.Marshal(disconnectMsg)
 			if err == nil {
@@ -225,25 +225,25 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 			existingConn.Close()
 			delete(h.connections, existingSatellite.PublicID)
 			h.mu.Unlock()
-			logger.Info("Disconnected existing agent due to duplicate connection", "name", existingSatellite.Name, "agent_id", existingSatellite.PublicID)
+			logger.Info("Disconnected existing satellite due to duplicate connection", "name", existingSatellite.Name, "satellite_id", existingSatellite.PublicID)
 
 			// Connection takeover: create a new satellite with same name
 			satellite, err = h.satelliteRepo.Create(ctx, satelliteName, org.ID, targets, capabilities)
 			if err != nil {
-				http.Error(w, "failed to create agent", http.StatusInternalServerError)
-				logger.Info("Failed to create agent", "error", err)
+				http.Error(w, "failed to create satellite", http.StatusInternalServerError)
+				logger.Info("Failed to create satellite", "error", err)
 				return
 			}
-			logger.Info("Connection takeover: created new agent", "name", satelliteName, "agent_id", satellite.PublicID, "old_agent_id", existingSatellite.PublicID, "stored_capabilities", satellite.Capabilities, "stored_count", len(satellite.Capabilities))
+			logger.Info("Connection takeover: created new satellite", "name", satelliteName, "satellite_id", satellite.PublicID, "old_satellite_id", existingSatellite.PublicID, "stored_capabilities", satellite.Capabilities, "stored_count", len(satellite.Capabilities))
 		} else if err != nil {
 			// Satellite doesn't exist, create it
 			satellite, err = h.satelliteRepo.Create(ctx, satelliteName, org.ID, targets, capabilities)
 			if err != nil {
-				http.Error(w, "failed to create agent", http.StatusInternalServerError)
-				logger.Info("Failed to create agent", "error", err)
+				http.Error(w, "failed to create satellite", http.StatusInternalServerError)
+				logger.Info("Failed to create satellite", "error", err)
 				return
 			}
-			logger.Debug("Created new agent", "name", satelliteName, "agent_id", satellite.PublicID, "stored_capabilities", satellite.Capabilities, "stored_count", len(satellite.Capabilities))
+			logger.Debug("Created new satellite", "name", satelliteName, "satellite_id", satellite.PublicID, "stored_capabilities", satellite.Capabilities, "stored_count", len(satellite.Capabilities))
 		} else {
 			// Satellite exists but not connected, reuse it
 			satellite = existingSatellite
@@ -252,7 +252,7 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 				logger.Info("Failed to update last_seen, targets, and capabilities", "error", err)
 				// Continue with connection
 			} else {
-				logger.Debug("Updated existing agent", "agent_id", satellite.PublicID, "stored_capabilities", satellite.Capabilities, "stored_count", len(satellite.Capabilities))
+				logger.Debug("Updated existing satellite", "satellite_id", satellite.PublicID, "stored_capabilities", satellite.Capabilities, "stored_count", len(satellite.Capabilities))
 			}
 		}
 	}
@@ -273,14 +273,14 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 	// Set satellite as active and associate with this instance
 	_, err = h.satelliteRepo.UpdateActiveStatusAndInstance(ctx, satellite.PublicID, true, &h.instanceID, org.ID)
 	if err != nil {
-		logger.Info("Failed to set agent active and instance", "error", err)
+		logger.Info("Failed to set satellite active and instance", "error", err)
 		return
 	}
 
 	if isReconnect {
-		logger.Info("Agent reconnected", "name", satellite.Name, "agent_id", satellite.PublicID, "organization_id", orgPublicID)
+		logger.Info("Satellite reconnected", "name", satellite.Name, "satellite_id", satellite.PublicID, "organization_id", orgPublicID)
 	} else {
-		logger.Info("Agent connected", "name", satellite.Name, "agent_id", satellite.PublicID, "organization_id", orgPublicID)
+		logger.Info("Satellite connected", "name", satellite.Name, "satellite_id", satellite.PublicID, "organization_id", orgPublicID)
 	}
 
 	// Clean up on disconnect
@@ -292,16 +292,16 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 		// Set satellite as inactive and clear instance association
 		_, err := h.satelliteRepo.UpdateActiveStatusAndInstance(context.Background(), satellite.PublicID, false, nil, org.ID)
 		if err != nil {
-			logger.Info("Failed to set agent inactive and clear instance", "error", err)
+			logger.Info("Failed to set satellite inactive and clear instance", "error", err)
 		}
-		logger.Info("Agent disconnected from instance", "name", satellite.Name, "instance_id", h.instanceID)
+		logger.Info("Satellite disconnected from instance", "name", satellite.Name, "instance_id", h.instanceID)
 	}()
 
 	// Send satellite ID to client (JSON message)
 	welcomeMsg := map[string]string{
-		"type":     "agent_id",
-		"agent_id": satellite.PublicID.String(),
-		"name":     satellite.Name,
+		"type":         "satellite_id",
+		"satellite_id": satellite.PublicID.String(),
+		"name":         satellite.Name,
 	}
 	welcomeJSON, err := json.Marshal(welcomeMsg)
 	if err != nil {
@@ -311,7 +311,7 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 
 	err = conn.WriteMessage(websocket.TextMessage, welcomeJSON)
 	if err != nil {
-		logger.Info("Failed to send agent ID", "error", err)
+		logger.Info("Failed to send satellite ID", "error", err)
 		return
 	}
 
@@ -329,19 +329,19 @@ func (h *SatelliteHandler) HandleWebSocket(w http.ResponseWriter, r *http.Reques
 			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
 				logger.Info("WebSocket error", "error", err)
 			} else if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
-				logger.Info("Agent heartbeat timeout - no message received",
-					"agent_name", satellite.Name,
-					"agent_id", satellite.PublicID,
+				logger.Info("Satellite heartbeat timeout - no message received",
+					"satellite_name", satellite.Name,
+					"satellite_id", satellite.PublicID,
 					"timeout", heartbeatTimeout)
 			}
 			break
 		}
 
-		logger.Info("Received message from agent", "name", satellite.Name, "message_length", len(message))
+		logger.Info("Received message from satellite", "name", satellite.Name, "message_length", len(message))
 
 		// Handle the message based on its type
 		if err := h.handleSatelliteMessage(ctx, satellite, message); err != nil {
-			logger.Info("Failed to handle agent message", "error", err, "agent_name", satellite.Name)
+			logger.Info("Failed to handle satellite message", "error", err, "satellite_name", satellite.Name)
 			// Send error response back to satellite
 			errorMsg := map[string]string{
 				"type":  "error",
@@ -358,7 +358,7 @@ func (h *SatelliteHandler) handleSatelliteMessage(ctx context.Context, satellite
 	// Parse message using satellitemsg package
 	msg, err := satellitemsg.UnmarshalMessage(message)
 	if err != nil {
-		return fmt.Errorf("failed to unmarshal agent message: %w", err)
+		return fmt.Errorf("failed to unmarshal satellite message: %w", err)
 	}
 
 	switch msg.GetType() {
@@ -371,7 +371,7 @@ func (h *SatelliteHandler) handleSatelliteMessage(ctx context.Context, satellite
 	case satellitemsg.TypeHeartbeat:
 		return h.handleHeartbeat(ctx, satellite, msg.(*satellitemsg.HeartbeatMessage))
 	default:
-		logger.Info("Unknown message type from agent", "message_type", msg.GetType(), "agent_name", satellite.Name)
+		logger.Info("Unknown message type from satellite", "message_type", msg.GetType(), "satellite_name", satellite.Name)
 		return nil
 	}
 }
@@ -379,8 +379,8 @@ func (h *SatelliteHandler) handleSatelliteMessage(ctx context.Context, satellite
 // handleJobAck processes job acknowledgment messages from satellites
 // This is sent when a satellite starts executing a job, updating status from "pending" to "running"
 func (h *SatelliteHandler) handleJobAck(ctx context.Context, satellite *ent.Satellite, jobAck *satellitemsg.JobAckMessage) error {
-	logger.Info("Processing job ack from agent",
-		"agent_name", satellite.Name,
+	logger.Info("Processing job ack from satellite",
+		"satellite_name", satellite.Name,
 		"job_id", jobAck.JobID,
 	)
 
@@ -412,9 +412,9 @@ func (h *SatelliteHandler) handleJobAck(ctx context.Context, satellite *ent.Sate
 		return fmt.Errorf("failed to update job status to running: %w", err)
 	}
 
-	logger.Info("Updated agent job status to running",
+	logger.Info("Updated satellite job status to running",
 		"job_id", satelliteJob.PublicID,
-		"agent_name", satellite.Name,
+		"satellite_name", satellite.Name,
 	)
 
 	return nil
@@ -457,7 +457,7 @@ func (h *SatelliteHandler) handleJobLog(ctx context.Context, satellite *ent.Sate
 
 	satelliteJob, err := h.satelliteJobRepo.GetByPublicID(ctx, jobID, orgID)
 	if err != nil {
-		return fmt.Errorf("failed to load agent job for log streaming: %w", err)
+		return fmt.Errorf("failed to load satellite job for log streaming: %w", err)
 	}
 
 	if satelliteJob.DeployID == 0 {
@@ -488,7 +488,7 @@ func (h *SatelliteHandler) handleJobLog(ctx context.Context, satellite *ent.Sate
 		return fmt.Errorf("failed to write streamed log lines: %w", err)
 	}
 
-	logger.Info("Wrote streamed agent log batch to deploy logs",
+	logger.Info("Wrote streamed satellite log batch to deploy logs",
 		"deploy_id", deploy.PublicID,
 		"job_id", jobLog.JobID,
 		"lines", len(jobLog.Lines),
@@ -499,8 +499,8 @@ func (h *SatelliteHandler) handleJobLog(ctx context.Context, satellite *ent.Sate
 
 // handleJobResult processes job result messages from satellites
 func (h *SatelliteHandler) handleJobResult(ctx context.Context, satellite *ent.Satellite, jobResult *satellitemsg.JobResultMessage) error {
-	logger.Info("Processing job result from agent",
-		"agent_name", satellite.Name,
+	logger.Info("Processing job result from satellite",
+		"satellite_name", satellite.Name,
 		"job_id", jobResult.JobID,
 		"status", jobResult.Status,
 	)
@@ -534,7 +534,7 @@ func (h *SatelliteHandler) handleJobResult(ctx context.Context, satellite *ent.S
 		return err
 	}
 
-	logger.Info("Updated agent job - worker will poll and continue workflow",
+	logger.Info("Updated satellite job - worker will poll and continue workflow",
 		"job_id", satelliteJob.PublicID,
 		"status", satelliteJob.Status,
 		"deploy_step_id", satelliteJob.DeployStepID,
@@ -566,7 +566,7 @@ func (h *SatelliteHandler) handleJobResult(ctx context.Context, satellite *ent.S
 			// JobLogMessage (jobResult.Streamed), the lines are already in the deploy
 			// log, so skip re-writing them here to avoid duplicating every line.
 			if !jobResult.Streamed && len(jobResult.Output) > 0 {
-				if err := deployLogger.WriteLine(ctx, "Agent output:"); err != nil {
+				if err := deployLogger.WriteLine(ctx, "Satellite output:"); err != nil {
 					logger.Info("Failed to write output to deploy logs", "error", err)
 				}
 				for _, line := range jobResult.Output {
@@ -585,13 +585,13 @@ func (h *SatelliteHandler) handleJobResult(ctx context.Context, satellite *ent.S
 				}
 			}
 
-			logger.Info("Wrote agent job output to deploy logs",
+			logger.Info("Wrote satellite job output to deploy logs",
 				"deploy_id", deploy.PublicID,
 				"output_lines", len(jobResult.Output),
 			)
 
 			deployLogger.WriteLine(ctx, fmt.Sprintf(
-				"Agent job result: %s (status: %s)",
+				"Satellite job result: %s (status: %s)",
 				satelliteJob.PublicID,
 				satelliteJob.Status,
 			))
@@ -610,8 +610,8 @@ func (h *SatelliteHandler) handleJobResult(ctx context.Context, satellite *ent.S
 
 // handleHeartbeat processes heartbeat messages from satellites
 func (h *SatelliteHandler) handleHeartbeat(ctx context.Context, satellite *ent.Satellite, heartbeat *satellitemsg.HeartbeatMessage) error {
-	logger.Debug("Processing heartbeat from agent",
-		"agent_name", satellite.Name,
+	logger.Debug("Processing heartbeat from satellite",
+		"satellite_name", satellite.Name,
 		"job_id", heartbeat.JobID,
 	)
 
@@ -635,11 +635,11 @@ func (h *SatelliteHandler) handleHeartbeat(ctx context.Context, satellite *ent.S
 	// Update satellite's last_seen timestamp to track satellite liveness
 	_, err := h.satelliteRepo.UpdateLastSeenAndTargets(ctx, satellite.PublicID, orgID, nil)
 	if err != nil {
-		return fmt.Errorf("failed to update agent last_seen: %w", err)
+		return fmt.Errorf("failed to update satellite last_seen: %w", err)
 	}
 
-	logger.Debug("Updated agent last_seen from heartbeat",
-		"agent_name", satellite.Name,
+	logger.Debug("Updated satellite last_seen from heartbeat",
+		"satellite_name", satellite.Name,
 	)
 
 	return nil
@@ -663,17 +663,17 @@ func (h *SatelliteHandler) GetActiveSatellites(orgID int) []*ent.Satellite {
 
 // RegisterRoutes registers the satellite routes. Not part of Huma, so path is defined manually
 func (h *SatelliteHandler) RegisterRoutes(router chi.Router) {
-	router.HandleFunc("/api/v1/organizations/{organization_id}/agents/ws", h.HandleWebSocket)
+	router.HandleFunc("/api/v1/organizations/{organization_id}/satellites/ws", h.HandleWebSocket)
 }
 
 // RegisterAPIRoutes registers the Huma REST API routes for satellites
 func (h *SatelliteHandler) RegisterAPIRoutes(api huma.API) {
 	huma.Register(api, huma.Operation{
-		OperationID: "list-agents",
+		OperationID: "list-satellites",
 		Method:      http.MethodGet,
-		Path:        "/organizations/{organization_id}/agents",
-		Summary:     "List all agents for an organization",
-		Tags:        []string{"Agents"},
+		Path:        "/organizations/{organization_id}/satellites",
+		Summary:     "List all satellites for an organization",
+		Tags:        []string{"Satellites"},
 		Security: []map[string][]string{
 			{"bearerAuth": {}},
 			{"apiKeyAuth": {}},
@@ -681,11 +681,11 @@ func (h *SatelliteHandler) RegisterAPIRoutes(api huma.API) {
 	}, h.GetAll)
 
 	huma.Register(api, huma.Operation{
-		OperationID: "list-agent-jobs",
+		OperationID: "list-satellite-jobs",
 		Method:      http.MethodGet,
-		Path:        "/organizations/{organization_id}/agents/{agent_id}/jobs",
-		Summary:     "List all jobs for a specific agent",
-		Tags:        []string{"Agents"},
+		Path:        "/organizations/{organization_id}/satellites/{satellite_id}/jobs",
+		Summary:     "List all jobs for a specific satellite",
+		Tags:        []string{"Satellites"},
 		Security: []map[string][]string{
 			{"bearerAuth": {}},
 			{"apiKeyAuth": {}},
@@ -693,12 +693,12 @@ func (h *SatelliteHandler) RegisterAPIRoutes(api huma.API) {
 	}, h.GetSatelliteJobs)
 
 	huma.Register(api, huma.Operation{
-		OperationID:   "create-agent-token",
+		OperationID:   "create-satellite-token",
 		Method:        http.MethodPost,
-		Path:          "/organizations/{organization_id}/agents/connect-token",
-		Summary:       "Create a short-lived token for agent WebSocket authentication",
-		Description:   "Issues a token with a 5-second TTL that can be used to authenticate an agent WebSocket connection. The token can only be used once.",
-		Tags:          []string{"Agents"},
+		Path:          "/organizations/{organization_id}/satellites/connect-token",
+		Summary:       "Create a short-lived token for satellite WebSocket authentication",
+		Description:   "Issues a token with a 5-second TTL that can be used to authenticate a satellite WebSocket connection. The token can only be used once.",
+		Tags:          []string{"Satellites"},
 		DefaultStatus: http.StatusCreated,
 		Security: []map[string][]string{
 			{"bearerAuth": {}},
@@ -716,7 +716,7 @@ func (h *SatelliteHandler) HandleBroadcastMessage(ctx context.Context, body []by
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return err
 	}
-	logger.Info("Received broadcast message for agent", "agent_id", envelope.SatelliteID)
+	logger.Info("Received broadcast message for satellite", "satellite_id", envelope.SatelliteID)
 
 	h.mu.RLock()
 	defer h.mu.RUnlock()
@@ -730,26 +730,26 @@ func (h *SatelliteHandler) HandleBroadcastMessage(ctx context.Context, body []by
 
 		conn, ok := h.connections[satellitePublicID]
 		if !ok {
-			logger.Info("Agent not connected to this API instance", "agent_id", envelope.SatelliteID)
+			logger.Info("Satellite not connected to this API instance", "satellite_id", envelope.SatelliteID)
 			return nil // Not an error - satellite might be connected to another API instance
 		}
 
 		if err := conn.WriteMessage(websocket.TextMessage, []byte(envelope.Message)); err != nil {
-			logger.Info("Failed to forward message to agent", "agent_id", envelope.SatelliteID, "error", err)
+			logger.Info("Failed to forward message to satellite", "satellite_id", envelope.SatelliteID, "error", err)
 			return err
 		}
 
-		logger.Info("Forwarded message to agent", "agent_id", envelope.SatelliteID)
+		logger.Info("Forwarded message to satellite", "satellite_id", envelope.SatelliteID)
 	} else {
 		// Broadcast to all connected satellites
 		messageBytes := []byte(envelope.Message)
 		for satelliteID, conn := range h.connections {
 			if err := conn.WriteMessage(websocket.TextMessage, messageBytes); err != nil {
-				logger.Info("Failed to forward message to agent", "agent_id", satelliteID, "error", err)
+				logger.Info("Failed to forward message to satellite", "satellite_id", satelliteID, "error", err)
 				continue
 			}
 		}
-		logger.Info("Broadcasted message to agents", "count", len(h.connections))
+		logger.Info("Broadcasted message to satellites", "count", len(h.connections))
 	}
 
 	return nil
@@ -767,7 +767,7 @@ func (h *SatelliteHandler) SendMessageToSatellite(satellitePublicID uuid.UUID, m
 	}
 
 	if err := conn.WriteMessage(websocket.TextMessage, message); err != nil {
-		logger.Info("Failed to send message to agent", "agent_id", satellitePublicID, "error", err)
+		logger.Info("Failed to send message to satellite", "satellite_id", satellitePublicID, "error", err)
 		return false
 	}
 
@@ -852,15 +852,15 @@ func parseCapabilities(r *http.Request) ([]string, error) {
 // GetAllSatellitesInput defines the input for GetAll
 type GetAllSatellitesInput struct {
 	OrgID           uuid.UUID `path:"organization_id" doc:"Organization ID"`
-	IncludeInactive bool      `query:"include_inactive" doc:"Include inactive agents (default: false, only active agents)"`
+	IncludeInactive bool      `query:"include_inactive" doc:"Include inactive satellites (default: false, only active satellites)"`
 }
 
 // GetAllSatellitesOutput defines the output for GetAll
 type GetAllSatellitesOutput struct {
-	Body []dto.AgentListResponseModel
+	Body []dto.SatelliteListResponseModel
 }
 
-// GetAll handles GET /organizations/{organization_id}/agents
+// GetAll handles GET /organizations/{organization_id}/satellites
 func (h *SatelliteHandler) GetAll(ctx context.Context, input *GetAllSatellitesInput) (*GetAllSatellitesOutput, error) {
 	// Require authentication
 	_, err := middleware.RequireAuth(ctx)
@@ -879,13 +879,13 @@ func (h *SatelliteHandler) GetAll(ctx context.Context, input *GetAllSatellitesIn
 	activeOnly := !input.IncludeInactive
 	satellites, err := h.satelliteRepo.GetAllByOrganizationIDWithJobs(ctx, org.ID, activeOnly)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("failed to retrieve agents", err)
+		return nil, huma.Error500InternalServerError("failed to retrieve satellites", err)
 	}
 
 	// Convert to response models
-	responseModels := make([]dto.AgentListResponseModel, 0, len(satellites))
+	responseModels := make([]dto.SatelliteListResponseModel, 0, len(satellites))
 	for _, satellite := range satellites {
-		model := dto.AgentListResponseModel{
+		model := dto.SatelliteListResponseModel{
 			ID:           satellite.PublicID,
 			Name:         satellite.Name,
 			IsActive:     satellite.IsActive,
@@ -900,7 +900,7 @@ func (h *SatelliteHandler) GetAll(ctx context.Context, input *GetAllSatellitesIn
 			for _, job := range satellite.Edges.Jobs {
 				// Check if job is currently running or pending
 				if job.Status == "pending" || job.Status == "running" {
-					currentJob := &dto.CurrentAgentJob{
+					currentJob := &dto.CurrentSatelliteJob{
 						JobID:     job.PublicID,
 						JobType:   job.JobType,
 						Status:    job.Status,
@@ -932,15 +932,15 @@ func (h *SatelliteHandler) GetAll(ctx context.Context, input *GetAllSatellitesIn
 // GetSatelliteJobsInput defines the input for GetSatelliteJobs
 type GetSatelliteJobsInput struct {
 	OrgID       uuid.UUID `path:"organization_id" doc:"Organization ID"`
-	SatelliteID uuid.UUID `path:"agent_id" doc:"Agent ID"`
+	SatelliteID uuid.UUID `path:"satellite_id" doc:"Satellite ID"`
 }
 
 // GetSatelliteJobsOutput defines the output for GetSatelliteJobs
 type GetSatelliteJobsOutput struct {
-	Body []dto.AgentJobListResponseModel
+	Body []dto.SatelliteJobListResponseModel
 }
 
-// GetSatelliteJobs handles GET /organizations/{organization_id}/agents/{agent_id}/jobs
+// GetSatelliteJobs handles GET /organizations/{organization_id}/satellites/{satellite_id}/jobs
 func (h *SatelliteHandler) GetSatelliteJobs(ctx context.Context, input *GetSatelliteJobsInput) (*GetSatelliteJobsOutput, error) {
 	// Require authentication
 	_, err := middleware.RequireAuth(ctx)
@@ -957,19 +957,19 @@ func (h *SatelliteHandler) GetSatelliteJobs(ctx context.Context, input *GetSatel
 	// Verify satellite exists and belongs to organization
 	_, err = h.satelliteRepo.GetByPublicID(ctx, input.SatelliteID, org.ID)
 	if err != nil {
-		return nil, huma.Error404NotFound("agent not found")
+		return nil, huma.Error404NotFound("satellite not found")
 	}
 
 	// Get all jobs for this satellite
 	jobs, err := h.satelliteJobRepo.GetAllBySatellitePublicIDWithEdges(ctx, input.SatelliteID, org.ID)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("failed to retrieve agent jobs", err)
+		return nil, huma.Error500InternalServerError("failed to retrieve satellite jobs", err)
 	}
 
 	// Convert to response models
-	responseModels := make([]dto.AgentJobListResponseModel, 0, len(jobs))
+	responseModels := make([]dto.SatelliteJobListResponseModel, 0, len(jobs))
 	for _, job := range jobs {
-		model := dto.AgentJobListResponseModel{
+		model := dto.SatelliteJobListResponseModel{
 			ID:          job.PublicID,
 			JobType:     job.JobType,
 			Status:      job.Status,
@@ -1003,10 +1003,10 @@ type CreateSatelliteTokenInput struct {
 // CreateSatelliteTokenOutput defines the output for CreateSatelliteToken
 type CreateSatelliteTokenOutput struct {
 	Status int
-	Body   dto.AgentTokenResponseModel
+	Body   dto.SatelliteTokenResponseModel
 }
 
-// CreateSatelliteToken handles POST /organizations/{organization_id}/agents/connect-token
+// CreateSatelliteToken handles POST /organizations/{organization_id}/satellites/connect-token
 // This endpoint issues a short-lived token that a satellite can use to connect via WebSocket
 func (h *SatelliteHandler) CreateSatelliteToken(ctx context.Context, input *CreateSatelliteTokenInput) (*CreateSatelliteTokenOutput, error) {
 	// Require authentication (API key or bearer token)
@@ -1024,15 +1024,15 @@ func (h *SatelliteHandler) CreateSatelliteToken(ctx context.Context, input *Crea
 	// Create a new short-lived satellite token
 	token, err := h.satelliteTokenRepo.Create(ctx, org.ID)
 	if err != nil {
-		logger.Info("Failed to create agent token", "error", err)
-		return nil, huma.Error500InternalServerError("failed to create agent token", err)
+		logger.Info("Failed to create satellite token", "error", err)
+		return nil, huma.Error500InternalServerError("failed to create satellite token", err)
 	}
 
-	logger.Info("Created agent connection token", "org_id", org.PublicID, "expires_at", token.ExpiresAt)
+	logger.Info("Created satellite connection token", "org_id", org.PublicID, "expires_at", token.ExpiresAt)
 
 	return &CreateSatelliteTokenOutput{
 		Status: http.StatusCreated,
-		Body: dto.AgentTokenResponseModel{
+		Body: dto.SatelliteTokenResponseModel{
 			Token:     token.Token,
 			ExpiresAt: token.ExpiresAt,
 		},

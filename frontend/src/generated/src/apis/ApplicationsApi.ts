@@ -272,7 +272,7 @@ export interface ApplicationsApiInterface {
     deleteApplication(requestParameters: DeleteApplicationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
 
     /**
-     * Permanently deletes the application\'s finished deploys to a deploy target its current dimension group does not permit, with their steps, agent jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.
+     * Permanently deletes the application\'s finished deploys to a deploy target its current dimension group does not permit, with their steps, satellite jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.
      * @summary Delete an application\'s deploys to invalid combinations
      * @param {string} orgId Organization ID
      * @param {string} appGroupId Application Group ID
@@ -284,7 +284,7 @@ export interface ApplicationsApiInterface {
     deleteInvalidDeploysRaw(requestParameters: DeleteInvalidDeploysRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteInvalidDeploysResponseModel>>;
 
     /**
-     * Permanently deletes the application\'s finished deploys to a deploy target its current dimension group does not permit, with their steps, agent jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.
+     * Permanently deletes the application\'s finished deploys to a deploy target its current dimension group does not permit, with their steps, satellite jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.
      * Delete an application\'s deploys to invalid combinations
      */
     deleteInvalidDeploys(requestParameters: DeleteInvalidDeploysRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeleteInvalidDeploysResponseModel>;
@@ -789,7 +789,7 @@ export class ApplicationsApi extends runtime.BaseAPI implements ApplicationsApiI
     }
 
     /**
-     * Permanently deletes the application\'s finished deploys to a deploy target its current dimension group does not permit, with their steps, agent jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.
+     * Permanently deletes the application\'s finished deploys to a deploy target its current dimension group does not permit, with their steps, satellite jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.
      * Delete an application\'s deploys to invalid combinations
      */
     async deleteInvalidDeploysRaw(requestParameters: DeleteInvalidDeploysRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeleteInvalidDeploysResponseModel>> {
@@ -847,7 +847,7 @@ export class ApplicationsApi extends runtime.BaseAPI implements ApplicationsApiI
     }
 
     /**
-     * Permanently deletes the application\'s finished deploys to a deploy target its current dimension group does not permit, with their steps, agent jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.
+     * Permanently deletes the application\'s finished deploys to a deploy target its current dimension group does not permit, with their steps, satellite jobs, logs and current-version rows. Deploys to valid combinations and versions are never touched. Refused with 409 if the dimension group changes while it runs.
      * Delete an application\'s deploys to invalid combinations
      */
     async deleteInvalidDeploys(requestParameters: DeleteInvalidDeploysRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeleteInvalidDeploysResponseModel> {

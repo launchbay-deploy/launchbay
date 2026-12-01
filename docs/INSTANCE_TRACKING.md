@@ -186,9 +186,9 @@ for _, inst := range activeInstances {
 log.Printf("Currently %d active API instances", count)
 ```
 
-### 3. Debugging Agent Connections
+### 3. Debugging Satellite Connections
 
-When debugging which API instance an agent is connected to, you can correlate agent connection logs with instance IDs to understand the distribution.
+When debugging which API instance a satellite is connected to, you can correlate satellite connection logs with instance IDs to understand the distribution.
 
 ### 4. Stale Instance Cleanup
 

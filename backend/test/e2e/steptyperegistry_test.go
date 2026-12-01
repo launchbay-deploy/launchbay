@@ -879,7 +879,7 @@ func TestStepTypeRegistryTimeoutE2E(t *testing.T) {
 		assert.Equal(t, float64(1800), spec["timeout"])
 	})
 
-	t.Run("a step type without a timeout leaves it to the agent", func(t *testing.T) {
+	t.Run("a step type without a timeout leaves it to the satellite", func(t *testing.T) {
 		w := post(t, "custom.default-pod", dto.NewStepSpec(dto.RunKubernetesPodV1Spec{
 			Type:    "RunKubernetesPodV1",
 			PodSpec: podSpec,

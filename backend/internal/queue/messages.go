@@ -15,13 +15,13 @@ type DeployCreatedMessage struct {
 // DeployAssignmentMessage is the payload sent to satellites when a deploy is assigned
 type DeployAssignmentMessage struct {
 	DeployID    string `json:"deploy_id"`
-	SatelliteID string `json:"agent_id"`
+	SatelliteID string `json:"satellite_id"`
 }
 
 // SatelliteBroadcastEnvelope wraps messages broadcast to all API instances for satellite forwarding
 type SatelliteBroadcastEnvelope struct {
-	SatelliteID string          `json:"agent_id"` // Satellite public ID to send to (optional - if empty, broadcast to all)
-	Message     json.RawMessage `json:"message"`  // The actual message JSON to forward to the satellite
+	SatelliteID string          `json:"satellite_id"` // Satellite public ID to send to (optional - if empty, broadcast to all)
+	Message     json.RawMessage `json:"message"`      // The actual message JSON to forward to the satellite
 }
 
 // Message types for satellite communication

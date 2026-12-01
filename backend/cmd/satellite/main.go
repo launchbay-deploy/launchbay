@@ -96,7 +96,7 @@ func newExecutor() *satelliteexec.Executor {
 	// use, so a satellite that runs only Docker jobs and references no cluster
 	// secret never needs one.
 	// A Vault backend is configured per name, so the satellite learns which it can
-	// reach by reading its own environment: AGENT_<NAME>_VAULT_ADDR and friends,
+	// reach by reading its own environment: SATELLITE_<NAME>_VAULT_ADDR and friends,
 	// where <NAME> is the backend's name uppercased with hyphens as
 	// underscores. A backend with no configuration fails the job saying which
 	// variable to set, rather than falling back to another Vault.
@@ -105,7 +105,7 @@ func newExecutor() *satelliteexec.Executor {
 		satelliteexec.VaultConfigsFromEnvironment(os.Environ()),
 	)
 	if configured := vault.ConfiguredPrefixes(); len(configured) > 0 {
-		logger.Info("Vault backends this agent can resolve", "env_prefixes", strings.Join(configured, ", "))
+		logger.Info("Vault backends this satellite can resolve", "env_prefixes", strings.Join(configured, ", "))
 	} else {
 		logger.Info("No Vault backends configured; a secret in one will fail the step that uses it")
 	}
@@ -194,7 +194,7 @@ func getConnectionToken() (uuid.UUID, error) {
 		scheme = "https"
 	}
 
-	tokenURL := fmt.Sprintf("%s://%s/api/v1/organizations/%s/agents/connect-token", scheme, serverAddr, orgID)
+	tokenURL := fmt.Sprintf("%s://%s/api/v1/organizations/%s/satellites/connect-token", scheme, serverAddr, orgID)
 
 	// Create the request
 	req, err := http.NewRequest(http.MethodPost, tokenURL, nil)
@@ -241,49 +241,49 @@ func main() {
 	}
 
 	rootCmd := &cobra.Command{
-		Use:   "agent",
-		Short: "LaunchBay agent client",
-		Long: `A WebSocket client that connects to the LaunchBay API as an agent for a specific organization.
+		Use:   "satellite",
+		Short: "LaunchBay satellite client",
+		Long: `A WebSocket client that connects to the LaunchBay API as a satellite for a specific organization.
 
 Configuration can be provided via environment variables or CLI flags.
 CLI flags take precedence over environment variables.
 
 Environment variables:
-  AGENT_SERVER_ADDR        Server address (default: localhost:8080)
-  AGENT_ORG_ID             Organization ID (required)
-  AGENT_NAME               Agent name (required)
-  AGENT_API_KEY            API key for authentication (required)
-  AGENT_USE_TLS            Use TLS connections (default: false)
-  AGENT_TARGETS_JSON       Targets as JSON string
-  AGENT_CAPABILITIES       Comma-separated capabilities (e.g., docker,kubernetespod)
-  AGENT_MAX_PARALLEL_TASKS Maximum parallel job executions (default: 0 = unlimited)
+  SATELLITE_SERVER_ADDR        Server address (default: localhost:8080)
+  SATELLITE_ORG_ID             Organization ID (required)
+  SATELLITE_NAME               Satellite name (required)
+  SATELLITE_API_KEY            API key for authentication (required)
+  SATELLITE_USE_TLS            Use TLS connections (default: false)
+  SATELLITE_TARGETS_JSON       Targets as JSON string
+  SATELLITE_CAPABILITIES       Comma-separated capabilities (e.g., docker,kubernetespod)
+  SATELLITE_MAX_PARALLEL_TASKS Maximum parallel job executions (default: 0 = unlimited)
 
 Vault backends are configured per backend name, so that two of them never read
 the same store. For a backend called "team-vault", uppercase it and replace
 hyphens with underscores to get the prefix:
 
-  AGENT_TEAM_VAULT_VAULT_ADDR         Vault address for that backend
-  AGENT_TEAM_VAULT_VAULT_ROLE         Vault role the agent logs in as
-  AGENT_TEAM_VAULT_VAULT_AUTH_MOUNT   Where Vault mounts Kubernetes auth (default: kubernetes)
-  AGENT_TEAM_VAULT_VAULT_TOKEN_PATH   Token to log in with (default: the projected one)
-  AGENT_LOG_LEVEL          Log level (default: debug)
-  AGENT_LOG_FORMAT         Log format (default: text)`,
+  SATELLITE_TEAM_VAULT_VAULT_ADDR         Vault address for that backend
+  SATELLITE_TEAM_VAULT_VAULT_ROLE         Vault role the satellite logs in as
+  SATELLITE_TEAM_VAULT_VAULT_AUTH_MOUNT   Where Vault mounts Kubernetes auth (default: kubernetes)
+  SATELLITE_TEAM_VAULT_VAULT_TOKEN_PATH   Token to log in with (default: the projected one)
+  SATELLITE_LOG_LEVEL          Log level (default: debug)
+  SATELLITE_LOG_FORMAT         Log format (default: text)`,
 		PreRun: resolveConfig,
 		Run:    runSatellite,
 	}
 
 	// CLI flags (use empty defaults to detect if explicitly set)
-	rootCmd.Flags().StringVarP(&serverAddrFlag, "server", "s", "", "Server address (env: AGENT_SERVER_ADDR)")
-	rootCmd.Flags().StringVarP(&orgIDFlag, "org", "o", "", "Organization ID (env: AGENT_ORG_ID)")
-	rootCmd.Flags().StringVarP(&satelliteNameFlag, "name", "n", "", "Agent name (env: AGENT_NAME)")
-	rootCmd.Flags().StringVarP(&apiKeyFlag, "api-key", "k", "", "API key for authentication (env: AGENT_API_KEY)")
-	rootCmd.Flags().BoolVar(&useTLSFlag, "tls", false, "Use TLS (https/wss) connections (env: AGENT_USE_TLS)")
-	rootCmd.Flags().StringVar(&targetsJSONFlag, "targets-json", "", "Targets as JSON string (env: AGENT_TARGETS_JSON)")
+	rootCmd.Flags().StringVarP(&serverAddrFlag, "server", "s", "", "Server address (env: SATELLITE_SERVER_ADDR)")
+	rootCmd.Flags().StringVarP(&orgIDFlag, "org", "o", "", "Organization ID (env: SATELLITE_ORG_ID)")
+	rootCmd.Flags().StringVarP(&satelliteNameFlag, "name", "n", "", "Satellite name (env: SATELLITE_NAME)")
+	rootCmd.Flags().StringVarP(&apiKeyFlag, "api-key", "k", "", "API key for authentication (env: SATELLITE_API_KEY)")
+	rootCmd.Flags().BoolVar(&useTLSFlag, "tls", false, "Use TLS (https/wss) connections (env: SATELLITE_USE_TLS)")
+	rootCmd.Flags().StringVar(&targetsJSONFlag, "targets-json", "", "Targets as JSON string (env: SATELLITE_TARGETS_JSON)")
 	rootCmd.Flags().StringArrayVarP(&targetsList, "target", "t", []string{}, "Target key=value pairs (e.g., -t env=prod,staging)")
-	rootCmd.Flags().StringArrayVarP(&capabilitiesListFlag, "capability", "c", []string{}, "Agent capabilities (env: AGENT_CAPABILITIES)")
-	rootCmd.Flags().IntVarP(&maxParallelTasksFlag, "max-parallel-tasks", "p", -1, "Maximum parallel job executions, 0=unlimited (env: AGENT_MAX_PARALLEL_TASKS)")
-	rootCmd.Flags().StringVar(&logLevelFlag, "log-level", "", "Log level (env: AGENT_LOG_LEVEL)")
-	rootCmd.Flags().StringVar(&logFormatFlag, "log-format", "", "Log format (env: AGENT_LOG_FORMAT)")
+	rootCmd.Flags().StringArrayVarP(&capabilitiesListFlag, "capability", "c", []string{}, "Satellite capabilities (env: SATELLITE_CAPABILITIES)")
+	rootCmd.Flags().IntVarP(&maxParallelTasksFlag, "max-parallel-tasks", "p", -1, "Maximum parallel job executions, 0=unlimited (env: SATELLITE_MAX_PARALLEL_TASKS)")
+	rootCmd.Flags().StringVar(&logLevelFlag, "log-level", "", "Log level (env: SATELLITE_LOG_LEVEL)")
+	rootCmd.Flags().StringVar(&logFormatFlag, "log-format", "", "Log format (env: SATELLITE_LOG_FORMAT)")
 
 	if err := rootCmd.Execute(); err != nil {
 		log.Fatal(err)
@@ -323,13 +323,13 @@ func resolveConfig(cmd *cobra.Command, args []string) {
 	// Validate required fields
 	var missing []string
 	if orgID == "" {
-		missing = append(missing, "org (AGENT_ORG_ID)")
+		missing = append(missing, "org (SATELLITE_ORG_ID)")
 	}
 	if satelliteName == "" {
-		missing = append(missing, "name (AGENT_NAME)")
+		missing = append(missing, "name (SATELLITE_NAME)")
 	}
 	if apiKey == "" {
-		missing = append(missing, "api-key (AGENT_API_KEY)")
+		missing = append(missing, "api-key (SATELLITE_API_KEY)")
 	}
 	if len(missing) > 0 {
 		logger.Error("Missing required configuration", "fields", strings.Join(missing, ", "))
@@ -384,7 +384,7 @@ func resolveConfig(cmd *cobra.Command, args []string) {
 	logger.Initialize(logger.Config{
 		Level:   logLevel,
 		Format:  logFormat,
-		Service: "agent",
+		Service: "satellite",
 	})
 }
 
@@ -440,7 +440,7 @@ func runSatellite(cmd *cobra.Command, args []string) {
 		// Try to connect and run
 		shouldExit := connectAndRun(wsURL, interrupt, jobSemaphore)
 		if shouldExit {
-			logger.Info("Exiting agent")
+			logger.Info("Exiting satellite")
 			return
 		}
 
@@ -467,7 +467,7 @@ func buildWebSocketURL(token uuid.UUID) string {
 
 	// If we have a satellite ID (reconnecting), use it instead of name
 	if satelliteID != "" {
-		query.Set("agent_id", satelliteID)
+		query.Set("satellite_id", satelliteID)
 	} else {
 		query.Set("name", satelliteName)
 	}
@@ -505,7 +505,7 @@ func buildWebSocketURL(token uuid.UUID) string {
 	u := url.URL{
 		Scheme:   scheme,
 		Host:     serverAddr,
-		Path:     fmt.Sprintf("/api/v1/organizations/%s/agents/ws", orgID),
+		Path:     fmt.Sprintf("/api/v1/organizations/%s/satellites/ws", orgID),
 		RawQuery: query.Encode(),
 	}
 
@@ -521,7 +521,7 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 		if resp != nil && resp.StatusCode >= 400 && resp.StatusCode < 500 {
 			logger.Error("Connection rejected by server: HTTP %d - %s", resp.StatusCode, err)
 			logger.Error("This is likely due to invalid parameters (capabilities, org ID, or name)")
-			logger.Error("Please check your agent configuration and try again")
+			logger.Error("Please check your satellite configuration and try again")
 			return true // Exit the satellite - don't retry
 		}
 		logger.Info("Failed to connect: %v", err)
@@ -533,7 +533,7 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 	// allow concurrent writers, and job execution streams logs from goroutines.
 	sc := &safeConn{conn: conn}
 
-	logger.Info("Connected successfully as agent: %s", satelliteName)
+	logger.Info("Connected successfully as satellite: %s", satelliteName)
 
 	// Channel for receiving messages
 	done := make(chan struct{})
@@ -571,7 +571,7 @@ func connectAndRun(wsURL string, interrupt chan os.Signal, jobSemaphore chan str
 				if firstMessage {
 					firstMessage = false
 					satelliteID = m.SatelliteID
-					logger.Info("Received agent ID", "agent_id", m.SatelliteID, "name", m.Name)
+					logger.Info("Received satellite ID", "satellite_id", m.SatelliteID, "name", m.Name)
 				}
 
 			case *satellitemsg.DisconnectMessage:

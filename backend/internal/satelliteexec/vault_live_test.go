@@ -34,7 +34,7 @@ func liveVaultResolver(t *testing.T) *VaultResolver {
 
 	role := os.Getenv("LAUNCHBAY_VAULT_ROLE")
 	if role == "" {
-		role = "launchbay-agent"
+		role = "launchbay-satellite"
 	}
 	return NewVaultResolver(nil, map[string]VaultConfig{
 		secretref.BackendEnvPrefix(liveBackendName): NewVaultConfig(map[string]string{

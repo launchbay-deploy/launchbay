@@ -52,7 +52,7 @@ func TestExecute_DoesNotLogEnvironmentValues(t *testing.T) {
 	require.Contains(t, runner.dockerRuns[0].Env["DATABASE_URL"], secretish,
 		"the container must receive the resolved value")
 	assert.NotContains(t, logs.String(), secretish,
-		"a resolved value must never reach the agent's process log")
+		"a resolved value must never reach the satellite's process log")
 }
 
 // TestExecute_DoesNotLogPodEnvironmentValues covers the same for pod jobs,
@@ -77,7 +77,7 @@ func TestExecute_DoesNotLogPodEnvironmentValues(t *testing.T) {
 	require.Len(t, runner.podRuns, 1)
 	require.Equal(t, secretish, runner.podRuns[0].Pod.Spec.Containers[0].Env[0].Value)
 	assert.NotContains(t, logs.String(), secretish,
-		"a resolved value must never reach the agent's process log")
+		"a resolved value must never reach the satellite's process log")
 }
 
 // TestExecute_StillLogsJobIdentity guards against fixing the leak by removing

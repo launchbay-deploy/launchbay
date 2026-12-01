@@ -3,7 +3,6 @@
 README.md
 package.json
 src/apis/APIKeysApi.ts
-src/apis/AgentsApi.ts
 src/apis/ApplicationGroupsApi.ts
 src/apis/ApplicationsApi.ts
 src/apis/ArtifactsApi.ts
@@ -17,6 +16,7 @@ src/apis/HealthApi.ts
 src/apis/InstallationApi.ts
 src/apis/OrganizationsApi.ts
 src/apis/RolloutsApi.ts
+src/apis/SatellitesApi.ts
 src/apis/SchemaApi.ts
 src/apis/SecretsApi.ts
 src/apis/StepTypeRegistryApi.ts
@@ -27,10 +27,6 @@ src/apis/index.ts
 src/index.ts
 src/models/APIKeyDetailResponseModel.ts
 src/models/APIKeyListResponseModel.ts
-src/models/AgentJobListResponseModel.ts
-src/models/AgentListResponseModel.ts
-src/models/AgentSettingResponseModel.ts
-src/models/AgentTokenResponseModel.ts
 src/models/ApplicationDetailResponseModel.ts
 src/models/ApplicationGroupDetailResponseModel.ts
 src/models/ApplicationGroupListResponseModel.ts
@@ -63,8 +59,8 @@ src/models/CreateSecretRequestModel.ts
 src/models/CreateStepTypeRegistryRequestModel.ts
 src/models/CreateUserRequestModel.ts
 src/models/CreateVersionRequestModel.ts
-src/models/CurrentAgentJob.ts
 src/models/CurrentDeployedVersion.ts
+src/models/CurrentSatelliteJob.ts
 src/models/CurrentVersionInfo.ts
 src/models/CurrentlyExecutingDeploy.ts
 src/models/DefaultLocationMetaResponse.ts
@@ -143,6 +139,10 @@ src/models/RolloutTargetResponseModel.ts
 src/models/RunArgoWorkflowV1Spec.ts
 src/models/RunDockerContainerV1Spec.ts
 src/models/RunKubernetesPodV1Spec.ts
+src/models/SatelliteJobListResponseModel.ts
+src/models/SatelliteListResponseModel.ts
+src/models/SatelliteSettingResponseModel.ts
+src/models/SatelliteTokenResponseModel.ts
 src/models/SecretBackendResponseModel.ts
 src/models/SecretBackendTypeResponseModel.ts
 src/models/SecretDetailResponseModel.ts

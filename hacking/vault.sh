@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Everything a tester needs to point an agent at the development Vault.
+# Everything a tester needs to point a satellite at the development Vault.
 #
 #   ./hacking/vault.sh             what to export, and what to register
 #   ./hacking/vault.sh configure   run the setup again after Vault restarted
-#   ./hacking/vault.sh token       mint a fresh agent token and print its path
+#   ./hacking/vault.sh token       mint a fresh satellite token and print its path
 #   ./hacking/vault.sh cli <args>  run the vault CLI inside the cluster
 #
 # Dev-mode Vault is in-memory. When its pod restarts, the auth method, the
@@ -16,19 +16,19 @@ cd "$(dirname "$0")/.."
 NAMESPACE="launchbay"
 ROOT_TOKEN="launchbay-dev-root"
 BACKEND_NAME="team-vault"
-# An agent reads a backend's Vault settings from variables built on its name,
+# A satellite reads a backend's Vault settings from variables built on its name,
 # uppercased with hyphens as underscores. Two backends therefore never read the
 # same Vault, which they used to.
 BACKEND_PREFIX="$(printf '%s' "${BACKEND_NAME}" | tr 'a-z-' 'A-Z_')"
 DEMO_KEY="secret/launchbay/demo#password"
 # The ingress serves the UI and the API on one host, so nothing here needs a
-# port-forward. An agent on this machine can use the same address.
+# port-forward. A satellite on this machine can use the same address.
 VAULT_URL="http://launchbay-vault.localhost:8080"
-AGENT_SERVICE_ACCOUNT="launchbay-agent"
-VAULT_ROLE="launchbay-agent"
+SATELLITE_SERVICE_ACCOUNT="launchbay-satellite"
+VAULT_ROLE="launchbay-satellite"
 # TMPDIR carries a trailing slash on macOS, which would double up here.
 TOKEN_FILE="${TMPDIR:-/tmp}"
-TOKEN_FILE="${TOKEN_FILE%/}/launchbay-agent-vault-token"
+TOKEN_FILE="${TOKEN_FILE%/}/launchbay-satellite-vault-token"
 
 require_vault() {
     if ! kubectl -n "${NAMESPACE}" get deployment vault >/dev/null 2>&1; then
@@ -37,13 +37,13 @@ require_vault() {
     fi
 }
 
-# mint_token writes a service account token for the agent identity to a file.
+# mint_token writes a service account token for the satellite identity to a file.
 # Vault's Kubernetes auth method verifies it against the cluster, so this is
-# the same proof an agent pod would present from its own projected token.
+# the same proof a satellite pod would present from its own projected token.
 mint_token() {
     # The umask matters: the redirect creates the file, so chmod afterwards
     # would leave a window where anyone on the machine could read the token.
-    ( umask 077; kubectl -n "${NAMESPACE}" create token "${AGENT_SERVICE_ACCOUNT}" --duration=24h > "${TOKEN_FILE}" )
+    ( umask 077; kubectl -n "${NAMESPACE}" create token "${SATELLITE_SERVICE_ACCOUNT}" --duration=24h > "${TOKEN_FILE}" )
 }
 
 # wait_ready blocks until the Vault pod will actually answer, so a command run
@@ -87,7 +87,7 @@ cli)
 info)
     require_vault
     # Only when there is none. Printing how to use Vault should not quietly
-    # replace a token an agent is already reading from that file.
+    # replace a token a satellite is already reading from that file.
     if [ ! -s "${TOKEN_FILE}" ]; then
         mint_token
     fi
@@ -135,28 +135,28 @@ info)
    The secret comes back unverified. That is the taken-on-trust notice, not a
    problem.
 
-3. Run an agent that can read it
+3. Run a satellite that can read it
 
-   A 24-hour service account token for "${AGENT_SERVICE_ACCOUNT}" is at
+   A 24-hour service account token for "${SATELLITE_SERVICE_ACCOUNT}" is at
 
      ${TOKEN_FILE}
 
    Run ./hacking/vault.sh token for a fresh one once it expires.
 
-   Point an agent at Vault with it. The variables carry the backend's name, so
-   an agent serving two Vaults keeps them apart. Alongside its usual settings:
+   Point a satellite at Vault with it. The variables carry the backend's name, so
+   a satellite serving two Vaults keeps them apart. Alongside its usual settings:
 
-     export AGENT_${BACKEND_PREFIX}_VAULT_ADDR=${VAULT_URL}
-     export AGENT_${BACKEND_PREFIX}_VAULT_ROLE=${VAULT_ROLE}
-     export AGENT_${BACKEND_PREFIX}_VAULT_TOKEN_PATH=${TOKEN_FILE}
+     export SATELLITE_${BACKEND_PREFIX}_VAULT_ADDR=${VAULT_URL}
+     export SATELLITE_${BACKEND_PREFIX}_VAULT_ROLE=${VAULT_ROLE}
+     export SATELLITE_${BACKEND_PREFIX}_VAULT_TOKEN_PATH=${TOKEN_FILE}
 
-   An agent running as a pod in this namespace needs none of that last part:
-   give it the "${AGENT_SERVICE_ACCOUNT}" service account and it presents its own
+   A satellite running as a pod in this namespace needs none of that last part:
+   give it the "${SATELLITE_SERVICE_ACCOUNT}" service account and it presents its own
    projected token.
 
 4. Use it in a step sequence
 
-   Reference it from an agent-run step as {{ secrets.DB_PASSWORD }}, using
+   Reference it from a satellite-run step as {{ secrets.DB_PASSWORD }}, using
    whatever name you registered it under. A stdlib step will refuse to save:
    those run inside LaunchBay, which holds no Vault token.
 

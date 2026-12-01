@@ -67,7 +67,7 @@ type CreateSecretRequestModel struct {
 type SecretBackendResponseModel struct {
 	Name        string `json:"name"`
 	Type        string `json:"type"`
-	Centralized bool   `json:"centralized" doc:"True when Launchbay itself can reach the backend. A decentralized backend is read only by the agent running the deploy."`
+	Centralized bool   `json:"centralized" doc:"True when Launchbay itself can reach the backend. A decentralized backend is read only by the satellite running the deploy."`
 	Writable    bool   `json:"writable" doc:"True when this kind of backend accepts values written by Launchbay."`
 	Verifiable  bool   `json:"verifiable" doc:"True when Launchbay can confirm a path holds something before accepting a registration."`
 	CanCreate   bool   `json:"can_create" doc:"True when a secret may be created here by supplying a value."`
@@ -85,7 +85,7 @@ type SecretBackendResponseModel struct {
 	// SatelliteSettings are the variables for *this* backend, with its own prefix
 	// already applied, so a listing needs no knowledge of how a name becomes a
 	// prefix.
-	SatelliteSettings []AgentSettingResponseModel `json:"agent_settings" doc:"The environment variables an agent must be equipped with for this backend, fully named. Empty when the type needs none."`
+	SatelliteSettings []SatelliteSettingResponseModel `json:"satellite_settings" doc:"The environment variables a satellite must be equipped with for this backend, fully named. Empty when the type needs none."`
 }
 
 // SecretBackendTypeResponseModel is one type an organization may declare a
@@ -95,10 +95,10 @@ type SecretBackendTypeResponseModel struct {
 	// SatelliteSettings is empty for a type that needs none, which is a different
 	// thing from a type whose settings are unknown: a Kubernetes Secret
 	// backend is read from the cluster the satellite already runs in.
-	SatelliteSettings []AgentSettingResponseModel `json:"agent_settings" doc:"The environment variables an agent reads to reach a backend of this type. Empty when it needs none."`
+	SatelliteSettings []SatelliteSettingResponseModel `json:"satellite_settings" doc:"The environment variables a satellite reads to reach a backend of this type. Empty when it needs none."`
 }
 
-// AgentSettingResponseModel is one environment variable a satellite reads.
+// SatelliteSettingResponseModel is one environment variable a satellite reads.
 //
 // Name is fully resolved wherever the backend is known, which is everywhere a
 // backend itself is listed. The one exception is the backend-types endpoint,
@@ -106,9 +106,9 @@ type SecretBackendTypeResponseModel struct {
 // there the prefix is the literal "{prefix}", for a create form to substitute
 // as the name is typed. Everything else about the variable is the same either
 // way.
-type AgentSettingResponseModel struct {
-	Name     string `json:"name" doc:"The variable an agent reads. On the backend-types endpoint the prefix is the placeholder {prefix}, because no backend is named yet." example:"AGENT_TEAM_VAULT_VAULT_ADDR"`
-	Required bool   `json:"required" doc:"True when the agent cannot reach the backend without it"`
+type SatelliteSettingResponseModel struct {
+	Name     string `json:"name" doc:"The variable a satellite reads. On the backend-types endpoint the prefix is the placeholder {prefix}, because no backend is named yet." example:"SATELLITE_TEAM_VAULT_VAULT_ADDR"`
+	Required bool   `json:"required" doc:"True when the satellite cannot reach the backend without it"`
 	// Not "default": the client generator treats that as a reserved word and
 	// renames it, which would put a generated artifact into hand-written code.
 	DefaultValue string `json:"default_value,omitempty" doc:"What an unset optional setting falls back to"`
@@ -121,8 +121,8 @@ type AgentSettingResponseModel struct {
 type CreateOrganizationBackendRequestModel struct {
 	// The pattern is secretref.ValidateBackendName's, stated here so the
 	// generated clients refuse the same names the server does.
-	Name        string `json:"name" minLength:"1" maxLength:"64" pattern:"^[A-Za-z][A-Za-z0-9_-]*$" doc:"How secrets refer to this backend. It also names the settings an agent reads for it, so it must start with a letter and hold only letters, digits, hyphens and underscores." example:"team-vault"`
-	Type        string `json:"type" minLength:"1" doc:"The backend type, which chooses the resolver an agent uses." example:"vault"`
+	Name        string `json:"name" minLength:"1" maxLength:"64" pattern:"^[A-Za-z][A-Za-z0-9_-]*$" doc:"How secrets refer to this backend. It also names the settings a satellite reads for it, so it must start with a letter and hold only letters, digits, hyphens and underscores." example:"team-vault"`
+	Type        string `json:"type" minLength:"1" doc:"The backend type, which chooses the resolver a satellite uses." example:"vault"`
 	Description string `json:"description,omitempty" doc:"What this store is for."`
 }
 

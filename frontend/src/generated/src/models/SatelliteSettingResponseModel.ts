@@ -16,50 +16,50 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface AgentSettingResponseModel
+ * @interface SatelliteSettingResponseModel
  */
-export interface AgentSettingResponseModel {
+export interface SatelliteSettingResponseModel {
     /**
      * What an unset optional setting falls back to
      * @type {string}
-     * @memberof AgentSettingResponseModel
+     * @memberof SatelliteSettingResponseModel
      */
     default_value?: string;
     /**
      * What to put in it
      * @type {string}
-     * @memberof AgentSettingResponseModel
+     * @memberof SatelliteSettingResponseModel
      */
     description: string;
     /**
-     * The variable an agent reads. On the backend-types endpoint the prefix is the placeholder {prefix}, because no backend is named yet.
+     * The variable a satellite reads. On the backend-types endpoint the prefix is the placeholder {prefix}, because no backend is named yet.
      * @type {string}
-     * @memberof AgentSettingResponseModel
+     * @memberof SatelliteSettingResponseModel
      */
     name: string;
     /**
-     * True when the agent cannot reach the backend without it
+     * True when the satellite cannot reach the backend without it
      * @type {boolean}
-     * @memberof AgentSettingResponseModel
+     * @memberof SatelliteSettingResponseModel
      */
     required: boolean;
 }
 
 /**
- * Check if a given object implements the AgentSettingResponseModel interface.
+ * Check if a given object implements the SatelliteSettingResponseModel interface.
  */
-export function instanceOfAgentSettingResponseModel(value: object): value is AgentSettingResponseModel {
+export function instanceOfSatelliteSettingResponseModel(value: object): value is SatelliteSettingResponseModel {
     if (!('description' in value) || value['description'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('required' in value) || value['required'] === undefined) return false;
     return true;
 }
 
-export function AgentSettingResponseModelFromJSON(json: any): AgentSettingResponseModel {
-    return AgentSettingResponseModelFromJSONTyped(json, false);
+export function SatelliteSettingResponseModelFromJSON(json: any): SatelliteSettingResponseModel {
+    return SatelliteSettingResponseModelFromJSONTyped(json, false);
 }
 
-export function AgentSettingResponseModelFromJSONTyped(json: any, ignoreDiscriminator: boolean): AgentSettingResponseModel {
+export function SatelliteSettingResponseModelFromJSONTyped(json: any, ignoreDiscriminator: boolean): SatelliteSettingResponseModel {
     if (json == null) {
         return json;
     }
@@ -72,11 +72,11 @@ export function AgentSettingResponseModelFromJSONTyped(json: any, ignoreDiscrimi
     };
 }
 
-export function AgentSettingResponseModelToJSON(json: any): AgentSettingResponseModel {
-    return AgentSettingResponseModelToJSONTyped(json, false);
+export function SatelliteSettingResponseModelToJSON(json: any): SatelliteSettingResponseModel {
+    return SatelliteSettingResponseModelToJSONTyped(json, false);
 }
 
-export function AgentSettingResponseModelToJSONTyped(value?: AgentSettingResponseModel | null, ignoreDiscriminator: boolean = false): any {
+export function SatelliteSettingResponseModelToJSONTyped(value?: SatelliteSettingResponseModel | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

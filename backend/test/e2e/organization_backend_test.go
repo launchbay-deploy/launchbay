@@ -104,9 +104,9 @@ func TestOrganizationBackends_CollidingNameIsRefused(t *testing.T) {
 	})
 
 	t.Run("with one of its own", func(t *testing.T) {
-		require.Equal(t, http.StatusCreated, declareBackend(t, fixture, "team-vault", "agent-only").Code)
+		require.Equal(t, http.StatusCreated, declareBackend(t, fixture, "team-vault", "satellite-only").Code)
 
-		recorder := declareBackend(t, fixture, "team-vault", "agent-only")
+		recorder := declareBackend(t, fixture, "team-vault", "satellite-only")
 		require.Equal(t, http.StatusBadRequest, recorder.Code, recorder.Body.String())
 		// Whose name it already is decides what can be done about it, so the
 		// two collisions do not share a sentence.
@@ -116,7 +116,7 @@ func TestOrganizationBackends_CollidingNameIsRefused(t *testing.T) {
 	// The prefix is the real constraint: a satellite reads a backend from
 	// settings named after it, and these two names would name the same settings.
 	t.Run("after the environment-prefix transformation", func(t *testing.T) {
-		recorder := declareBackend(t, fixture, "team_vault", "agent-only")
+		recorder := declareBackend(t, fixture, "team_vault", "satellite-only")
 		require.Equal(t, http.StatusBadRequest, recorder.Code, recorder.Body.String())
 		assert.Contains(t, recorder.Body.String(), "TEAM_VAULT")
 	})
@@ -126,7 +126,7 @@ func TestOrganizationBackends_SecretRegistersAgainstItAndDeletionWarns(t *testin
 	fixture, _, cleanup := setupBackendFixture(t)
 	defer cleanup()
 
-	created := decodeBackend(t, declareBackend(t, fixture, "team-vault", "agent-only"))
+	created := decodeBackend(t, declareBackend(t, fixture, "team-vault", "satellite-only"))
 
 	recorder := fixture.create(t, dto.CreateSecretRequestModel{
 		Name: "DB_PASSWORD", Backend: "team-vault", BackendKey: "secret/data/db#password",
@@ -172,7 +172,7 @@ func TestOrganizationBackends_OneOrganizationCannotSeeOrDeleteAnothers(t *testin
 
 	otherPath := fmt.Sprintf("/api/v1/organizations/%s/secret-backends", other.PublicID)
 	recorder := fixture.do(t, http.MethodPost, otherPath, dto.CreateOrganizationBackendRequestModel{
-		Name: "their-vault", Type: "agent-only",
+		Name: "their-vault", Type: "satellite-only",
 	})
 	require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
 	theirs := decodeBackend(t, recorder)
@@ -205,7 +205,7 @@ func TestOrganizationBackends_DeclarableTypesExcludeTheOnesOnlyLaunchbayReaches(
 	for _, available := range types {
 		offered[available.Type] = true
 	}
-	assert.True(t, offered["agent-only"], "a type an agent resolves is declarable")
+	assert.True(t, offered["satellite-only"], "a type a satellite resolves is declarable")
 	assert.True(t, offered["verifiable-store"], "and so is one that could be centralized, as a decentralized instance")
 	assert.False(t, offered["database"], "the built-in is not, so the form cannot offer what creation refuses")
 }
@@ -224,7 +224,7 @@ func TestOrganizationBackends_TypesCarryTheSatelliteSettingsTheyNeed(t *testing.
 	var types []dto.SecretBackendTypeResponseModel
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &types))
 
-	byType := map[string][]dto.AgentSettingResponseModel{}
+	byType := map[string][]dto.SatelliteSettingResponseModel{}
 	for _, available := range types {
 		byType[available.Type] = available.SatelliteSettings
 	}
@@ -232,26 +232,26 @@ func TestOrganizationBackends_TypesCarryTheSatelliteSettingsTheyNeed(t *testing.
 	vault := byType[secretref.VaultBackendType]
 	require.NotEmpty(t, vault, "a Vault backend is unreachable without settings, so the form must say which")
 
-	settings := map[string]dto.AgentSettingResponseModel{}
+	settings := map[string]dto.SatelliteSettingResponseModel{}
 	for _, setting := range vault {
 		settings[setting.Name] = setting
 	}
 
 	// The prefix is a placeholder: the form shows these before the backend it
 	// is describing has a name to build on.
-	addr, found := settings["AGENT_{prefix}_VAULT_ADDR"]
+	addr, found := settings["SATELLITE_{prefix}_VAULT_ADDR"]
 	require.True(t, found, "got %v", settings)
 	assert.True(t, addr.Required)
 	assert.Empty(t, addr.DefaultValue, "a required setting has nothing to fall back to")
 	assert.NotEmpty(t, addr.Description, "the name alone does not say what to put in it")
 
-	mount, found := settings["AGENT_{prefix}_VAULT_AUTH_MOUNT"]
+	mount, found := settings["SATELLITE_{prefix}_VAULT_AUTH_MOUNT"]
 	require.True(t, found)
 	assert.False(t, mount.Required)
 	assert.Equal(t, "kubernetes", mount.DefaultValue, "an optional setting says what it falls back to")
 
 	assert.Empty(t, byType[secretref.KubernetesBackendType],
-		"an agent reads a Kubernetes Secret from the cluster it already runs in, so there is nothing to set")
+		"a satellite reads a Kubernetes Secret from the cluster it already runs in, so there is nothing to set")
 }
 
 // TestOrganizationBackends_ListingCarriesResolvedSatelliteSettings is the same
@@ -271,15 +271,15 @@ func TestOrganizationBackends_ListingCarriesResolvedSatelliteSettings(t *testing
 	for _, setting := range declared.SatelliteSettings {
 		named[setting.Name] = true
 	}
-	assert.True(t, named["AGENT_TEAM_VAULT_VAULT_ADDR"],
+	assert.True(t, named["SATELLITE_TEAM_VAULT_VAULT_ADDR"],
 		"the hyphen became an underscore, as the prefix rule says; got %v", named)
-	assert.True(t, named["AGENT_TEAM_VAULT_VAULT_ROLE"])
-	assert.NotContains(t, named, "AGENT_{prefix}_VAULT_ADDR",
+	assert.True(t, named["SATELLITE_TEAM_VAULT_VAULT_ROLE"])
+	assert.NotContains(t, named, "SATELLITE_{prefix}_VAULT_ADDR",
 		"a backend that exists has a prefix, so nothing is left to substitute")
 
 	database, found := backendByName(t, fixture, "database")
 	require.True(t, found)
-	assert.Empty(t, database.SatelliteSettings, "no agent ever reads the built-in backend")
+	assert.Empty(t, database.SatelliteSettings, "no satellite ever reads the built-in backend")
 }
 
 // TestOrganizationBackends_ABadRowIsSetAsideNotFatal covers the reason
@@ -296,11 +296,11 @@ func TestOrganizationBackends_ABadRowIsSetAsideNotFatal(t *testing.T) {
 	fixture, _, cleanup := setupBackendFixture(t)
 	defer cleanup()
 
-	require.Equal(t, http.StatusCreated, declareBackend(t, fixture, "team-vault", "agent-only").Code)
-	require.Equal(t, http.StatusCreated, declareBackend(t, fixture, "other-vault", "agent-only").Code)
+	require.Equal(t, http.StatusCreated, declareBackend(t, fixture, "team-vault", "satellite-only").Code)
+	require.Equal(t, http.StatusCreated, declareBackend(t, fixture, "other-vault", "satellite-only").Code)
 
 	store := newRecordingBackend()
-	instances := append(backendInstances(), secrets.InstanceConfig{Name: "team-vault", Type: "agent-only"})
+	instances := append(backendInstances(), secrets.InstanceConfig{Name: "team-vault", Type: "satellite-only"})
 	restarted, done := setupSecretFixtureOnClient(
 		t, fixture.client, fixture.org, fixture.appGroup, fixture.app,
 		backendCatalogue(store), instances)
@@ -337,7 +337,7 @@ func TestOrganizationBackends_SecretInOneResolvesOnTheSatellite(t *testing.T) {
 
 	// Declared the way Administration declares one.
 	recorder := fixture.do(t, http.MethodPost, fixture.backendsPath, dto.CreateOrganizationBackendRequestModel{
-		Name: "team-vault", Type: "agent-only",
+		Name: "team-vault", Type: "satellite-only",
 	})
 	require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
 
@@ -345,7 +345,7 @@ func TestOrganizationBackends_SecretInOneResolvesOnTheSatellite(t *testing.T) {
 	require.NoError(t, err)
 	tokens := fixture.job.SecretTokens
 	tokens[token] = secretref.TokenRef{
-		Backend: "team-vault", BackendType: "agent-only",
+		Backend: "team-vault", BackendType: "satellite-only",
 		BackendKey: "ns/name/key", SecretName: "CLUSTER_KEY", Scope: "organization",
 	}
 	_, err = fixture.client.SatelliteJob.UpdateOneID(fixture.job.ID).SetSecretTokens(tokens).Save(ctx)
@@ -353,8 +353,8 @@ func TestOrganizationBackends_SecretInOneResolvesOnTheSatellite(t *testing.T) {
 
 	recorder = fixture.pull(t, *fixture.job.JobToken, token)
 	require.Equal(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
-	assert.Contains(t, recorder.Body.String(), "only the agent can reach",
-		"the backend is found — it is reachable only by the agent, not unknown")
+	assert.Contains(t, recorder.Body.String(), "only the satellite can reach",
+		"the backend is found — it is reachable only by the satellite, not unknown")
 	assert.Contains(t, recorder.Body.String(), "CLUSTER_KEY")
 	assert.NotContains(t, recorder.Body.String(), "ns/name/key", "the refusal names the secret, not its key")
 }
@@ -369,7 +369,7 @@ func TestOrganizationBackends_AStdlibStepCannotReferenceOne(t *testing.T) {
 	defer cleanup()
 
 	recorder := fixture.do(t, http.MethodPost, fixture.backendsPath, dto.CreateOrganizationBackendRequestModel{
-		Name: "team-vault", Type: "agent-only",
+		Name: "team-vault", Type: "satellite-only",
 	})
 	require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
 
@@ -384,7 +384,7 @@ func TestOrganizationBackends_AStdlibStepCannotReferenceOne(t *testing.T) {
 		assert.Contains(t, recorder.Body.String(), "runs in Launchbay")
 	})
 
-	t.Run("in an agent step it is fine", func(t *testing.T) {
+	t.Run("in a satellite step it is fine", func(t *testing.T) {
 		recorder := fixture.save(t, dockerStep(map[string]interface{}{"url": "{{ secrets.CLUSTER_KEY }}"}))
 		assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	})

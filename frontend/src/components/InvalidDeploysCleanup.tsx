@@ -75,7 +75,7 @@ export default function InvalidDeploysCleanup({ orgId, appGroupId, applicationId
       <TargetList targets={result.invalid_combinations} className="mb-2" />
       <p className="text-ui text-muted mb-3">
         Nothing can deploy to those targets again or supersede what is there. Deleting them removes the deploys with
-        their steps, agent jobs, logs and any live version on those targets. Versions are kept.
+        their steps, satellite jobs, logs and any live version on those targets. Versions are kept.
       </p>
       {error && !open && <p className="text-ui text-err-text mb-2">{error}</p>}
       <Button variant="danger" onClick={() => setOpen(true)}>
@@ -101,7 +101,7 @@ export default function InvalidDeploysCleanup({ orgId, appGroupId, applicationId
         <div className="px-5 py-4 text-ui text-ink space-y-3">
           <p>
             This permanently deletes {plural(count, 'deploy')} to{' '}
-            {result.invalid_combinations.length === 1 ? 'this target' : 'these targets'}, with their steps, agent jobs,
+            {result.invalid_combinations.length === 1 ? 'this target' : 'these targets'}, with their steps, satellite jobs,
             logs and any live version recorded on them:
           </p>
           <TargetList targets={result.invalid_combinations} />

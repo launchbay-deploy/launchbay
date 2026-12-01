@@ -44,7 +44,7 @@ spec:
         # declared by the organization itself, in Administration → Secret
         # Backends, and the seeder declares it. That is the path worth
         # exercising: an organization's own backend is always decentralized,
-        # so the agent holds the token and this process never reads the store.
+        # so the satellite holds the token and this process never reads the store.
         # See hacking/vault.sh and hacking/README.md.
         - name: NATS_URL
           value: "nats://nats:4222"

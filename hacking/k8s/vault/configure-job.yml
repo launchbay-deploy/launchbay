@@ -39,18 +39,18 @@ data:
       kubernetes_host="https://kubernetes.default.svc" \
       kubernetes_ca_cert=@/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
 
-    # What the agent may read. Launchbay imposes no restriction of its own:
+    # What the satellite may read. Launchbay imposes no restriction of its own:
     # this policy is the whole of the access control.
-    vault policy write launchbay-agent - <<'POLICY'
+    vault policy write launchbay-satellite - <<'POLICY'
     path "secret/data/launchbay/*" {
       capabilities = ["read"]
     }
     POLICY
 
-    vault write auth/kubernetes/role/launchbay-agent \
-      bound_service_account_names=launchbay-agent \
+    vault write auth/kubernetes/role/launchbay-satellite \
+      bound_service_account_names=launchbay-satellite \
       bound_service_account_namespaces=launchbay \
-      policies=launchbay-agent \
+      policies=launchbay-satellite \
       ttl=1h
 
     # A secret to register against, with one field of each shape the resolver

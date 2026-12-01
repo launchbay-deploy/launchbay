@@ -12,7 +12,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # What the backend image ships: api, agent, worker, seeder, dimensions,
+    # What the backend image ships: api, satellite, worker, seeder, dimensions,
     # launchbay-cli and init. Compiled here, where the Go build cache is warm,
     # not inside Docker, where it starts empty on every runner and a cold
     # compile took over three minutes. Static for alpine, so CGO_ENABLED=0.
@@ -30,7 +30,7 @@ runs:
       run: |
         go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o bin/image/ \
           ./cmd/api \
-          ./cmd/agent \
+          ./cmd/satellite \
           ./cmd/worker \
           ./cmd/seeder \
           ./cmd/dimensions \

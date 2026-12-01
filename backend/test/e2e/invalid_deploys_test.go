@@ -55,7 +55,7 @@ func (f *reassignFixture) ownedRecords(t *testing.T, dep *ent.Deploy) {
 		SetStepName("run").SetStepType("stdlib.log").SetStepConfig(map[string]interface{}{}).
 		SaveX(ctx)
 	satellite := f.client.Satellite.Create().
-		SetPublicID(uuid.New()).SetName("agent-" + dep.PublicID.String()).SetIsActive(true).
+		SetPublicID(uuid.New()).SetName("satellite-" + dep.PublicID.String()).SetIsActive(true).
 		SetTargets(map[string][]string{}).SetLastSeen(time.Now()).SetOrganizationID(f.org.ID).
 		SaveX(ctx)
 	f.client.SatelliteJob.Create().
@@ -80,7 +80,7 @@ func (f *reassignFixture) remaining(t *testing.T, dep *ent.Deploy) map[string]in
 	return map[string]int{
 		"deploy":          f.client.Deploy.Query().Where(deploy.ID(dep.ID)).CountX(ctx),
 		"steps":           f.client.DeployStep.Query().Where(deploystep.HasDeployWith(deploy.ID(dep.ID))).CountX(ctx),
-		"agent_jobs":      f.client.SatelliteJob.Query().Where(satellitejob.DeployID(dep.ID)).CountX(ctx),
+		"satellite_jobs":  f.client.SatelliteJob.Query().Where(satellitejob.DeployID(dep.ID)).CountX(ctx),
 		"log_lines":       f.client.LogLine.Query().Where(logline.DeployID(dep.ID)).CountX(ctx),
 		"deploy_logs":     f.client.DeployLog.Query().Where(deploylog.DeployID(dep.ID)).CountX(ctx),
 		"current_version": f.client.ApplicationCurrentVersion.Query().Where(applicationcurrentversion.CurrentDeployID(dep.ID)).CountX(ctx),
@@ -128,11 +128,11 @@ func TestInvalidDeploys_DeleteRemovesTheDeploysAndEverythingTheyOwn(t *testing.T
 	result := f.deleteInvalidDeploys(t)
 	assert.Equal(t, 2, result.DeletedDeployCount)
 
-	gone := map[string]int{"deploy": 0, "steps": 0, "agent_jobs": 0, "log_lines": 0, "deploy_logs": 0, "current_version": 0}
+	gone := map[string]int{"deploy": 0, "steps": 0, "satellite_jobs": 0, "log_lines": 0, "deploy_logs": 0, "current_version": 0}
 	assert.Equal(t, gone, f.remaining(t, failed))
 	assert.Equal(t, gone, f.remaining(t, succeeded))
 	assert.Equal(t,
-		map[string]int{"deploy": 1, "steps": 1, "agent_jobs": 1, "log_lines": 1, "deploy_logs": 1, "current_version": 1},
+		map[string]int{"deploy": 1, "steps": 1, "satellite_jobs": 1, "log_lines": 1, "deploy_logs": 1, "current_version": 1},
 		f.remaining(t, valid))
 
 	// Versions are not owned by a deploy.

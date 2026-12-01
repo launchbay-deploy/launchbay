@@ -13,13 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
-import type { AgentSettingResponseModel } from './AgentSettingResponseModel';
+import type { SatelliteSettingResponseModel } from './SatelliteSettingResponseModel';
 import {
-    AgentSettingResponseModelFromJSON,
-    AgentSettingResponseModelFromJSONTyped,
-    AgentSettingResponseModelToJSON,
-    AgentSettingResponseModelToJSONTyped,
-} from './AgentSettingResponseModel';
+    SatelliteSettingResponseModelFromJSON,
+    SatelliteSettingResponseModelFromJSONTyped,
+    SatelliteSettingResponseModelToJSON,
+    SatelliteSettingResponseModelToJSONTyped,
+} from './SatelliteSettingResponseModel';
 
 /**
  * 
@@ -28,11 +28,11 @@ import {
  */
 export interface SecretBackendTypeResponseModel {
     /**
-     * The environment variables an agent reads to reach a backend of this type. Empty when it needs none.
-     * @type {Array<AgentSettingResponseModel>}
+     * The environment variables a satellite reads to reach a backend of this type. Empty when it needs none.
+     * @type {Array<SatelliteSettingResponseModel>}
      * @memberof SecretBackendTypeResponseModel
      */
-    agent_settings: Array<AgentSettingResponseModel> | null;
+    satellite_settings: Array<SatelliteSettingResponseModel> | null;
     /**
      * The backend type, as a secret's backend records it
      * @type {string}
@@ -45,7 +45,7 @@ export interface SecretBackendTypeResponseModel {
  * Check if a given object implements the SecretBackendTypeResponseModel interface.
  */
 export function instanceOfSecretBackendTypeResponseModel(value: object): value is SecretBackendTypeResponseModel {
-    if (!('agent_settings' in value) || value['agent_settings'] === undefined) return false;
+    if (!('satellite_settings' in value) || value['satellite_settings'] === undefined) return false;
     if (!('type' in value) || value['type'] === undefined) return false;
     return true;
 }
@@ -60,7 +60,7 @@ export function SecretBackendTypeResponseModelFromJSONTyped(json: any, ignoreDis
     }
     return {
         
-        'agent_settings': (json['agent_settings'] == null ? null : (json['agent_settings'] as Array<any>).map(AgentSettingResponseModelFromJSON)),
+        'satellite_settings': (json['satellite_settings'] == null ? null : (json['satellite_settings'] as Array<any>).map(SatelliteSettingResponseModelFromJSON)),
         'type': json['type'],
     };
 }
@@ -76,7 +76,7 @@ export function SecretBackendTypeResponseModelToJSONTyped(value?: SecretBackendT
 
     return {
         
-        'agent_settings': (value['agent_settings'] == null ? null : (value['agent_settings'] as Array<any>).map(AgentSettingResponseModelToJSON)),
+        'satellite_settings': (value['satellite_settings'] == null ? null : (value['satellite_settings'] as Array<any>).map(SatelliteSettingResponseModelToJSON)),
         'type': value['type'],
     };
 }

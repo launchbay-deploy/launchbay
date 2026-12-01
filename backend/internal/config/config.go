@@ -145,28 +145,28 @@ type Config struct {
 // SatelliteConfig holds all satellite configuration
 type SatelliteConfig struct {
 	// Server connection
-	ServerAddr    string `envconfig:"AGENT_SERVER_ADDR" default:"localhost:8080"`
-	OrgID         string `envconfig:"AGENT_ORG_ID"`
-	SatelliteName string `envconfig:"AGENT_NAME"`
-	APIKey        string `envconfig:"AGENT_API_KEY"`
-	UseTLS        bool   `envconfig:"AGENT_USE_TLS" default:"false"`
+	ServerAddr    string `envconfig:"SATELLITE_SERVER_ADDR" default:"localhost:8080"`
+	OrgID         string `envconfig:"SATELLITE_ORG_ID"`
+	SatelliteName string `envconfig:"SATELLITE_NAME"`
+	APIKey        string `envconfig:"SATELLITE_API_KEY"`
+	UseTLS        bool   `envconfig:"SATELLITE_USE_TLS" default:"false"`
 
 	// Targeting configuration
-	TargetsJSON string `envconfig:"AGENT_TARGETS_JSON"`
+	TargetsJSON string `envconfig:"SATELLITE_TARGETS_JSON"`
 
 	// Capabilities (comma-separated list)
-	Capabilities string `envconfig:"AGENT_CAPABILITIES"`
+	Capabilities string `envconfig:"SATELLITE_CAPABILITIES"`
 
 	// Execution configuration
-	MaxParallelTasks int `envconfig:"AGENT_MAX_PARALLEL_TASKS" default:"0"`
+	MaxParallelTasks int `envconfig:"SATELLITE_MAX_PARALLEL_TASKS" default:"0"`
 
 	// A Vault backend's settings are per backend name, not global, so they are
 	// read from the environment directly rather than declared here. See
 	// satelliteexec.VaultConfigsFromEnvironment.
 
 	// Logger configuration
-	LogLevel  string `envconfig:"AGENT_LOG_LEVEL" default:"debug"`
-	LogFormat string `envconfig:"AGENT_LOG_FORMAT" default:"text"`
+	LogLevel  string `envconfig:"SATELLITE_LOG_LEVEL" default:"debug"`
+	LogFormat string `envconfig:"SATELLITE_LOG_FORMAT" default:"text"`
 }
 
 // LoadSatellite loads satellite configuration from environment variables

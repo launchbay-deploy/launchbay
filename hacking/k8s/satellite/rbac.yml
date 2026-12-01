@@ -1,12 +1,12 @@
-# The agent's identity. It is what the Vault role binds to by name, and what
+# The satellite's identity. It is what the Vault role binds to by name, and what
 # runs deploy steps as pods, so both sets of permissions hang off it.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: launchbay-agent
+  name: launchbay-satellite
   namespace: launchbay
 ---
-# What running a step needs. A step type of RunKubernetesPodV1 makes the agent
+# What running a step needs. A step type of RunKubernetesPodV1 makes the satellite
 # create a pod, watch it, read its log and delete it afterwards; secrets are
 # here for the Kubernetes secret backend, which reads them directly.
 #
@@ -16,7 +16,7 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: launchbay-agent
+  name: launchbay-satellite
   namespace: launchbay
 rules:
   - apiGroups: [""]
@@ -32,13 +32,13 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: launchbay-agent
+  name: launchbay-satellite
   namespace: launchbay
 subjects:
   - kind: ServiceAccount
-    name: launchbay-agent
+    name: launchbay-satellite
     namespace: launchbay
 roleRef:
   kind: Role
-  name: launchbay-agent
+  name: launchbay-satellite
   apiGroup: rbac.authorization.k8s.io

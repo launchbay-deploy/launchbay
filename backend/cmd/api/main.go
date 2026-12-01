@@ -316,8 +316,8 @@ func main() {
 	}()
 
 	go func() {
-		logger.Info("Starting NATS broadcast listener for agent messages")
-		if err := queue.SubscribeBroadcast(ctx, "agent.broadcast", satelliteHandler.HandleBroadcastMessage); err != nil {
+		logger.Info("Starting NATS broadcast listener for satellite messages")
+		if err := queue.SubscribeBroadcast(ctx, "satellite.broadcast", satelliteHandler.HandleBroadcastMessage); err != nil {
 			logger.Error("NATS broadcast listener error", "error", err)
 		}
 	}()

@@ -16,51 +16,51 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface CurrentAgentJob
+ * @interface CurrentSatelliteJob
  */
-export interface CurrentAgentJob {
+export interface CurrentSatelliteJob {
     /**
      * Deploy ID this job belongs to
      * @type {string}
-     * @memberof CurrentAgentJob
+     * @memberof CurrentSatelliteJob
      */
     deploy_id: string;
     /**
-     * Agent job ID
+     * Satellite job ID
      * @type {string}
-     * @memberof CurrentAgentJob
+     * @memberof CurrentSatelliteJob
      */
     job_id: string;
     /**
      * Type of job (docker, kubernetespod, argoworkflow)
      * @type {string}
-     * @memberof CurrentAgentJob
+     * @memberof CurrentSatelliteJob
      */
     job_type: string;
     /**
      * When the job started
      * @type {Date}
-     * @memberof CurrentAgentJob
+     * @memberof CurrentSatelliteJob
      */
     started_at: Date;
     /**
      * Job status (pending, running, completed, failed)
      * @type {string}
-     * @memberof CurrentAgentJob
+     * @memberof CurrentSatelliteJob
      */
     status: string;
     /**
      * Deploy step ID this job is executing
      * @type {string}
-     * @memberof CurrentAgentJob
+     * @memberof CurrentSatelliteJob
      */
     step_id: string;
 }
 
 /**
- * Check if a given object implements the CurrentAgentJob interface.
+ * Check if a given object implements the CurrentSatelliteJob interface.
  */
-export function instanceOfCurrentAgentJob(value: object): value is CurrentAgentJob {
+export function instanceOfCurrentSatelliteJob(value: object): value is CurrentSatelliteJob {
     if (!('deploy_id' in value) || value['deploy_id'] === undefined) return false;
     if (!('job_id' in value) || value['job_id'] === undefined) return false;
     if (!('job_type' in value) || value['job_type'] === undefined) return false;
@@ -70,11 +70,11 @@ export function instanceOfCurrentAgentJob(value: object): value is CurrentAgentJ
     return true;
 }
 
-export function CurrentAgentJobFromJSON(json: any): CurrentAgentJob {
-    return CurrentAgentJobFromJSONTyped(json, false);
+export function CurrentSatelliteJobFromJSON(json: any): CurrentSatelliteJob {
+    return CurrentSatelliteJobFromJSONTyped(json, false);
 }
 
-export function CurrentAgentJobFromJSONTyped(json: any, ignoreDiscriminator: boolean): CurrentAgentJob {
+export function CurrentSatelliteJobFromJSONTyped(json: any, ignoreDiscriminator: boolean): CurrentSatelliteJob {
     if (json == null) {
         return json;
     }
@@ -89,11 +89,11 @@ export function CurrentAgentJobFromJSONTyped(json: any, ignoreDiscriminator: boo
     };
 }
 
-export function CurrentAgentJobToJSON(json: any): CurrentAgentJob {
-    return CurrentAgentJobToJSONTyped(json, false);
+export function CurrentSatelliteJobToJSON(json: any): CurrentSatelliteJob {
+    return CurrentSatelliteJobToJSONTyped(json, false);
 }
 
-export function CurrentAgentJobToJSONTyped(value?: CurrentAgentJob | null, ignoreDiscriminator: boolean = false): any {
+export function CurrentSatelliteJobToJSONTyped(value?: CurrentSatelliteJob | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

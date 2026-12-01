@@ -112,7 +112,7 @@ func TestInstance_CapabilitiesDecideWhatMayBeDone(t *testing.T) {
 		{name: "built-in", instance: TypeDatabase, create: true, verify: true, centralized: true, writable: true},
 		{name: "centralized vault", instance: "central-vault", create: true, verify: true, centralized: true, writable: true},
 		{
-			name: "the same type reached only by agents", instance: "tenant-vault",
+			name: "the same type reached only by satellites", instance: "tenant-vault",
 			create: false, verify: false, centralized: false, writable: true,
 		},
 		{name: "kubernetes secret", instance: "k8s", create: false, verify: false, centralized: false, writable: false},
@@ -264,7 +264,7 @@ func TestNewRegistry_ADecentralizedBackendTakesNoSettings(t *testing.T) {
 		{Name: "team-vault", Type: "vault", Settings: map[string]string{"addr": "https://vault:8200"}},
 	})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "configure the agent instead")
+	assert.Contains(t, err.Error(), "configure the satellite instead")
 
 	_, err = NewRegistry(types, []InstanceConfig{{Name: "team-vault", Type: "vault"}})
 	assert.NoError(t, err, "the same backend without settings is fine")

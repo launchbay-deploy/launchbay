@@ -9,7 +9,7 @@ target.
 It consists of:
 
 - an **API and worker** (the control plane), backed by Postgres;
-- **agents**, which run deploy steps close to your infrastructure and take
+- **satellites**, which run deploy steps close to your infrastructure and take
   only the deploys meant for the targets they declare;
 - a **web UI**;
 - a **CLI**, and an optional **MCP server** so AI assistants can work with
@@ -21,7 +21,7 @@ Launchbay is self-hosted only: there is no hosted version.
 
 Every release is published as container images:
 
-- `ghcr.io/launchbay-deploy/launchbay`: API, worker, agent and CLI
+- `ghcr.io/launchbay-deploy/launchbay`: API, worker, satellite and CLI
 - `ghcr.io/launchbay-deploy/launchbay-frontend`: the web UI
 
 Both are versioned together; use the same version of each.
@@ -52,7 +52,7 @@ k3d cluster, with a seeded demo organization:
 ## Repository layout
 
 ```
-backend/    Go API, worker, agent, seeder and CLI
+backend/    Go API, worker, satellite, seeder and CLI
 frontend/   React/Vite web UI
 hacking/    Local k3d environment
 docs/       Documentation

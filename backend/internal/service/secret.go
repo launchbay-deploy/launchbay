@@ -294,15 +294,15 @@ func (s *secretService) DeclarableBackendTypes() []dto.SecretBackendTypeResponse
 // satelliteSettingsFor describes what a satellite needs for one backend type. An
 // empty backend name leaves the prefix as a placeholder, which is what a
 // create form shows before the backend exists.
-func satelliteSettingsFor(backendName, backendType string) []dto.AgentSettingResponseModel {
+func satelliteSettingsFor(backendName, backendType string) []dto.SatelliteSettingResponseModel {
 	declared := secretref.SatelliteSettingsFor(backendType)
-	settings := make([]dto.AgentSettingResponseModel, len(declared))
+	settings := make([]dto.SatelliteSettingResponseModel, len(declared))
 	for i, setting := range declared {
 		name := secretref.SatelliteEnvTemplate(backendType, setting.Suffix)
 		if backendName != "" {
 			name = secretref.SatelliteEnvName(secretref.BackendEnvPrefix(backendName), backendType, setting.Suffix)
 		}
-		settings[i] = dto.AgentSettingResponseModel{
+		settings[i] = dto.SatelliteSettingResponseModel{
 			Name:         name,
 			Required:     setting.Required,
 			DefaultValue: setting.Default,
@@ -989,7 +989,7 @@ func (s *secretService) PullJobSecrets(ctx context.Context, orgPublicID, jobPubl
 		backend, err := instance.Backend()
 		if err != nil {
 			return nil, apperrors.NewPermissionDeniedError(fmt.Sprintf(
-				"secret %s (%s scope) lives in backend %q, which only the agent can reach; resolve it there",
+				"secret %s (%s scope) lives in backend %q, which only the satellite can reach; resolve it there",
 				ref.SecretName, ref.Scope, ref.Backend))
 		}
 
@@ -1334,7 +1334,7 @@ func createRefusal(instance *secrets.Instance) string {
 	if !instance.Capabilities.Writable {
 		return fmt.Sprintf("backend %q does not accept values written by Launchbay; register an existing path instead", instance.Name)
 	}
-	return fmt.Sprintf("backend %q is only reachable by the agent running the deploy, so Launchbay cannot write to it; register an existing path instead", instance.Name)
+	return fmt.Sprintf("backend %q is only reachable by the satellite running the deploy, so Launchbay cannot write to it; register an existing path instead", instance.Name)
 }
 
 // refuseBinding refuses a request that still sends a binding narrower than

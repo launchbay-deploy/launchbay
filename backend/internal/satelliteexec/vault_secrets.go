@@ -39,7 +39,7 @@ type VaultConfig struct {
 }
 
 // NewVaultConfig builds one from setting suffixes to values, such as
-// {"ADDR": "https://vault", "ROLE": "launchbay-agent"}.
+// {"ADDR": "https://vault", "ROLE": "launchbay-satellite"}.
 func NewVaultConfig(settings map[string]string) VaultConfig {
 	return VaultConfig{settings: settings}
 }
@@ -159,7 +159,7 @@ func (r *VaultResolver) sessionFor(ref secretref.TokenRef) (*vaultSession, error
 	prefix := secretref.BackendEnvPrefix(ref.Backend)
 	session, ok := r.sessions[prefix]
 	if !ok {
-		return nil, fmt.Errorf("this agent has no configuration for backend %q; set %s",
+		return nil, fmt.Errorf("this satellite has no configuration for backend %q; set %s",
 			ref.Backend, strings.Join(requiredVaultEnvNames(prefix), " and "))
 	}
 	return session, nil
@@ -300,7 +300,7 @@ func (r *VaultResolver) readOnce(ctx context.Context, session *vaultSession, tok
 	case resp.StatusCode == http.StatusNotFound:
 		return nil, errors.New("Vault holds no secret at the registered path")
 	case resp.StatusCode == http.StatusForbidden, resp.StatusCode == http.StatusUnauthorized:
-		return nil, vaultDenied{errors.New("Vault refused this agent's token for the registered path")}
+		return nil, vaultDenied{errors.New("Vault refused this satellite's token for the registered path")}
 	case resp.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("Vault refused the read (HTTP %d)", resp.StatusCode)
 	}
@@ -337,7 +337,7 @@ func (r *VaultResolver) vaultToken(ctx context.Context, session *vaultSession, f
 
 	jwt, err := os.ReadFile(session.config.TokenPath())
 	if err != nil {
-		return "", fmt.Errorf("could not read this agent's service account token to log in to Vault: %w", err)
+		return "", fmt.Errorf("could not read this satellite's service account token to log in to Vault: %w", err)
 	}
 
 	body, err := json.Marshal(map[string]string{"role": session.config.Role(), "jwt": strings.TrimSpace(string(jwt))})
@@ -362,7 +362,7 @@ func (r *VaultResolver) vaultToken(ctx context.Context, session *vaultSession, f
 		// Vault's own complaint is not repeated here. What it puts in a
 		// response body is Vault's choice, and this error reaches the deploy
 		// log; the role and the status are what an operator needs anyway.
-		return "", fmt.Errorf("Vault refused this agent's Kubernetes login as role %q (HTTP %d)",
+		return "", fmt.Errorf("Vault refused this satellite's Kubernetes login as role %q (HTTP %d)",
 			session.config.Role(), resp.StatusCode)
 	}
 

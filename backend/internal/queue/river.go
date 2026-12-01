@@ -207,7 +207,7 @@ func InitializeRiver(ctx context.Context, connString string, deployRepo reposito
 	}
 	if cleanupStaleSatellitesWorker != nil {
 		river.AddWorker(workers, cleanupStaleSatellitesWorker)
-		slog.Info("Registered CleanupStaleAgentsWorker with River")
+		slog.Info("Registered CleanupStaleSatellitesWorker with River")
 	}
 
 	// Create error handler for deploy jobs
@@ -224,7 +224,7 @@ func InitializeRiver(ctx context.Context, connString string, deployRepo reposito
 			},
 			&river.PeriodicJobOpts{RunOnStart: false},
 		))
-		slog.Info("Registered periodic cleanup job for stale agents (runs every 1 minute)")
+		slog.Info("Registered periodic cleanup job for stale satellites (runs every 1 minute)")
 	}
 
 	for _, opt := range opts {

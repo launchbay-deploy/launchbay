@@ -73,7 +73,7 @@ func TestExecuteStepWorker_AnSatelliteRunStepReadsTargetVariables(t *testing.T) 
 		SetOrganizationID(org.ID).
 		Save(ctx)
 	require.NoError(t, err)
-	createTestSatellite(t, ctx, client, org.ID, "agent", true, map[string][]string{"env": {"test"}})
+	createTestSatellite(t, ctx, client, org.ID, "satellite", true, map[string][]string{"env": {"test"}})
 
 	step := createTestDeployStep(t, ctx, client, deploy.ID, "execute", 0, "registry.docker")
 	_, err = client.DeployStep.UpdateOneID(step.ID).
@@ -90,8 +90,8 @@ func TestExecuteStepWorker_AnSatelliteRunStepReadsTargetVariables(t *testing.T) 
 
 	satelliteJobs, err := client.SatelliteJob.Query().Where(satellitejob.DeployID(deploy.ID)).All(ctx)
 	require.NoError(t, err)
-	require.Len(t, satelliteJobs, 1, "the step was dispatched as an agent job")
+	require.Len(t, satelliteJobs, 1, "the step was dispatched as a satellite job")
 
 	env, _ := satelliteJobs[0].JobConfig["environment"].(map[string]interface{})
-	assert.Equal(t, "prod-server", env["SERVER"], "the value is rendered before the agent gets the job")
+	assert.Equal(t, "prod-server", env["SERVER"], "the value is rendered before the satellite gets the job")
 }

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Stands up an agent and everything a deploy needs to reach it, so the Vault
+# Stands up a satellite and everything a deploy needs to reach it, so the Vault
 # secret path can be run end to end. Use it after ./hacking/run-seeder.sh.
 #
-#   ./hacking/agent.sh            wire everything up and start the agent
-#   ./hacking/agent.sh deploy     run a deploy and show what the step logged
-#   ./hacking/agent.sh status     what is wired up right now
+#   ./hacking/satellite.sh            wire everything up and start the satellite
+#   ./hacking/satellite.sh deploy     run a deploy and show what the step logged
+#   ./hacking/satellite.sh status     what is wired up right now
 #
 # What it wires:
 #
@@ -15,10 +15,10 @@ set -euo pipefail
 #   2. A step type that runs a pod, with one input marked as holding a secret.
 #   3. A step sequence on the seeded application that passes
 #      {{ secrets.DB_PASSWORD }} into that input.
-#   4. An agent, which is the only process in this environment that can talk
+#   4. A satellite, which is the only process in this environment that can talk
 #      to Vault, targeted at environment=dev.
 #
-# A deploy then resolves the reference on the agent, runs the pod with the
+# A deploy then resolves the reference on the satellite, runs the pod with the
 # value in its environment, and masks the value out of the deploy log.
 
 cd "$(dirname "$0")/.."
@@ -34,7 +34,7 @@ SECRET_KEY="secret/launchbay/demo#password"
 SECRET_VALUE="hunter2"          # what the demo secret holds, for the pod to check against
 STEP_TYPE="demo.vault-echo"
 # A deploy target names every dimension, and the dimension group's rules
-# restrict dev to us-east. The agent only pins environment, and a dimension it
+# restrict dev to us-east. The satellite only pins environment, and a dimension it
 # leaves out matches any value, so it takes this work.
 TARGET_ENVIRONMENT="dev"
 TARGET_JSON='{"environment":"dev","region":"us-east","tenant":"tenant-a"}'
@@ -155,7 +155,7 @@ JSON
 }
 
 # set_step_sequence replaces the seeded GitHub Actions sequence, which needs a
-# GitHub App this environment does not have, with one agent step that does.
+# GitHub App this environment does not have, with one satellite step that does.
 set_step_sequence() {
     local status
     status=$(api_status PUT "${APP_PATH}/step-sequence-definition" "$(cat <<JSON
@@ -176,34 +176,34 @@ JSON
     say "   step sequence now runs ${STEP_TYPE} with {{ secrets.${SECRET_NAME} }}"
 }
 
-start_agent() {
+start_satellite() {
     # The organization id is the one thing the manifest cannot hold, because
     # the seeder mints a new one every run.
-    kubectl -n "${NAMESPACE}" create configmap agent-config \
+    kubectl -n "${NAMESPACE}" create configmap satellite-config \
         --from-literal=org-id="${ORG_ID}" \
         --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 
-    kubectl apply -f hacking/k8s/agent/rbac.yml >/dev/null
-    kubectl apply -f hacking/k8s/agent/secret.yml >/dev/null
-    kubectl apply -f hacking/k8s/agent/deployment.yml >/dev/null
+    kubectl apply -f hacking/k8s/satellite/rbac.yml >/dev/null
+    kubectl apply -f hacking/k8s/satellite/secret.yml >/dev/null
+    kubectl apply -f hacking/k8s/satellite/deployment.yml >/dev/null
 
     # Restart rather than assume: a previous seed left a different org id in
     # the environment of a pod that is still running.
-    kubectl -n "${NAMESPACE}" rollout restart deployment/agent >/dev/null
-    kubectl -n "${NAMESPACE}" rollout status deployment/agent --timeout=120s >/dev/null
-    say "   agent running, targeted at environment=${TARGET_ENVIRONMENT}"
+    kubectl -n "${NAMESPACE}" rollout restart deployment/satellite >/dev/null
+    kubectl -n "${NAMESPACE}" rollout status deployment/satellite --timeout=120s >/dev/null
+    say "   satellite running, targeted at environment=${TARGET_ENVIRONMENT}"
 }
 
-wait_for_agent_registration() {
+wait_for_satellite_registration() {
     local i
     for i in $(seq 1 30); do
-        if api GET "/api/v1/organizations/${ORG_ID}/agents" | grep -q '"name"'; then
-            say "   agent registered with the API"
+        if api GET "/api/v1/organizations/${ORG_ID}/satellites" | grep -q '"name"'; then
+            say "   satellite registered with the API"
             return 0
         fi
         sleep 2
     done
-    say "⚠️  The agent has not registered yet. ./hacking/logs.sh agent will say why."
+    say "⚠️  The satellite has not registered yet. ./hacking/logs.sh satellite will say why."
 }
 
 # deploy_log prints what the step wrote. The API serves these over a websocket,
@@ -218,7 +218,7 @@ deploy_log() {
         JOIN deploys d ON d.id = l.deploy_id
         WHERE d.public_id = '$1'
         ORDER BY l.chunk_sequence" 2>/dev/null | sed 's/^/    /' \
-        || say "    (none; ./hacking/logs.sh worker and ./hacking/logs.sh agent have more)"
+        || say "    (none; ./hacking/logs.sh worker and ./hacking/logs.sh satellite have more)"
 }
 
 case "${1:-wire}" in
@@ -226,7 +226,7 @@ wire)
     require_cluster
     sign_in
     discover
-    say "🔌 Wiring an agent and a Vault-backed deploy"
+    say "🔌 Wiring a satellite and a Vault-backed deploy"
     say ""
     say "1. Secret"
     register_secret
@@ -234,15 +234,15 @@ wire)
     create_step_type
     say "3. Step sequence"
     set_step_sequence
-    say "4. Agent"
-    start_agent
-    wait_for_agent_registration
+    say "4. Satellite"
+    start_satellite
+    wait_for_satellite_registration
     say ""
     say "Ready. Run a deploy with:"
     say ""
-    say "    ./hacking/agent.sh deploy"
+    say "    ./hacking/satellite.sh deploy"
     say ""
-    say "It deploys to environment=${TARGET_ENVIRONMENT}, which is what this agent takes work for."
+    say "It deploys to environment=${TARGET_ENVIRONMENT}, which is what this satellite takes work for."
     say "The step prints the value it was given; the deploy log shows it masked."
     ;;
 
@@ -290,13 +290,13 @@ status)
     api GET "/api/v1/organizations/${ORG_ID}/secrets" \
         | json 'print("\n".join("  %s -> %s %s" % (s["name"], s["backend"], s["backend_key"]) for s in json.load(sys.stdin)))'
     say ""
-    say "Agents:"
-    api GET "/api/v1/organizations/${ORG_ID}/agents" \
+    say "Satellites:"
+    api GET "/api/v1/organizations/${ORG_ID}/satellites" \
         | json 'print("\n".join("  %s  targets=%s  capabilities=%s" % (a["name"], a.get("targets"), a.get("capabilities")) for a in json.load(sys.stdin)))'
     ;;
 
 *)
-    say "Usage: ./hacking/agent.sh [wire|deploy|status]"
+    say "Usage: ./hacking/satellite.sh [wire|deploy|status]"
     exit 1
     ;;
 esac

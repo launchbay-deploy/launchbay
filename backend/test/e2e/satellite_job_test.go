@@ -28,9 +28,9 @@ func TestSatelliteJobStatusTransitions(t *testing.T) {
 	}
 
 	// Create test satellite
-	satellite, err := satelliteRepo.Create(ctx, "test-agent", org.ID, nil, []string{"docker"})
+	satellite, err := satelliteRepo.Create(ctx, "test-satellite", org.ID, nil, []string{"docker"})
 	if err != nil {
-		t.Fatalf("Failed to create agent: %v", err)
+		t.Fatalf("Failed to create satellite: %v", err)
 	}
 
 	// Create application group
@@ -76,7 +76,7 @@ func TestSatelliteJobStatusTransitions(t *testing.T) {
 			"image": "alpine:latest",
 		}, nil)
 		if err != nil {
-			t.Fatalf("Failed to create agent job: %v", err)
+			t.Fatalf("Failed to create satellite job: %v", err)
 		}
 
 		if job.Status != "pending" {
@@ -94,7 +94,7 @@ func TestSatelliteJobStatusTransitions(t *testing.T) {
 			"image": "alpine:latest",
 		}, nil)
 		if err != nil {
-			t.Fatalf("Failed to create agent job: %v", err)
+			t.Fatalf("Failed to create satellite job: %v", err)
 		}
 
 		// Verify initial state
@@ -125,7 +125,7 @@ func TestSatelliteJobStatusTransitions(t *testing.T) {
 			"image": "alpine:latest",
 		}, nil)
 		if err != nil {
-			t.Fatalf("Failed to create agent job: %v", err)
+			t.Fatalf("Failed to create satellite job: %v", err)
 		}
 
 		// First, satellite sends job_ack -> status becomes running
@@ -164,7 +164,7 @@ func TestSatelliteJobStatusTransitions(t *testing.T) {
 			"image": "alpine:latest",
 		}, nil)
 		if err != nil {
-			t.Fatalf("Failed to create agent job: %v", err)
+			t.Fatalf("Failed to create satellite job: %v", err)
 		}
 
 		// Satellite sends job_ack
@@ -201,7 +201,7 @@ func TestSatelliteJobStatusTransitions(t *testing.T) {
 			},
 		}, nil)
 		if err != nil {
-			t.Fatalf("Failed to create agent job: %v", err)
+			t.Fatalf("Failed to create satellite job: %v", err)
 		}
 
 		// Verify: pending, no started_at, no completed_at

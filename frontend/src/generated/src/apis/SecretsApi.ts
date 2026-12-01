@@ -241,7 +241,7 @@ export interface SecretsApiInterface {
     createOrganizationSecret(requestParameters: CreateOrganizationSecretRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SecretDetailResponseModel>;
 
     /**
-     * A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The agent running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.
+     * A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The satellite running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.
      * @summary Declare a secret backend for this organization
      * @param {string} orgId Organization ID
      * @param {CreateOrganizationBackendRequestModel} createOrganizationBackendRequestModel 
@@ -252,7 +252,7 @@ export interface SecretsApiInterface {
     createOrganizationSecretBackendRaw(requestParameters: CreateOrganizationSecretBackendRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SecretBackendResponseModel>>;
 
     /**
-     * A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The agent running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.
+     * A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The satellite running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.
      * Declare a secret backend for this organization
      */
     createOrganizationSecretBackend(requestParameters: CreateOrganizationSecretBackendRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SecretBackendResponseModel>;
@@ -502,7 +502,7 @@ export interface SecretsApiInterface {
     listSecretBackendSecrets(requestParameters: ListSecretBackendSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SecretListResponseModel>>;
 
     /**
-     * The types a backend can be created with here, and the environment variables an agent must be equipped with for each. A type only Launchbay itself can reach is not among them.
+     * The types a backend can be created with here, and the environment variables a satellite must be equipped with for each. A type only Launchbay itself can reach is not among them.
      * @summary List the secret backend types this organization may declare
      * @param {string} orgId Organization ID
      * @param {*} [options] Override http request option.
@@ -512,7 +512,7 @@ export interface SecretsApiInterface {
     listSecretBackendTypesRaw(requestParameters: ListSecretBackendTypesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<SecretBackendTypeResponseModel>>>;
 
     /**
-     * The types a backend can be created with here, and the environment variables an agent must be equipped with for each. A type only Launchbay itself can reach is not among them.
+     * The types a backend can be created with here, and the environment variables a satellite must be equipped with for each. A type only Launchbay itself can reach is not among them.
      * List the secret backend types this organization may declare
      */
     listSecretBackendTypes(requestParameters: ListSecretBackendTypesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SecretBackendTypeResponseModel>>;
@@ -571,10 +571,10 @@ export interface SecretsApiInterface {
     listSecrets(requestParameters: ListSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SecretListResponseModel>>;
 
     /**
-     * For agents. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
+     * For satellites. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
      * @summary Fetch the values behind a running job\'s secret placeholders
      * @param {string} organizationId Organization ID
-     * @param {string} jobId Agent job ID
+     * @param {string} jobId Satellite job ID
      * @param {PullJobSecretsRequestModel} pullJobSecretsRequestModel 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -583,7 +583,7 @@ export interface SecretsApiInterface {
     pullJobSecretsRaw(requestParameters: PullJobSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PullJobSecretsResponseModel>>;
 
     /**
-     * For agents. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
+     * For satellites. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
      * Fetch the values behind a running job\'s secret placeholders
      */
     pullJobSecrets(requestParameters: PullJobSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PullJobSecretsResponseModel>;
@@ -780,7 +780,7 @@ export class SecretsApi extends runtime.BaseAPI implements SecretsApiInterface {
     }
 
     /**
-     * A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The agent running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.
+     * A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The satellite running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.
      * Declare a secret backend for this organization
      */
     async createOrganizationSecretBackendRaw(requestParameters: CreateOrganizationSecretBackendRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SecretBackendResponseModel>> {
@@ -832,7 +832,7 @@ export class SecretsApi extends runtime.BaseAPI implements SecretsApiInterface {
     }
 
     /**
-     * A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The agent running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.
+     * A backend declared here is always decentralized: Launchbay holds no connection details for it and never reads it. The satellite running a deploy reads the store, using settings named after this backend. The name must not collide with any backend already visible to this organization, including after it is uppercased with hyphens as underscores.
      * Declare a secret backend for this organization
      */
     async createOrganizationSecretBackend(requestParameters: CreateOrganizationSecretBackendRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SecretBackendResponseModel> {
@@ -1731,7 +1731,7 @@ export class SecretsApi extends runtime.BaseAPI implements SecretsApiInterface {
     }
 
     /**
-     * The types a backend can be created with here, and the environment variables an agent must be equipped with for each. A type only Launchbay itself can reach is not among them.
+     * The types a backend can be created with here, and the environment variables a satellite must be equipped with for each. A type only Launchbay itself can reach is not among them.
      * List the secret backend types this organization may declare
      */
     async listSecretBackendTypesRaw(requestParameters: ListSecretBackendTypesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<SecretBackendTypeResponseModel>>> {
@@ -1773,7 +1773,7 @@ export class SecretsApi extends runtime.BaseAPI implements SecretsApiInterface {
     }
 
     /**
-     * The types a backend can be created with here, and the environment variables an agent must be equipped with for each. A type only Launchbay itself can reach is not among them.
+     * The types a backend can be created with here, and the environment variables a satellite must be equipped with for each. A type only Launchbay itself can reach is not among them.
      * List the secret backend types this organization may declare
      */
     async listSecretBackendTypes(requestParameters: ListSecretBackendTypesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<SecretBackendTypeResponseModel>> {
@@ -1975,7 +1975,7 @@ export class SecretsApi extends runtime.BaseAPI implements SecretsApiInterface {
     }
 
     /**
-     * For agents. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
+     * For satellites. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
      * Fetch the values behind a running job\'s secret placeholders
      */
     async pullJobSecretsRaw(requestParameters: PullJobSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PullJobSecretsResponseModel>> {
@@ -2019,7 +2019,7 @@ export class SecretsApi extends runtime.BaseAPI implements SecretsApiInterface {
             }
         }
 
-        let urlPath = `/api/v1/organizations/{organization_id}/agents/jobs/{job_id}/secrets`;
+        let urlPath = `/api/v1/organizations/{organization_id}/satellites/jobs/{job_id}/secrets`;
         urlPath = urlPath.replace(`{${"organization_id"}}`, encodeURIComponent(String(requestParameters['organizationId'])));
         urlPath = urlPath.replace(`{${"job_id"}}`, encodeURIComponent(String(requestParameters['jobId'])));
 
@@ -2035,7 +2035,7 @@ export class SecretsApi extends runtime.BaseAPI implements SecretsApiInterface {
     }
 
     /**
-     * For agents. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
+     * For satellites. Serves only the tokens in this job\'s own map, only while the job runs, only from backends the control plane can reach, and only to the holder of the job token. This is the one response in the API that carries secret values; it is never logged or stored.
      * Fetch the values behind a running job\'s secret placeholders
      */
     async pullJobSecrets(requestParameters: PullJobSecretsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PullJobSecretsResponseModel> {

@@ -40,7 +40,7 @@ ARG VERSION=
 RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o bin/ \
         ./cmd/api \
-        ./cmd/agent \
+        ./cmd/satellite \
         ./cmd/worker \
         ./cmd/seeder \
         ./cmd/dimensions \
@@ -66,7 +66,7 @@ CMD ["api", "serve"]
 # --chmod so the binaries are executable whatever mode they arrive with.
 FROM runtime AS ci
 COPY --from=binaries --chmod=0755 \
-    api agent worker seeder dimensions launchbay-cli init \
+    api satellite worker seeder dimensions launchbay-cli init \
     /usr/local/bin/
 
 # Default image, built from source: a plain `docker build backend` needs
@@ -75,7 +75,7 @@ FROM runtime
 
 # Copy all binaries
 COPY --from=builder /app/bin/api /usr/local/bin/api
-COPY --from=builder /app/bin/agent /usr/local/bin/agent
+COPY --from=builder /app/bin/satellite /usr/local/bin/satellite
 COPY --from=builder /app/bin/worker /usr/local/bin/worker
 COPY --from=builder /app/bin/seeder /usr/local/bin/seeder
 COPY --from=builder /app/bin/dimensions /usr/local/bin/dimensions

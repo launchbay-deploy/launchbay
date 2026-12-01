@@ -184,7 +184,7 @@ func checkSteps(
 			for _, ref := range references {
 				if strings.HasPrefix(ref.Path, stepPath+".") && rules.Decentralized(ref.Name) {
 					found.add("worker-run|"+ref.Path+"|"+ref.Name,
-						"%s at %s comes from a backend only an agent can read, but step type %q runs in Launchbay itself",
+						"%s at %s comes from a backend only a satellite can read, but step type %q runs in Launchbay itself",
 						ref.Name, ref.Path, stepType)
 				}
 			}
@@ -197,7 +197,7 @@ func checkSteps(
 				for i, entry := range variables[ref.Name].Entries {
 					if rules.Decentralized(entry.Secret) {
 						found.add("variable worker-run|"+ref.Path+"|"+ref.Name+"|"+entry.Secret,
-							"target variable %s, entry %d: names %s, which comes from a backend only an agent can read, but %s is of step type %q, which runs in Launchbay itself (at %s)",
+							"target variable %s, entry %d: names %s, which comes from a backend only a satellite can read, but %s is of step type %q, which runs in Launchbay itself (at %s)",
 							ref.Name, i+1, entry.Secret, described, stepType, ref.Path)
 					}
 				}

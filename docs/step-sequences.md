@@ -79,7 +79,7 @@ Undeploy has only `execute`.
 
 ### Built-in step types
 
-These run inside LaunchBay itself, not on an agent.
+These run inside LaunchBay itself, not on a satellite.
 
 | Type | `spec` |
 |---|---|
@@ -213,7 +213,7 @@ Any `vars.<name>` (or `vars['<name>']`) inside a `{{ }}` expression anywhere in 
 
 ### Kept with the deploy
 
-Values are resolved when a deploy is created and kept with it: editing the target variables afterwards does not change a deploy that already exists, and the deploy's API response lists the values it runs with under `target_variables`. They are rendered the same way for a step that runs in LaunchBay and one that runs on an agent. A value is not a secret: it is neither masked nor resolved on the agent, so do not put anything sensitive in one. For a value that must stay secret, give the variable [secret entries](target-variables.md#secret-entries) instead: a step reading it gets the chosen secret's placeholder, resolved and masked exactly as `{{ secrets.NAME }}` is, and the deploy pins that secret when it is created, or is refused when it cannot.
+Values are resolved when a deploy is created and kept with it: editing the target variables afterwards does not change a deploy that already exists, and the deploy's API response lists the values it runs with under `target_variables`. They are rendered the same way for a step that runs in LaunchBay and one that runs on a satellite. A value is not a secret: it is neither masked nor resolved on the satellite, so do not put anything sensitive in one. For a value that must stay secret, give the variable [secret entries](target-variables.md#secret-entries) instead: a step reading it gets the chosen secret's placeholder, resolved and masked exactly as `{{ secrets.NAME }}` is, and the deploy pins that secret when it is created, or is refused when it cannot.
 
 ### Its own namespace
 
@@ -277,7 +277,7 @@ Such an input must reference a secret, directly or through a [secret-valued targ
 
 ### Where the value is read
 
-Most steps run on an agent, which reads the value itself: from LaunchBay for a centralized backend, or directly from a Kubernetes Secret or Vault for a backend only the agent can reach. The stdlib step types (`stdlib.log`, `stdlib.wait`, `stdlib.githubactions`) run inside LaunchBay instead, so **a stdlib step may only reference secrets in a centralized backend**. Referencing a decentralized one is refused when the step sequence is saved.
+Most steps run on a satellite, which reads the value itself: from LaunchBay for a centralized backend, or directly from a Kubernetes Secret or Vault for a backend only the satellite can reach. The stdlib step types (`stdlib.log`, `stdlib.wait`, `stdlib.githubactions`) run inside LaunchBay instead, so **a stdlib step may only reference secrets in a centralized backend**. Referencing a decentralized one is refused when the step sequence is saved.
 
 ### Secret-valued target variables
 
@@ -285,7 +285,7 @@ A [target variable whose entries name secrets](target-variables.md#secret-entrie
 
 - **In a `kind: secret` input** a secret-valued target variable is accepted. A literal-valued one, or one the application does not declare, is refused as a literal is.
 - **In a step's `if` or an input's `default`** a secret-valued target variable is refused.
-- **In a step LaunchBay runs itself** (the stdlib types) a secret-valued target variable is refused unless every secret its entries name, at every scope the application can see it, is in a centralized backend. Which entry applies depends on the deploy target, unknown when saving, so every entry counts. The message names the entry whose secret is in a decentralized backend, and the step, e.g. `target variable db_creds, entry 2: names DB_CREDS_2, which comes from a backend only an agent can read, but step "log" (spec.deploy.hooks.execute.steps[0]) is of step type "stdlib.log", which runs in Launchbay itself`.
+- **In a step LaunchBay runs itself** (the stdlib types) a secret-valued target variable is refused unless every secret its entries name, at every scope the application can see it, is in a centralized backend. Which entry applies depends on the deploy target, unknown when saving, so every entry counts. The message names the entry whose secret is in a decentralized backend, and the step, e.g. `target variable db_creds, entry 2: names DB_CREDS_2, which comes from a backend only a satellite can read, but step "log" (spec.deploy.hooks.execute.steps[0]) is of step type "stdlib.log", which runs in Launchbay itself`.
 - **Anywhere else in a step's `spec`** it is allowed, including composed into a longer string.
 
 The rules are checked from both sides. Saving the step sequence checks it against the saved target variables, and saving the target variables checks the saved step sequence against them: a change that would make it break one of these rules (a variable a secret input reads turning literal or being removed, or a variable a condition reads starting to name secrets) is refused, naming the step. A problem the step sequence already had, such as one saved before these rules existed, does not stop an edit to the target variables, even one that renumbers its entries.

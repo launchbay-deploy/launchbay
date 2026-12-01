@@ -93,7 +93,7 @@ export const stepTypeEntrySpecSchema = {
               "type": "string"
             },
             "timeout": {
-              "description": "How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies.",
+              "description": "How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies.",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -158,7 +158,7 @@ export const stepTypeEntrySpecSchema = {
               "type": "string"
             },
             "timeout": {
-              "description": "How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies.",
+              "description": "How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies.",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -223,7 +223,7 @@ export const stepTypeSpecSchemas: Record<StepTypeImplementation, unknown> = {
         "type": "string"
       },
       "timeout": {
-        "description": "How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies.",
+        "description": "How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies.",
         "format": "int64",
         "minimum": 0,
         "type": "integer"
@@ -288,7 +288,7 @@ export const stepTypeSpecSchemas: Record<StepTypeImplementation, unknown> = {
         "type": "string"
       },
       "timeout": {
-        "description": "How long a step of this type may run, in seconds. If omitted, the agent's default of 5 minutes applies.",
+        "description": "How long a step of this type may run, in seconds. If omitted, the satellite's default of 5 minutes applies.",
         "format": "int64",
         "minimum": 0,
         "type": "integer"

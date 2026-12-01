@@ -87,7 +87,7 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployJobArgs]) 
 	// Get all satellites for this organization
 	allSatellites, err := w.satelliteRepo.GetAllByOrganizationID(ctx, orgID)
 	if err != nil {
-		return fmt.Errorf("failed to get agents: %w", err)
+		return fmt.Errorf("failed to get satellites: %w", err)
 	}
 
 	// Filter to active satellites
@@ -98,22 +98,22 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployJobArgs]) 
 		}
 	}
 
-	slog.Info("Found active agents", "count", len(activeSatellites), "total_agents", len(allSatellites))
+	slog.Info("Found active satellites", "count", len(activeSatellites), "total_satellites", len(allSatellites))
 
 	if len(activeSatellites) == 0 {
-		return fmt.Errorf("no active agents found for organization")
+		return fmt.Errorf("no active satellites found for organization")
 	}
 
 	// Find satellites that match the deploy targets
 	matchingSatellite := w.findMatchingSatellite(activeSatellites, deploy.Targets)
 	if matchingSatellite == nil {
-		return fmt.Errorf("no agents match the deploy targets: %v", deploy.Targets)
+		return fmt.Errorf("no satellites match the deploy targets: %v", deploy.Targets)
 	}
 
-	slog.Info("Found matching agent for deploy",
-		"agent_id", matchingSatellite.PublicID,
-		"agent_name", matchingSatellite.Name,
-		"agent_targets", matchingSatellite.Targets,
+	slog.Info("Found matching satellite for deploy",
+		"satellite_id", matchingSatellite.PublicID,
+		"satellite_name", matchingSatellite.Name,
+		"satellite_targets", matchingSatellite.Targets,
 		"deploy_targets", deploy.Targets,
 	)
 
@@ -123,9 +123,9 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployJobArgs]) 
 		DeployID:    deploy.PublicID.String(),
 	}
 
-	slog.Info("Broadcasting deploy job to agent",
+	slog.Info("Broadcasting deploy job to satellite",
 		"deploy_id", deployJobMsg.DeployID,
-		"agent_id", matchingSatellite.PublicID.String(),
+		"satellite_id", matchingSatellite.PublicID.String(),
 	)
 
 	// Marshal the message to JSON

@@ -1091,12 +1091,12 @@ func (s *deployService) Cancel(ctx context.Context, publicID uuid.UUID, orgPubli
 		// Cancel running satellite jobs
 		runningSatelliteJobs, err := s.satelliteJobRepo.GetRunningByDeployID(ctx, dep.ID)
 		if err != nil {
-			logger.Warn("Failed to get running agent jobs",
+			logger.Warn("Failed to get running satellite jobs",
 				"deploy_id", dep.PublicID,
 				"error", err,
 			)
 		} else if len(runningSatelliteJobs) > 0 {
-			logger.Info("Found running agent jobs to cancel",
+			logger.Info("Found running satellite jobs to cancel",
 				"deploy_id", dep.PublicID,
 				"count", len(runningSatelliteJobs),
 			)
@@ -1110,29 +1110,29 @@ func (s *deployService) Cancel(ctx context.Context, publicID uuid.UUID, orgPubli
 						"deploy cancelled by user",
 					)
 					if err := queue.PublishBroadcastToSatellite(ctx, satelliteJob.Edges.Satellite.PublicID.String(), cancelMsg); err != nil {
-						logger.Warn("Failed to send cancel command to agent",
-							"agent_job_id", satelliteJob.PublicID,
-							"agent_id", satelliteJob.Edges.Satellite.PublicID,
+						logger.Warn("Failed to send cancel command to satellite",
+							"satellite_job_id", satelliteJob.PublicID,
+							"satellite_id", satelliteJob.Edges.Satellite.PublicID,
 							"error", err,
 						)
 					} else {
-						logger.Info("Sent cancel command to agent",
-							"agent_job_id", satelliteJob.PublicID,
-							"agent_id", satelliteJob.Edges.Satellite.PublicID,
+						logger.Info("Sent cancel command to satellite",
+							"satellite_job_id", satelliteJob.PublicID,
+							"satellite_id", satelliteJob.Edges.Satellite.PublicID,
 						)
 					}
 				}
 
 				// Mark the satellite job as cancelled in the database
 				if _, err := s.satelliteJobRepo.MarkAsCancelled(ctx, satelliteJob.ID); err != nil {
-					logger.Warn("Failed to mark agent job as cancelled",
-						"agent_job_id", satelliteJob.PublicID,
+					logger.Warn("Failed to mark satellite job as cancelled",
+						"satellite_job_id", satelliteJob.PublicID,
 						"error", err,
 					)
 				}
 			}
 
-			logger.Info("Processed agent job cancellations",
+			logger.Info("Processed satellite job cancellations",
 				"deploy_id", dep.PublicID,
 				"cancelled_count", len(runningSatelliteJobs),
 			)
@@ -1197,7 +1197,7 @@ func (s *deployService) findSuitableSatellite(ctx context.Context, orgID int, de
 	}
 
 	if len(activeSatellites) == 0 {
-		return nil, fmt.Errorf("no active agents found")
+		return nil, fmt.Errorf("no active satellites found")
 	}
 
 	// Find satellites that match the deploy targets
@@ -1209,7 +1209,7 @@ func (s *deployService) findSuitableSatellite(ctx context.Context, orgID int, de
 	}
 
 	if len(matchingSatellites) == 0 {
-		return nil, fmt.Errorf("no agents match the deploy targets")
+		return nil, fmt.Errorf("no satellites match the deploy targets")
 	}
 
 	// If multiple satellites match, randomly select one

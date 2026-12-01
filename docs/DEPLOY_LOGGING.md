@@ -34,7 +34,7 @@ The system consists of three main components:
 2. **Automatic Flushing**: When buffered lines reach 90% of 64KB (~58KB), they are automatically flushed to the `deploy_logs` table
 3. **Chunking**: If flushing produces more than 64KB of data, it's automatically split into multiple chunks
 4. **Manual Flushing**: You should call `Flush()` when a deploy completes to ensure all logs are persisted
-5. **Step attribution**: `SetStep(stepID)` attributes every line the logger writes from then on to that step. The execute-step worker sets it once the step is loaded; the agent handler sets it from the agent job's step.
+5. **Step attribution**: `SetStep(stepID)` attributes every line the logger writes from then on to that step. The execute-step worker sets it once the step is loaded; the satellite handler sets it from the satellite job's step.
 6. **Compaction is atomic**: a flush writes its chunks and deletes the lines they hold in one transaction.
 7. **Reading Logs**: Logs can be retrieved as a single string or streamed chunk-by-chunk for memory efficiency. Over REST, `GET /api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/deploys/{deploy_id}/logs` returns the lines with their step and timestamp, optionally filtered by `step_id` and limited by `tail` (default 1000, max 10000). It reads chunks and buffered lines from one snapshot, so a running deploy's output so far comes back with nothing twice and nothing missing. The reading logic is `service.DeployLogService`.
 

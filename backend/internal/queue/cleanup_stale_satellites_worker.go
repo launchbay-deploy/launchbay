@@ -23,7 +23,7 @@ type CleanupStaleSatellitesArgs struct{}
 
 // Kind returns the unique job kind identifier
 func (CleanupStaleSatellitesArgs) Kind() string {
-	return "cleanup_stale_agents"
+	return "cleanup_stale_satellites"
 }
 
 // NewCleanupStaleSatellitesWorker creates a new cleanup worker
@@ -35,7 +35,7 @@ func NewCleanupStaleSatellitesWorker(satelliteRepo repository.SatelliteRepositor
 
 // Work performs the cleanup of stale satellites
 func (w *CleanupStaleSatellitesWorker) Work(ctx context.Context, job *river.Job[CleanupStaleSatellitesArgs]) error {
-	slog.Debug("Running cleanup job for stale agents")
+	slog.Debug("Running cleanup job for stale satellites")
 
 	// Calculate cutoff time: 1 minute ago
 	// Satellites should send heartbeats every 10 seconds, and the WebSocket timeout is 30 seconds
@@ -45,12 +45,12 @@ func (w *CleanupStaleSatellitesWorker) Work(ctx context.Context, job *river.Job[
 	// Deactivate stale satellites
 	count, err := w.satelliteRepo.DeactivateStaleSatellites(ctx, cutoffTime)
 	if err != nil {
-		logger.Error("Failed to cleanup stale agents", "error", err)
+		logger.Error("Failed to cleanup stale satellites", "error", err)
 		return err
 	}
 
 	if count > 0 {
-		slog.Info("Cleaned up stale agents",
+		slog.Info("Cleaned up stale satellites",
 			"count", count,
 			"cutoff_time", cutoffTime,
 		)

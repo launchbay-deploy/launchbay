@@ -15,7 +15,7 @@ Note that `CLAUDE.md` files are a separate thing and already exist at the root a
 ## File structure
 
 This is a multi-context repo. The contexts are the two deployable components,
-`backend/` (Go API, worker, agent, seeder, CLI) and `frontend/` (React admin UI).
+`backend/` (Go API, worker, satellite, seeder, CLI) and `frontend/` (React admin UI).
 They are not `src/<context>/` directories - the layout is:
 
 ```

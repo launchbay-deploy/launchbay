@@ -169,7 +169,7 @@ func TestDeployWorker_NoActiveSatellites(t *testing.T) {
 	deploy, org := createDeployTestOrganizationStructure(t, ctx, client, nil)
 
 	// Create an inactive satellite
-	createTestSatellite(t, ctx, client, org.ID, "inactive-agent", false, map[string][]string{
+	createTestSatellite(t, ctx, client, org.ID, "inactive-satellite", false, map[string][]string{
 		"env": {"test"},
 	})
 
@@ -180,7 +180,7 @@ func TestDeployWorker_NoActiveSatellites(t *testing.T) {
 
 	err := worker.Work(ctx, job)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "no active agents found")
+	assert.Contains(t, err.Error(), "no active satellites found")
 }
 
 // TestDeployWorker_NoMatchingSatellites tests error handling when no satellites match the targets
@@ -193,7 +193,7 @@ func TestDeployWorker_NoMatchingSatellites(t *testing.T) {
 	})
 
 	// Create an active satellite but with different targets
-	createTestSatellite(t, ctx, client, org.ID, "test-agent", true, map[string][]string{
+	createTestSatellite(t, ctx, client, org.ID, "test-satellite", true, map[string][]string{
 		"env": {"staging", "dev"},
 	})
 
@@ -204,7 +204,7 @@ func TestDeployWorker_NoMatchingSatellites(t *testing.T) {
 
 	err := worker.Work(ctx, job)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "no agents match the deploy targets")
+	assert.Contains(t, err.Error(), "no satellites match the deploy targets")
 }
 
 // TestDeployWorker_MatchingSatellite_Success tests successful deploy processing with matching satellite
@@ -217,7 +217,7 @@ func TestDeployWorker_MatchingSatellite_Success(t *testing.T) {
 	})
 
 	// Create an active satellite with matching targets
-	satellite := createTestSatellite(t, ctx, client, org.ID, "prod-agent", true, map[string][]string{
+	satellite := createTestSatellite(t, ctx, client, org.ID, "prod-satellite", true, map[string][]string{
 		"env": {"production", "staging"},
 	})
 
@@ -250,10 +250,10 @@ func TestDeployWorker_MultipleSatellites_SelectsCorrectOne(t *testing.T) {
 	})
 
 	// Create multiple active satellites with matching targets
-	createTestSatellite(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
+	createTestSatellite(t, ctx, client, org.ID, "satellite-1", true, map[string][]string{
 		"env": {"staging"},
 	})
-	createTestSatellite(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
+	createTestSatellite(t, ctx, client, org.ID, "satellite-2", true, map[string][]string{
 		"env": {"staging", "production"},
 	})
 
@@ -283,7 +283,7 @@ func TestDeployWorker_WildcardSatellite(t *testing.T) {
 	})
 
 	// Create a satellite with no target restrictions (wildcard)
-	createTestSatellite(t, ctx, client, org.ID, "wildcard-agent", true, map[string][]string{})
+	createTestSatellite(t, ctx, client, org.ID, "wildcard-satellite", true, map[string][]string{})
 
 	job := createMockDeployJob(DeployJobArgs{
 		OrganizationID: org.PublicID.String(),
@@ -308,10 +308,10 @@ func TestFindMatchingSatellite_NoMatch(t *testing.T) {
 	_, org := createDeployTestOrganizationStructure(t, ctx, client, nil)
 
 	satellites := []*ent.Satellite{
-		createTestSatellite(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
+		createTestSatellite(t, ctx, client, org.ID, "satellite-1", true, map[string][]string{
 			"env": {"production"},
 		}),
-		createTestSatellite(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
+		createTestSatellite(t, ctx, client, org.ID, "satellite-2", true, map[string][]string{
 			"env": {"staging"},
 		}),
 	}
@@ -331,10 +331,10 @@ func TestFindMatchingSatellite_FirstMatch(t *testing.T) {
 
 	_, org := createDeployTestOrganizationStructure(t, ctx, client, nil)
 
-	satellite1 := createTestSatellite(t, ctx, client, org.ID, "agent-1", true, map[string][]string{
+	satellite1 := createTestSatellite(t, ctx, client, org.ID, "satellite-1", true, map[string][]string{
 		"env": {"production"},
 	})
-	satellite2 := createTestSatellite(t, ctx, client, org.ID, "agent-2", true, map[string][]string{
+	satellite2 := createTestSatellite(t, ctx, client, org.ID, "satellite-2", true, map[string][]string{
 		"env": {"production", "staging"},
 	})
 

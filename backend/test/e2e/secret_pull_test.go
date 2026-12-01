@@ -45,7 +45,7 @@ func setupPullFixture(t *testing.T, extraTypes map[string]secrets.TypeDefinition
 
 	satellite, err := fixture.client.Satellite.Create().
 		SetPublicID(uuid.New()).
-		SetName("agent").
+		SetName("satellite").
 		SetIsActive(true).
 		SetTargets(map[string][]string{}).
 		SetLastSeen(time.Now()).
@@ -80,7 +80,7 @@ func setupPullFixture(t *testing.T, extraTypes map[string]secrets.TypeDefinition
 		job:           job,
 		token:         token,
 		value:         "hunter2",
-		pullPath:      fmt.Sprintf("/api/v1/organizations/%s/agents/jobs/%s/secrets", fixture.org.PublicID, job.PublicID),
+		pullPath:      fmt.Sprintf("/api/v1/organizations/%s/satellites/jobs/%s/secrets", fixture.org.PublicID, job.PublicID),
 	}, cleanup
 }
 
@@ -129,7 +129,7 @@ func TestPullJobSecrets_ServesARunningJobItsOwnTokens(t *testing.T) {
 		})
 	}
 
-	assert.NotContains(t, logs.String(), fixture.value, "the value went to the agent and nowhere else")
+	assert.NotContains(t, logs.String(), fixture.value, "the value went to the satellite and nowhere else")
 
 	// Nor did serving it write it anywhere. The job row is the only thing the
 	// endpoint touches, and the stored value stays ciphertext.
@@ -197,7 +197,7 @@ func TestPullJobSecrets_RefusesAWrongOrExpiredJobToken(t *testing.T) {
 	})
 
 	t.Run("unknown job", func(t *testing.T) {
-		path := fmt.Sprintf("/api/v1/organizations/%s/agents/jobs/%s/secrets", fixture.org.PublicID, uuid.New())
+		path := fmt.Sprintf("/api/v1/organizations/%s/satellites/jobs/%s/secrets", fixture.org.PublicID, uuid.New())
 		recorder := fixture.pullAs(t, "api_key", path, *fixture.job.JobToken, fixture.token)
 		assert.Equal(t, http.StatusNotFound, recorder.Code, recorder.Body.String())
 	})
@@ -212,7 +212,7 @@ func TestPullJobSecrets_RefusesAUserBearerToken(t *testing.T) {
 
 	recorder := fixture.pullAs(t, "user", fixture.pullPath, *fixture.job.JobToken, fixture.token)
 	require.Equal(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
-	assert.Contains(t, recorder.Body.String(), "agents only")
+	assert.Contains(t, recorder.Body.String(), "satellites only")
 	assert.NotContains(t, recorder.Body.String(), fixture.value)
 }
 
@@ -222,7 +222,7 @@ func TestPullJobSecrets_RefusesAUserBearerToken(t *testing.T) {
 func TestPullJobSecrets_RefusesADecentralizedBackend(t *testing.T) {
 	store := newRecordingBackend()
 	fixture, cleanup := setupPullFixture(t, backendCatalogue(store), []secrets.InstanceConfig{
-		{Name: "tenant", Type: "agent-only"},
+		{Name: "tenant", Type: "satellite-only"},
 	})
 	defer cleanup()
 	ctx := context.Background()
@@ -230,13 +230,13 @@ func TestPullJobSecrets_RefusesADecentralizedBackend(t *testing.T) {
 	tenantToken, err := secretref.NewToken()
 	require.NoError(t, err)
 	tokens := fixture.job.SecretTokens
-	tokens[tenantToken] = secretref.TokenRef{Backend: "tenant", BackendType: "agent-only", BackendKey: "ns/name/key", SecretName: "CLUSTER_KEY", Scope: "organization"}
+	tokens[tenantToken] = secretref.TokenRef{Backend: "tenant", BackendType: "satellite-only", BackendKey: "ns/name/key", SecretName: "CLUSTER_KEY", Scope: "organization"}
 	_, err = fixture.client.SatelliteJob.UpdateOneID(fixture.job.ID).SetSecretTokens(tokens).Save(ctx)
 	require.NoError(t, err)
 
 	recorder := fixture.pull(t, *fixture.job.JobToken, tenantToken)
 	require.Equal(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
-	assert.Contains(t, recorder.Body.String(), "only the agent can reach")
+	assert.Contains(t, recorder.Body.String(), "only the satellite can reach")
 	assert.Contains(t, recorder.Body.String(), "CLUSTER_KEY")
 	assert.NotContains(t, recorder.Body.String(), "ns/name/key", "the refusal names the secret, not its key")
 }
@@ -247,7 +247,7 @@ func TestPullJobSecrets_AJobWithoutSecretsHasNoToken(t *testing.T) {
 	ctx := context.Background()
 
 	satellite, err := fixture.client.Satellite.Create().
-		SetPublicID(uuid.New()).SetName("agent").SetIsActive(true).
+		SetPublicID(uuid.New()).SetName("satellite").SetIsActive(true).
 		SetTargets(map[string][]string{}).SetLastSeen(time.Now()).
 		SetOrganizationID(fixture.org.ID).Save(ctx)
 	require.NoError(t, err)
@@ -288,7 +288,7 @@ func TestPullJobSecrets_RefusesAVaultBackend(t *testing.T) {
 
 	recorder := fixture.pull(t, *fixture.job.JobToken, vaultToken)
 	require.Equal(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
-	assert.Contains(t, recorder.Body.String(), "only the agent can reach")
+	assert.Contains(t, recorder.Body.String(), "only the satellite can reach")
 	assert.Contains(t, recorder.Body.String(), "VAULT_PASSWORD")
 	assert.NotContains(t, recorder.Body.String(), "secret/app/db", "the refusal names the secret, not its path")
 }
