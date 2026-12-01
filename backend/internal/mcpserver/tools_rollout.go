@@ -106,7 +106,7 @@ func createRollout(deps Dependencies) mcp.ToolHandlerFor[createRolloutInput, rol
 		if err != nil {
 			return nil, out, toolError(err)
 		}
-		versionID, err := resolveVersion(ctx, deps, org, ref, in.Version)
+		version, err := resolveVersion(ctx, deps, org, ref, in.Version)
 		if err != nil {
 			return nil, out, err
 		}
@@ -115,7 +115,7 @@ func createRollout(deps Dependencies) mcp.ToolHandlerFor[createRolloutInput, rol
 		// checked there as creating its deploy would check it, so a rollout
 		// through a grant gets no exemptions.
 		created, err := deps.Rollouts.Create(ctx, org, ref.ApplicationGroupID, ref.ID,
-			dto.CreateRolloutRequestModel{VersionID: versionID, Targets: in.DeployTargets, Mode: in.Mode, OnFailure: in.OnFailure, Force: in.Force},
+			dto.CreateRolloutRequestModel{VersionID: version.ID, Targets: in.DeployTargets, Mode: in.Mode, OnFailure: in.OnFailure, Force: in.Force},
 			service.DeployOrigin{UserID: &principal.UserID, ConnectedAppID: &principal.ConnectedAppID})
 		if err != nil {
 			return nil, out, toolError(err)

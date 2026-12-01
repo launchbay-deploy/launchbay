@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 
 	"launchbay/internal/dto"
@@ -89,7 +88,7 @@ func createDeploy(deps Dependencies) mcp.ToolHandlerFor[createDeployInput, deplo
 		if err := checkDeployTarget(ctx, deps, org, ref, in.DeployTarget); err != nil {
 			return nil, out, err
 		}
-		versionID, err := resolveVersion(ctx, deps, org, ref, in.Version)
+		version, err := resolveVersion(ctx, deps, org, ref, in.Version)
 		if err != nil {
 			return nil, out, err
 		}
@@ -98,7 +97,7 @@ func createDeploy(deps Dependencies) mcp.ToolHandlerFor[createDeployInput, deplo
 		// deployment requirements and conflicting deploys are all checked
 		// there, so a deploy through a grant gets no exemptions.
 		dep, err := deps.Deploys.Create(ctx, org, ref.ApplicationGroupID, ref.ID,
-			dto.CreateDeployRequestModel{VersionID: versionID, Targets: in.DeployTarget, Force: in.Force},
+			dto.CreateDeployRequestModel{VersionID: version.ID, Targets: in.DeployTarget, Force: in.Force},
 			service.DeployOrigin{UserID: &principal.UserID, ConnectedAppID: &principal.ConnectedAppID})
 		if err != nil {
 			return nil, out, toolError(err)
@@ -196,39 +195,6 @@ func formatValidValues(dimensions []string, values map[string][]string, types ma
 		parts[i] = dimension + ": " + strings.Join(values[dimension], ", ")
 	}
 	return strings.Join(parts, "; ")
-}
-
-// maxListedVersionsInError bounds the versions an unknown-version error names.
-const maxListedVersionsInError = 10
-
-// resolveVersion finds one of the application's versions by ID or by its
-// version string.
-func resolveVersion(ctx context.Context, deps Dependencies, org uuid.UUID, ref *service.ApplicationRef, version string) (uuid.UUID, error) {
-	version = strings.TrimSpace(version)
-	if version == "" {
-		return uuid.Nil, fmt.Errorf("version is required: a version string or ID of %s, from get_application", ref.Name)
-	}
-	// Drafts included: the REST API deploys any version of the application.
-	versions, err := deps.Versions.GetAllByApplicationPublicID(ctx, org, ref.ApplicationGroupID, ref.ID, true)
-	if err != nil {
-		return uuid.Nil, toolError(err)
-	}
-	id, isID := uuid.Parse(version)
-	for _, v := range versions {
-		if (isID == nil && v.ID == id) || v.Version == version {
-			return v.ID, nil
-		}
-	}
-
-	if len(versions) == 0 {
-		return uuid.Nil, fmt.Errorf("version %q not found: %s has no versions", version, ref.Name)
-	}
-	sort.SliceStable(versions, func(i, j int) bool { return versions[i].CreatedAt.After(versions[j].CreatedAt) })
-	names := make([]string, 0, maxListedVersionsInError)
-	for _, v := range versions[:min(len(versions), maxListedVersionsInError)] {
-		names = append(names, v.Version)
-	}
-	return uuid.Nil, fmt.Errorf("version %q not found in %s; its most recent versions are: %s", version, ref.Name, strings.Join(names, ", "))
 }
 
 type cancelDeployInput struct {

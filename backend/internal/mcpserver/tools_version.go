@@ -2,6 +2,8 @@ package mcpserver
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"launchbay/ent"
 	"launchbay/internal/dto"
@@ -25,16 +27,48 @@ type getVersionOutput struct {
 	Metadata    map[string]any     `json:"metadata" jsonschema:"The metadata the version was created or last updated with, such as a git SHA or build number"`
 }
 
-// lookupVersion finds a version by its ID or, failing that, its version
-// string: a version string may itself look like an ID.
-func lookupVersion(ctx context.Context, versions service.VersionService, org, appGroup, app uuid.UUID, idOrVersion string) (*dto.VersionDetailResponseModel, error) {
-	if id, err := uuid.Parse(idOrVersion); err == nil {
-		v, err := versions.GetByPublicID(ctx, id, org, appGroup, app)
-		if err == nil || !ent.IsNotFound(err) {
-			return v, err
+// maxListedVersionsInError bounds the versions an unknown-version error names.
+const maxListedVersionsInError = 10
+
+// resolveVersion finds one of the application's versions, drafts included, by
+// its ID or, failing that, its version string: a version string may itself
+// look like an ID. Both are single-row lookups; the application's versions are
+// only listed to name the recent ones when neither finds it.
+func resolveVersion(ctx context.Context, deps Dependencies, org uuid.UUID, ref *service.ApplicationRef, version string) (*dto.VersionDetailResponseModel, error) {
+	version = strings.TrimSpace(version)
+	if version == "" {
+		return nil, fmt.Errorf("version is required: a version string or ID of %s, from get_application", ref.Name)
+	}
+	if id, err := uuid.Parse(version); err == nil {
+		v, err := deps.Versions.GetByPublicID(ctx, id, org, ref.ApplicationGroupID, ref.ID)
+		if err == nil {
+			return v, nil
+		}
+		if !ent.IsNotFound(err) {
+			return nil, toolError(err)
 		}
 	}
-	return versions.GetByVersion(ctx, idOrVersion, org, appGroup, app)
+	v, err := deps.Versions.GetByVersion(ctx, version, org, ref.ApplicationGroupID, ref.ID)
+	if err == nil {
+		return v, nil
+	}
+	if !ent.IsNotFound(err) {
+		return nil, toolError(err)
+	}
+
+	recent, err := deps.Versions.GetAllByApplicationPublicIDPaginated(ctx, org, ref.ApplicationGroupID, ref.ID,
+		service.VersionQueryParams{IncludeDrafts: true, Limit: maxListedVersionsInError})
+	if err != nil {
+		return nil, toolError(err)
+	}
+	if len(recent.Data) == 0 {
+		return nil, fmt.Errorf("version %q not found: %s has no versions", version, ref.Name)
+	}
+	names := make([]string, len(recent.Data))
+	for i, v := range recent.Data {
+		names[i] = v.Version
+	}
+	return nil, fmt.Errorf("version %q not found in %s; its most recent versions are: %s", version, ref.Name, strings.Join(names, ", "))
 }
 
 func getVersion(deps Dependencies) mcp.ToolHandlerFor[getVersionInput, getVersionOutput] {
@@ -50,9 +84,9 @@ func getVersion(deps Dependencies) mcp.ToolHandlerFor[getVersionInput, getVersio
 		if err != nil {
 			return nil, out, toolError(err)
 		}
-		v, err := lookupVersion(ctx, deps.Versions, org, ref.ApplicationGroupID, ref.ID, in.Version)
+		v, err := resolveVersion(ctx, deps, org, ref, in.Version)
 		if err != nil {
-			return nil, out, toolError(err)
+			return nil, out, err
 		}
 
 		out.Application = summarize(ref)

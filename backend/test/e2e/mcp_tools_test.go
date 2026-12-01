@@ -789,9 +789,17 @@ func TestMCP_GetVersion(t *testing.T) {
 		assert.True(t, d.Draft)
 		assert.Equal(t, map[string]any{}, d.Metadata, "no metadata is an empty object")
 	})
-	t.Run("an unknown version is not found", func(t *testing.T) {
-		assert.Contains(t, callToolErr(t, session, "get_version", map[string]any{"application": "shop", "version": "9.9.9"}), "not found")
+	t.Run("an unknown version is not found, and the recent ones are named", func(t *testing.T) {
+		msg := callToolErr(t, session, "get_version", map[string]any{"application": "shop", "version": "9.9.9"})
+		assert.Contains(t, msg, `version "9.9.9" not found in shop`)
+		assert.Contains(t, msg, "2.0.0, 1.1.0, 1.0.0", "newest first")
 		assert.Contains(t, callToolErr(t, session, "get_version", map[string]any{"application": "shop", "version": uuid.NewString()}), "not found")
+	})
+	t.Run("surrounding spaces are ignored", func(t *testing.T) {
+		assert.Equal(t, v, callToolOK[toolVersionDetail](t, session, "get_version", map[string]any{"application": "shop", "version": " 2.0.0 "}))
+	})
+	t.Run("an empty version is refused", func(t *testing.T) {
+		assert.Contains(t, callToolErr(t, session, "get_version", map[string]any{"application": "shop", "version": "  "}), "version is required")
 	})
 	t.Run("another application's version is not found", func(t *testing.T) {
 		other := f.alpha.version.PublicID.String()
