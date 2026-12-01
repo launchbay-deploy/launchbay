@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: launchbay
+  labels:
+    app: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: launchbay-frontend:latest
+        imagePullPolicy: Never
+        env:
+          # Sign-in is configured on the API; the frontend asks it at startup.
+          - name: BACKEND_URL
+            value: "http://launchbay-api.localhost:8080"
+        ports:
+        - containerPort: 80
+          name: http
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"

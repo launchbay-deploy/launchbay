@@ -1,0 +1,76 @@
+{
+  "$schema": "http://localhost:8080/api/v1/organizations/81e6dd98-e25b-40c7-b34e-488014186ad7/step-sequence-schema",
+  "type": "StepSequence/v1",
+  "name": "simple-deployment",
+  "spec": {
+    "deploy": {
+      "hooks": {
+        "pre": {
+          "steps": [
+            {
+              "name": "Log start",
+              "type": "stdlib.log",
+              "spec": {
+                "message": "Starting deployment"
+              }
+            }
+          ]
+        },
+        "execute": {
+          "steps": [
+            {
+              "name": "Log deployment",
+              "type": "stdlib.log",
+              "spec": {
+                "message": "Deploying application to environment {{ target.environment }}"
+              }
+            },
+            {
+              "name": "yass",
+              "type": "stuff",
+              "spec": {
+                "stuff": "graff"
+              }
+            },
+            {
+              "name": "Wait",
+              "type": "stdlib.wait",
+              "spec": {
+                "waitTimeSecs": 30
+              }
+            },
+            {
+              "name": "Log completion",
+              "type": "stdlib.log",
+              "spec": {
+                "message": "Application deployed"
+              }
+            }
+          ]
+        },
+        "post": {
+          "steps": [
+            {
+              "name": "Log final status",
+              "type": "stdlib.log",
+              "spec": {
+                "message": "Deployment complete"
+              }
+            }
+          ]
+        },
+        "onFailure": {
+          "steps": [
+            {
+              "name": "Log failure",
+              "type": "stdlib.log",
+              "spec": {
+                "message": "Deployment failed - initiating rollback"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

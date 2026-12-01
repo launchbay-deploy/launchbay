@@ -1,0 +1,91 @@
+# Everything a dev-mode Vault forgets when it restarts. Run it again with
+# ./hacking/vault.sh configure rather than recreating the cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-configure
+  namespace: launchbay
+data:
+  configure.sh: |
+    #!/bin/sh
+    set -eu
+
+    export VAULT_ADDR="http://vault:8200"
+    export VAULT_TOKEN="launchbay-dev-root"
+
+    echo "Waiting for Vault..."
+    waited=0
+    until vault status >/dev/null 2>&1; do
+      waited=$((waited + 1))
+      if [ "${waited}" -gt 60 ]; then
+        echo "Vault did not become available." >&2
+        exit 1
+      fi
+      sleep 1
+    done
+
+    # Enabling an already-enabled method is an error, not a no-op, and this
+    # job is meant to be run again.
+    if ! vault auth list | grep -q '^kubernetes/'; then
+      vault auth enable kubernetes
+    fi
+
+    # No token_reviewer_jwt: Vault falls back to its own pod's service account
+    # token, which is the one this cluster grants token-review permission to.
+    # Passing this job's token instead would look equivalent and quietly rot,
+    # because a projected token is bound to the pod it was issued for, and this
+    # pod is gone as soon as the job finishes.
+    vault write auth/kubernetes/config \
+      kubernetes_host="https://kubernetes.default.svc" \
+      kubernetes_ca_cert=@/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+
+    # What the agent may read. Launchbay imposes no restriction of its own:
+    # this policy is the whole of the access control.
+    vault policy write launchbay-agent - <<'POLICY'
+    path "secret/data/launchbay/*" {
+      capabilities = ["read"]
+    }
+    POLICY
+
+    vault write auth/kubernetes/role/launchbay-agent \
+      bound_service_account_names=launchbay-agent \
+      bound_service_account_namespaces=launchbay \
+      policies=launchbay-agent \
+      ttl=1h
+
+    # A secret to register against, with one field of each shape the resolver
+    # renders: a string, a number and a flag.
+    vault kv put secret/launchbay/demo \
+      password=hunter2 \
+      port=5432 \
+      tls=true
+
+    echo "Vault configured."
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vault-configure
+  namespace: launchbay
+spec:
+  backoffLimit: 3
+  # A job that cannot finish should say so rather than be waited on.
+  activeDeadlineSeconds: 180
+  template:
+    metadata:
+      labels:
+        app: vault-configure
+    spec:
+      serviceAccountName: vault
+      restartPolicy: OnFailure
+      containers:
+      - name: configure
+        image: hashicorp/vault:1.17
+        command: ["/bin/sh", "/scripts/configure.sh"]
+        volumeMounts:
+        - name: scripts
+          mountPath: /scripts
+      volumes:
+      - name: scripts
+        configMap:
+          name: vault-configure

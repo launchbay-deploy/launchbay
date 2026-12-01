@@ -1,0 +1,55 @@
+# Vault in dev mode: in-memory, auto-unsealed, one known root token. Every
+# restart loses its contents, which is why the configuration lives in a job
+# that can be run again rather than in a volume. Nothing here resembles a
+# production Vault, and nothing in it is a real secret.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault
+  namespace: launchbay
+  labels:
+    app: vault
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vault
+  template:
+    metadata:
+      labels:
+        app: vault
+    spec:
+      serviceAccountName: vault
+      containers:
+      - name: vault
+        image: hashicorp/vault:1.17
+        args:
+        - "server"
+        - "-dev"
+        - "-dev-listen-address=0.0.0.0:8200"
+        env:
+        - name: VAULT_DEV_ROOT_TOKEN_ID
+          value: "launchbay-dev-root"
+        # The web UI. Dev mode turns it on anyway, but saying so here is what
+        # makes it a property of this deployment rather than of a default that
+        # a non-dev Vault would not share. There is no server flag for it: the
+        # switch is this variable, or "ui = true" in an HCL config file.
+        - name: VAULT_UI
+          value: "true"
+        - name: VAULT_ADDR
+          value: "http://127.0.0.1:8200"
+        ports:
+        - containerPort: 8200
+          name: http
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+        # Readiness only. A liveness probe would restart this Vault, and a
+        # dev-mode restart loses the auth method, the policy and every secret.
+        readinessProbe:
+          httpGet:
+            path: /v1/sys/health
+            port: 8200
+          initialDelaySeconds: 5
+          periodSeconds: 5

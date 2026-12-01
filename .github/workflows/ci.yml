@@ -1,0 +1,519 @@
+name: CI
+
+# Pushes to main publish images. Every other change comes in as a pull
+# request, from a branch here or from a fork; fork runs get a read-only token
+# and run on GitHub-hosted runners, so nothing they do outlives the run.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a branch makes the run for the previous push worthless, so it
+# is cancelled. Main is never cancelled: every main run publishes images, and a
+# skipped one would leave that commit's version without them. A shared group
+# would still queue main runs and drop the pending one when a third arrives, so
+# main gets a group per run instead.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && format('ci-main-{0}', github.run_id) || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  get-version:
+    name: Get Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.get_version.outputs.semverWithPrefix }}
+      versionWithPrefix: ${{ steps.get_version.outputs.semverWithPrefix }}
+      is-release: ${{ steps.get_version.outputs.isRelease }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Calculate version
+        id: get_version
+        uses: trondhindenes/autoversion-action@v1
+
+      # Shown on the run's summary page, as a section of its own and in the
+      # Annotations pane, so the version a build was given can be read without
+      # opening this job's log.
+      - name: Report version
+        env:
+          VERSION: ${{ steps.get_version.outputs.semverWithPrefix }}
+          IS_RELEASE: ${{ steps.get_version.outputs.isRelease }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "${IS_RELEASE}" = "true" ]; then kind="release"; else kind="prerelease"; fi
+          echo "::notice title=Version::${VERSION} (${kind})"
+          {
+            echo "## Version"
+            echo
+            echo "| Version | Kind | Branch | Commit |"
+            echo "|---|---|---|---|"
+            echo "| \`${VERSION}\` | ${kind} | \`${BRANCH}\` | \`${COMMIT:0:12}\` |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  # The checked-in OpenAPI document is the contract the frontend client is
+  # generated from. It used to be produced by curl'ing a running API, so nothing
+  # caught it drifting from the code. Now it is derivable from the code alone,
+  # and this fails the build when the two disagree.
+  openapi-drift:
+    name: OpenAPI spec is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Regenerate spec
+        working-directory: backend
+        run: go run ./cmd/openapi -o ../frontend/openapi.json
+
+      - name: Fail if it differs from the committed spec
+        run: |
+          if ! git diff --exit-code -- frontend/openapi.json; then
+            echo
+            echo "frontend/openapi.json is out of date with the route table."
+            echo "Run 'cd backend && go run ./cmd/openapi -o ../frontend/openapi.json' and commit the result."
+            echo "If the API surface changed, regenerate the client too:"
+            echo "  cd frontend && npm run generate-client"
+            exit 1
+          fi
+
+      # The step type editor validates against schemas taken from the spec.
+      # They were hand-written once and drifted, which is the whole reason this
+      # step exists: a field added to the model has to reach the editor, and
+      # nothing else would notice if it did not.
+      #
+      # The script needs nothing but Node and the spec, so there is no install
+      # step; the version is pinned here rather than inherited from whatever the
+      # runner image happens to ship.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          # Nothing is installed here, so there is nothing to cache.
+          package-manager-cache: false
+
+      - name: Regenerate the step type editor schemas
+        working-directory: frontend
+        run: node scripts/generate-step-type-schema.js
+
+      - name: Fail if they differ from the committed ones
+        run: |
+          if ! git diff --exit-code -- frontend/src/generated/stepTypeSchemas.ts; then
+            echo
+            echo "frontend/src/generated/stepTypeSchemas.ts is out of date with the spec."
+            echo "Run 'cd frontend && npm run generate-client' and commit the result."
+            exit 1
+          fi
+
+  # get_guide serves docs/ to connected apps, from copies embedded in the
+  # backend (go:embed cannot reach above backend/). The copies are generated;
+  # this fails the build when a doc changed and its copy did not.
+  guides-drift:
+    name: MCP guides are up to date
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Regenerate the guides
+        working-directory: backend
+        run: go generate ./internal/skill
+
+      - name: Fail if they differ from the committed ones
+        run: |
+          if [ -n "$(git status --porcelain -- backend/internal/skill/guides)" ]; then
+            git status --short -- backend/internal/skill/guides
+            git diff -- backend/internal/skill/guides
+            echo
+            echo "backend/internal/skill/guides is out of date with docs/."
+            echo "Run 'cd backend && go generate ./internal/skill' and commit the result."
+            exit 1
+          fi
+
+  # The frontend has tests now. They are pure-logic and take seconds, and they
+  # gate tagging the images: publishing a frontend built from a commit whose
+  # tests fail is the thing worth preventing.
+  frontend-test:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Run the suite
+        working-directory: frontend
+        run: npm test
+
+  # Everything Go for the backend happens in this one job: build, test, and
+  # package the backend image. Every job starts on a fresh machine, so a
+  # separate build job could hand its compiled packages to test and image jobs
+  # only through another cache restore (20-50 s) or an artifact round trip.
+  # Inside the job the order is the same as it would be across jobs: build
+  # first, then the image packages in the background while the suite runs,
+  # and tag-images waits for both.
+  #
+  # The suite needs a database and nothing else - the helpers create their own
+  # Ent and River databases per test and initialise River themselves, so there
+  # is no seeding step, no migration step and no secret to supply.
+  backend:
+    name: Backend build, test and image
+    needs:
+    - get-version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+      tags: ${{ steps.meta.outputs.tags }}
+
+    services:
+      # The credentials the test helpers expect, as constants rather than
+      # settings: test/e2e/testutil.go and test/integration/testutil.go both
+      # hardcode localhost:5432 and launchbay/launchbay. The helpers connect to
+      # the "postgres" database to CREATE DATABASE per test, and initdb makes
+      # that one regardless of POSTGRES_DB.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: launchbay
+          POSTGRES_PASSWORD: launchbay
+        ports:
+          - 5432:5432
+        # Without this the first test can beat Postgres to being ready, which
+        # would fail as a connection error rather than as anything to do with
+        # the change being tested.
+        options: >-
+          --health-cmd "pg_isready -U launchbay"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # From the module file, so the toolchain CI uses cannot drift from the
+      # one the code declares. setup-go caches the module and build caches in
+      # the GitHub Actions cache, keyed on go.sum; the build cache holds both
+      # build configurations below, the tests' (cgo) and the backend binaries'
+      # (CGO_ENABLED=0).
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      # Branches do not build the images, and go test only compiles packages
+      # with tests. This keeps every command under cmd/ compiling on branches.
+      - name: Build
+        working-directory: backend
+        run: go build ./...
+
+      # What the backend image ships: api, agent, worker, seeder, dimensions,
+      # launchbay-cli and init. Compiled here, where the Go build cache is warm,
+      # not inside Docker, where it starts empty on every runner and a cold
+      # compile took over three minutes. Static for alpine, so CGO_ENABLED=0.
+      # That is a second build configuration next to the tests, which keep cgo
+      # for the go-sqlite3 unit tests; each compiles once per run and both land
+      # in the saved cache. With several packages, -o names each binary after
+      # its directory, and cli ships under another name. The -X stamps the
+      # commit's version, which the API reports unless API_VERSION overrides it.
+      - name: Build the backend binaries
+        working-directory: backend
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: amd64
+          VERSION: ${{ needs.get-version.outputs.version }}
+        run: |
+          go build -ldflags="-w -s -X launchbay/internal/buildinfo.stamp=${VERSION}" -o bin/image/ \
+            ./cmd/api \
+            ./cmd/agent \
+            ./cmd/worker \
+            ./cmd/seeder \
+            ./cmd/dimensions \
+            ./cmd/cli \
+            ./cmd/init
+          mv bin/image/cli bin/image/launchbay-cli
+
+      # The image steps run on main only, like the frontend image job.
+      - name: Set up Docker Buildx
+        if: github.ref == 'refs/heads/main'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The tags are computed here so the labels carry the version, but applied
+      # by tag-images.
+      - name: Extract backend image metadata
+        id: meta
+        if: github.ref == 'refs/heads/main'
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.get-version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.get-version.outputs.version }}
+            type=semver,pattern={{major}},value=${{ needs.get-version.outputs.version }}
+            type=raw,value=latest,enable=${{ needs.get-version.outputs.is-release == 'true' }}
+
+      # Packages the binaries above into the Dockerfile's ci target and pushes
+      # it by digest, in the background so the suite below runs meanwhile. It
+      # takes seconds; nothing compiles. The untagged digest publishes nothing:
+      # tag-images tags it only once every check, this job's suite included,
+      # has passed. All output goes to a file, because a background process
+      # still holding the step's output open would keep the step from ending.
+      # The exit code is caught rather than left to bash -e: the subshell
+      # inherits -e, and dying before it writes exit-code would leave the finish
+      # step waiting for its timeout instead of failing.
+      #
+      # Compiling inside Docker was tried first: the build cache mount starts
+      # empty on every runner, so any Go change meant a cold compile of over
+      # three minutes, and carrying the cache through buildkit-cache-dance cost
+      # ~55 s to inject and ~130 s to extract. setup-go's cache above is the
+      # warm one.
+      - name: Start packaging the backend image
+        if: github.ref == 'refs/heads/main'
+        working-directory: backend
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          LABELS: ${{ steps.meta.outputs.labels }}
+          PACKAGING: ${{ runner.temp }}/backend-image
+        run: |
+          mkdir -p "$PACKAGING"
+          label_args=()
+          while IFS= read -r label; do
+            if [ -n "$label" ]; then label_args+=(--label "$label"); fi
+          done <<< "$LABELS"
+          (
+            code=0
+            docker buildx build \
+              --target ci \
+              --build-context binaries=bin/image \
+              --platform linux/amd64 \
+              "${label_args[@]}" \
+              --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true" \
+              --metadata-file "$PACKAGING/metadata.json" \
+              . || code=$?
+            echo "$code" > "$PACKAGING/exit-code.tmp"
+            mv "$PACKAGING/exit-code.tmp" "$PACKAGING/exit-code"
+          ) < /dev/null > "$PACKAGING/build.log" 2>&1 &
+
+      - name: Run the suite
+        working-directory: backend
+        run: go test ./...
+
+      - name: Finish packaging the backend image
+        id: image
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 10
+        env:
+          PACKAGING: ${{ runner.temp }}/backend-image
+        run: |
+          while [ ! -f "$PACKAGING/exit-code" ]; do sleep 1; done
+          cat "$PACKAGING/build.log"
+          code=$(cat "$PACKAGING/exit-code")
+          if [ "$code" != 0 ]; then
+            echo "Packaging the backend image failed with exit code $code" >&2
+            exit 1
+          fi
+          digest=$(jq -r '."containerimage.digest" // empty' "$PACKAGING/metadata.json")
+          if [ -z "$digest" ]; then
+            echo "The build metadata has no image digest" >&2
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+  # Images are built and published from main only. Nothing consumes a branch
+  # image - local k3d builds use hacking/Dockerfile - and the backend job's
+  # build step already proves a branch compiles.
+  #
+  # The images are pushed by digest with no tag. tag-images puts the version
+  # tags, and "latest" for a release, on exactly those digests once every check
+  # has passed. An image from a failing commit is therefore never tagged and
+  # never becomes "latest"; its untagged digest stays in GHCR, unreferenced.
+  #
+  # The backend image is packaged inside the backend job. The frontend image
+  # builds here, alongside the checks.
+  #
+  # Built from the same commit and stamped with the same version as the API.
+  # The frontend's API client is generated from the API's OpenAPI document, so a
+  # frontend build is only meaningful against the API it was generated from:
+  # launchbay-frontend:1.2.3 is the frontend for launchbay:1.2.3.
+  docker-frontend:
+    name: Build and push frontend image
+    if: github.ref == 'refs/heads/main'
+    needs:
+    - get-version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+      tags: ${{ steps.meta.outputs.tags }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-frontend
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.get-version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.get-version.outputs.version }}
+            type=semver,pattern={{major}},value=${{ needs.get-version.outputs.version }}
+            type=raw,value=latest,enable=${{ needs.get-version.outputs.is-release == 'true' }}
+
+      # The layer cache, kept in the GitHub Actions cache, skips npm ci
+      # whenever package*.json is unchanged.
+      - name: Build and push Docker image by digest
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          # Baked into the bundle, so a tab left open across an upgrade still
+          # reports the version it was loaded from.
+          build-args: |
+            VERSION=${{ needs.get-version.outputs.version }}
+          labels: ${{ steps.meta.outputs.labels }}
+          platforms: linux/amd64
+          outputs: type=image,name=ghcr.io/${{ github.repository }}-frontend,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+  # The gate. It waits for every check and both builds, then points the tags
+  # each build job computed at the digest that job pushed. Nothing is rebuilt,
+  # so a tag names exactly the image that was built alongside the passing
+  # checks. If any check fails this job does not run, and neither image is
+  # tagged.
+  tag-images:
+    name: Tag images
+    if: github.ref == 'refs/heads/main'
+    needs:
+    - get-version
+    - backend
+    - frontend-test
+    - openapi-drift
+    - guides-drift
+    - docker-frontend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Main runs are never cancelled or queued, so two can overlap and the
+      # older one can reach this job last. The exact version tag always goes on,
+      # but the floating tags ({{major}}.{{minor}}, {{major}}, latest) only move
+      # forward: they are left alone when the image "latest" points at already
+      # carries a newer version label than this run's. Without this, 1.0.132
+      # finishing 26 seconds after 1.0.133 took "latest" back to 1.0.132.
+      - name: Tag images
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
+          BACKEND_IMAGE: ghcr.io/${{ github.repository }}
+          BACKEND_DIGEST: ${{ needs.backend.outputs.digest }}
+          BACKEND_TAGS: ${{ needs.backend.outputs.tags }}
+          FRONTEND_IMAGE: ghcr.io/${{ github.repository }}-frontend
+          FRONTEND_DIGEST: ${{ needs.docker-frontend.outputs.digest }}
+          FRONTEND_TAGS: ${{ needs.docker-frontend.outputs.tags }}
+        run: |
+          tag_image() {
+            local image=$1 digest=$2 tags=$3
+            local current newest
+            # The version label metadata-action put on the image "latest" names.
+            # Empty when there is no "latest" yet. The image may be a single
+            # manifest or an index with attestations, which nests the config
+            # under its platform.
+            current=$(docker buildx imagetools inspect "$image:latest" --format '{{json .Image}}' 2>/dev/null \
+              | jq -r 'if has("config") then . else .["linux/amd64"] end | .config.Labels["org.opencontainers.image.version"] // empty' \
+              || true)
+            newest=$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)
+
+            local args=()
+            while IFS= read -r tag; do
+              [ -n "$tag" ] || continue
+              if [ "$tag" = "$image:$VERSION" ] || [ "$newest" = "$VERSION" ]; then
+                args+=(--tag "$tag")
+              else
+                echo "Leaving $tag alone: $image:latest is already $current, newer than $VERSION"
+              fi
+            done <<< "$tags"
+
+            # With no --tag, imagetools create has nothing to point at the digest.
+            if [ ${#args[@]} -eq 0 ]; then
+              echo "No tags computed for $image; the build job's metadata step produced none" >&2
+              exit 1
+            fi
+
+            docker buildx imagetools create "${args[@]}" "$image@$digest"
+          }
+
+          tag_image "$BACKEND_IMAGE" "$BACKEND_DIGEST" "$BACKEND_TAGS"
+          tag_image "$FRONTEND_IMAGE" "$FRONTEND_DIGEST" "$FRONTEND_TAGS"

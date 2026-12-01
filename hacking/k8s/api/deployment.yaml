@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: launchbay
+  labels:
+    app: api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+      - name: api
+        image: launchbay
+        imagePullPolicy: Never
+        command: ["/app/api"]
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: SERVER_HOST
+          value: "0.0.0.0"
+        - name: SERVER_PORT
+          value: "8080"
+        - name: DB_HOST
+          value: "postgres"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USER
+          value: "launchbay"
+        - name: DB_PASSWORD
+          value: "launchbay"
+        - name: DB_NAME
+          value: "launchbay"
+        - name: DB_SSLMODE
+          value: "disable"
+        - name: JWT_SECRET
+          value: "dev-only-not-a-secret-change-in-production"
+        # The key ring the built-in secret backend encrypts with. The API
+        # refuses to start without it. Rotate by appending another
+        # id:base64key pair; see cmd/secrets-rotate.
+        - name: SECRETS_ENCRYPTION_KEYS
+          value: "dev:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+        # No SECRETS_BACKENDS here on purpose. The development Vault is
+        # declared by the organization itself, in Administration → Secret
+        # Backends, and the seeder declares it. That is the path worth
+        # exercising: an organization's own backend is always decentralized,
+        # so the agent holds the token and this process never reads the store.
+        # See hacking/vault.sh and hacking/README.md.
+        - name: NATS_URL
+          value: "nats://nats:4222"
+        - name: API_TITLE
+          value: "LaunchBay API"
+        - name: LOG_LEVEL
+          value: "debug"
+        - name: LOG_FORMAT
+          value: "text"
+        - name: GITHUB_APP_NAME
+          value: "launchbaydeploy"
+        - name: FRONTEND_BASE_URL
+          value: "http://launchbay-frontend.localhost:8080"
+        # Only for identity providers whose token endpoint requires a client
+        # secret, such as Google; the API then redeems sign-in codes itself.
+        # Unset without the Secret. See docs/sign-in.md.
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: launchbay-oidc
+              key: client-secret
+              optional: true
+        # The MCP server at /mcp and the OAuth endpoints MCP clients use.
+        # API_PUBLIC_URL must be exactly the URL clients reach the API at: it
+        # is the OAuth issuer and the audience of every grant token.
+        - name: MCP_ENABLED
+          value: "true"
+        - name: API_PUBLIC_URL
+          value: "http://launchbay-api.localhost:8080"
+        - name: API_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+#        resources:
+#          requests:
+#            memory: "128Mi"
+#            cpu: "100m"
+#        livenessProbe:
+#          httpGet:
+#            path: /healthz
+#            port: 8080
+#          initialDelaySeconds: 30
+#          periodSeconds: 10
+#          timeoutSeconds: 5
+#        readinessProbe:
+#          httpGet:
+#            path: /healthz
+#            port: 8080
+#          initialDelaySeconds: 10
+#          periodSeconds: 5
+#          timeoutSeconds: 3

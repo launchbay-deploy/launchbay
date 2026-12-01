@@ -1,0 +1,70 @@
+# An agent, so a deploy can actually run a step somewhere.
+#
+# Everything here is fixed except the organization, which only exists after
+# seeding and gets a fresh id every time. ./hacking/agent.sh writes that id
+# into the agent-config ConfigMap and then applies this.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent
+  namespace: launchbay
+  labels:
+    app: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent
+  template:
+    metadata:
+      labels:
+        app: agent
+    spec:
+      # The identity twice over: Vault's role binds to this name, and the
+      # Role in rbac.yml lets it run steps as pods.
+      serviceAccountName: launchbay-agent
+      containers:
+      - name: agent
+        image: launchbay
+        imagePullPolicy: Never
+        command: ["/app/agent"]
+        env:
+        - name: AGENT_ORG_ID
+          valueFrom:
+            configMapKeyRef:
+              name: agent-config
+              key: org-id
+        - name: AGENT_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: launchbay-agent-key
+              key: api-key
+        - name: AGENT_NAME
+          value: "dev-agent"
+        # The in-cluster API service, which listens on 80.
+        - name: AGENT_SERVER_ADDR
+          value: "api:80"
+        # Which deploy targets this agent will take work for. A dimension left
+        # out matches every value, so this one takes dev in any region.
+        - name: AGENT_TARGETS_JSON
+          value: '{"environment":["dev"]}'
+        # No Docker socket in this cluster, so steps run as pods.
+        - name: AGENT_CAPABILITIES
+          value: "kubernetespod"
+        # Vault, which only this process can reach. The service account token
+        # it logs in with is the one Kubernetes projects into this pod, so
+        # there is no token path to configure.
+        # Per backend name, not global: the backend is called "team-vault", so
+        # its prefix is TEAM_VAULT. Two backends never share a store this way.
+        - name: AGENT_TEAM_VAULT_VAULT_ADDR
+          value: "http://vault:8200"
+        - name: AGENT_TEAM_VAULT_VAULT_ROLE
+          value: "launchbay-agent"
+        - name: AGENT_LOG_LEVEL
+          value: "debug"
+        - name: AGENT_LOG_FORMAT
+          value: "text"
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"

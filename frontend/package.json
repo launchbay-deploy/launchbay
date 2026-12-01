@@ -1,0 +1,43 @@
+{
+  "name": "launchbay-admin",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview": "vite preview",
+    "generate-client": "(cd ../backend && go run ./cmd/openapi -o ../frontend/openapi.json) && openapi-generator-cli generate -i openapi.json -g typescript-fetch -o src/generated --additional-properties=typescriptThreePlus=true,supportsES6=true,npmName=launchbay-api-client,withInterfaces=true,modelPropertyNaming=snake_case && node scripts/patch-generated-client.js && node scripts/generate-step-type-schema.js"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@headlessui/react": "^2.2.9",
+    "@monaco-editor/react": "^4.7.0",
+    "js-yaml": "^4.1.1",
+    "lucide-react": "^1.45.0",
+    "monaco-editor": "^0.54.0",
+    "monaco-yaml": "^5.4.0",
+    "oidc-client-ts": "^3.5.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.22.0"
+  },
+  "devDependencies": {
+    "@openapitools/openapi-generator-cli": "^2.24.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.6.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "baseline-browser-mapping": "^2.9.7",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.3",
+    "vite": "^6.0.5",
+    "vitest": "^5.0.0"
+  }
+}

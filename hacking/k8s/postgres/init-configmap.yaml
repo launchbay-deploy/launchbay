@@ -1,0 +1,24 @@
+# River keeps its job tables in a separate database from the application data.
+# Postgres runs everything in /docker-entrypoint-initdb.d/ on first start, which
+# is where this database gets created; the River schema itself is then applied
+# by the river-migrate Job.
+#
+# This only runs when the data directory is empty. On a cluster whose postgres
+# PVC already has data, recreate the cluster (./hacking/teardown.sh) rather than
+# expecting a re-apply to take effect.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: launchbay
+data:
+  init-river-db.sh: |
+    #!/bin/bash
+    set -e
+
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+        CREATE DATABASE launchbay_queue;
+        GRANT ALL PRIVILEGES ON DATABASE launchbay_queue TO $POSTGRES_USER;
+    EOSQL
+
+    echo "River queue database 'launchbay_queue' created successfully"

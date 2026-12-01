@@ -1,0 +1,192 @@
+/* Fonts are bundled rather than fetched from Google Fonts, so the app renders
+   the same offline and inside the k3d hacking environment. */
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design tokens for design A ("Mission Control") in design/launchbay.pen.
+ *
+ * Each variable maps one-to-one onto a themed `a-*` variable in the .pen file;
+ * the .pen name is given in the comment so a designer can trace a value back.
+ * Light values live on :root, dark values under [data-theme="dark"]. The
+ * attribute is set before first paint by the inline script in index.html and
+ * kept in sync by ThemeProvider.
+ */
+:root {
+  color-scheme: light;
+
+  --color-canvas: #F4F4F2;        /* a-bg */
+  --color-panel: #FFFFFF;         /* a-panel */
+  --color-panel-2: #F7F7F5;       /* a-panel2 */
+  --color-head: #FAFAF8;          /* a-head */
+  --color-hover: #EFEFEC;         /* a-hover */
+  --color-chip: #F1F1EE;          /* a-chip */
+  --color-kbd: #EDEDEA;           /* a-kbd */
+  --color-avatar: #EAEAE5;        /* a-avatar */
+  --color-row-alt: #FAFAF8;       /* a-row-alt */
+  --color-row-hl: #F1F6FE;        /* a-row-hl */
+  --color-scrim: #0F1216A6;       /* a-scrim: what a modal dims the page with */
+
+  --color-line: #E3E4E1;          /* a-line */
+  --color-line-soft: #EDEEEB;     /* a-line-soft */
+
+  --color-ink: #16181C;           /* a-text */
+  --color-dim: #4F555D;           /* a-dim */
+  --color-dim-2: #676D75;         /* a-dim2 */
+  --color-muted: #8B9098;         /* a-muted */
+  --color-faint: #878D95;         /* a-faint */
+  --color-faint-2: #9DA2A9;       /* a-faint2 */
+  --color-faintest: #BCC0C5;      /* a-faintest */
+  --color-faintest-2: #D3D6D9;    /* a-faintest2 */
+
+  --color-accent: #E08900;        /* a-accent */
+  --color-accent-ink: #231703;    /* a-accent-ink */
+  --color-accent-text: #8F5E06;   /* a-accent-text */
+  --color-accent-bg: #FDF3E1;     /* tint of a-accent, for notices */
+  --color-accent-border: #EEDCB2; /* border to match a-accent-bg */
+
+  --color-ok: #16915A;            /* a-ok */
+  --color-ok-bg: #E9F5EE;         /* a-ok-bg */
+  --color-ok-border: #C2E2D0;     /* a-ok-border */
+  --color-ok-text: #0E7444;       /* a-ok-text */
+
+  --color-err: #C93A30;           /* a-err */
+  --color-err-bg: #FCEDEB;        /* a-err-bg */
+  --color-err-border: #F2D2CD;    /* a-err-border */
+  --color-err-text: #B32A22;      /* a-err-text */
+
+  --color-info: #3163CE;          /* a-info */
+  --color-info-bg: #EBF1FD;       /* a-info-bg */
+  --color-info-text: #2B57B6;     /* a-info-text */
+  --color-info-border: #CBDBF8;   /* border to match a-info-bg */
+
+  --color-purple: #6D4BC7;        /* a-purple */
+  --color-check-ink: #FFFFFF;     /* a-check-ink */
+
+  /*
+   * Dimension value swatches.
+   *
+   * A value's colour is its text colour; the chip behind it is always
+   * --color-chip. That is how the design draws deploy target tags, and it
+   * keeps a row of them calm enough to scan while still telling prod from dev.
+   * Each swatch is defined in both themes so a colour chosen once reads
+   * correctly in either.
+   */
+  --swatch-blue: #3163CE;
+  --swatch-purple: #6D4BC7;
+  --swatch-amber: #8F5E06;
+  --swatch-teal: #0B7285;
+  --swatch-green: #0E7444;
+  --swatch-pink: #A3336F;
+  --swatch-red: #B32A22;
+  --swatch-gray: #676D75;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #0C0E12;
+  --color-panel: #12151A;
+  --color-panel-2: #171B21;
+  --color-head: #151920;
+  --color-hover: #1E242D;
+  --color-chip: #1B2029;
+  --color-scrim: #05070AC4;
+  --color-kbd: #20252D;
+  --color-avatar: #2A3240;
+  --color-row-alt: #13171D;
+  --color-row-hl: #151B24;
+
+  --color-line: #242A33;
+  --color-line-soft: #1A1E25;
+
+  --color-ink: #E8EBF0;
+  --color-dim: #98A1B0;
+  --color-dim-2: #7A8493;
+  --color-muted: #5C6675;
+  --color-faint: #616B7B;
+  --color-faint-2: #4E5766;
+  --color-faintest: #39414E;
+  --color-faintest-2: #2A313B;
+
+  --color-accent: #F5A524;
+  --color-accent-ink: #1A1206;
+  --color-accent-text: #F5A524;
+  --color-accent-bg: #2B1F09;
+  --color-accent-border: #4C3810;
+
+  --color-ok: #2FD08A;
+  --color-ok-bg: #14261E;
+  --color-ok-border: #1F3A2C;
+  --color-ok-text: #7FE0B4;
+
+  --color-err: #F26D6D;
+  --color-err-bg: #2A1618;
+  --color-err-border: #3A2124;
+  --color-err-text: #F08C8C;
+
+  --color-info: #6E9BFF;
+  --color-info-bg: #141E32;
+  --color-info-text: #9BBAFF;
+  --color-info-border: #1E2A43;
+
+  --color-purple: #A78BFA;
+  --color-check-ink: #0C0E12;
+
+  --swatch-blue: #6E9BFF;
+  --swatch-purple: #A78BFA;
+  --swatch-amber: #F5A524;
+  --swatch-teal: #4FD1C5;
+  --swatch-green: #7FE0B4;
+  --swatch-pink: #F49AC8;
+  --swatch-red: #F08C8C;
+  --swatch-gray: #7A8493;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* The document is what scrolls a page (adr/frontend-shell/scrolling.md). A
+   dialog hides its scrollbar while open; keeping the gutter stops the page
+   shifting sideways under it where scrollbars take up space. */
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  @apply bg-canvas text-ink font-sans text-ui;
+}
+
+#root {
+  min-height: 100%;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-faintest-2);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-faintest);
+}

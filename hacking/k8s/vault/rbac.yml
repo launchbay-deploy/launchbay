@@ -1,0 +1,25 @@
+# Vault verifies a service account token by asking Kubernetes about it, which
+# needs the token-review permission. Only Vault needs it: the configure job
+# hands Vault its own token as the reviewer, so an agent logging in is not
+# asked to review itself.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault
+  namespace: launchbay
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: launchbay-vault-auth-delegator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: vault
+    namespace: launchbay
+
+# The agent's own identity, the one the Vault role binds to by name, is in
+# hacking/k8s/agent/rbac.yml.

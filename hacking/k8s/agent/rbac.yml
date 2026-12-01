@@ -1,0 +1,44 @@
+# The agent's identity. It is what the Vault role binds to by name, and what
+# runs deploy steps as pods, so both sets of permissions hang off it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: launchbay-agent
+  namespace: launchbay
+---
+# What running a step needs. A step type of RunKubernetesPodV1 makes the agent
+# create a pod, watch it, read its log and delete it afterwards; secrets are
+# here for the Kubernetes secret backend, which reads them directly.
+#
+# Production is narrower than this: grant it in the namespace steps run in,
+# which is whatever the step type's podMetadata.namespace says, and name the
+# Secrets rather than allowing every one.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: launchbay-agent
+  namespace: launchbay
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: launchbay-agent
+  namespace: launchbay
+subjects:
+  - kind: ServiceAccount
+    name: launchbay-agent
+    namespace: launchbay
+roleRef:
+  kind: Role
+  name: launchbay-agent
+  apiGroup: rbac.authorization.k8s.io

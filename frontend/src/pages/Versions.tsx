@@ -1,0 +1,300 @@
+import { useState, useEffect, FormEvent } from 'react';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
+import { applicationsApi, versionsApi } from '../api/config';
+import type { VersionListResponseModel, ApplicationDetailResponseModel } from '../generated/src/models';
+import { Button } from '../components/UI/Button';
+import { Card } from '../components/UI/Card';
+import { Input } from '../components/UI/Input';
+import { Table, Thead, Tbody, Tr, Th, Td } from '../components/UI/Table';
+import { useUserSettings } from '../contexts/UserSettingsContext';
+import { formatDateTime } from '../utils/datetime';
+import { useOrganization } from '../org/OrganizationContext';
+import { variableNameProblem } from '../app/variableNames';
+import { metadataEditorRows, metadataEditorText } from '../app/versionMetadata';
+
+interface VersionFormData {
+  version: string;
+  metadata: Record<string, any>;
+}
+
+type ViewMode = 'list' | 'new' | 'edit';
+
+export default function Versions() {
+  const { orgId, slug: orgSlug } = useOrganization();
+  const { appGroupId, applicationId, versionId } = useParams<{ appGroupId: string; applicationId: string; versionId: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  if (!orgId || !appGroupId || !applicationId) {
+    return <div className="text-center py-8 text-muted">Invalid parameters</div>;
+  }
+
+  const { settings } = useUserSettings();
+
+  // Determine view mode from URL
+  const getViewMode = (): ViewMode => {
+    if (location.pathname.endsWith('/new')) return 'new';
+    if (location.pathname.endsWith('/edit')) return 'edit';
+    return 'list';
+  };
+  const viewMode = getViewMode();
+
+  const [application, setApplication] = useState<ApplicationDetailResponseModel | null>(null);
+  const [versions, setVersions] = useState<VersionListResponseModel[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [versionForm, setVersionForm] = useState<VersionFormData>({ version: '', metadata: {} });
+  const [metadataString, setMetadataString] = useState<string>('{}');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const basePath = `/orgs/${orgSlug}/application-groups/${appGroupId}/applications/${applicationId}/versions`;
+
+  useEffect(() => {
+    loadData();
+  }, [orgId, appGroupId, applicationId, viewMode, versionId]);
+
+  const loadData = async (): Promise<void> => {
+    setLoading(true);
+    try {
+      // Always load application info
+      const app = await applicationsApi.getApplication({ orgId, appGroupId, applicationId });
+      setApplication(app);
+
+      if (viewMode === 'list') {
+        const versionResponse = await versionsApi.listVersions({ orgId, appGroupId, applicationId });
+        setVersions(versionResponse.data || []);
+      } else if (viewMode === 'edit' && versionId) {
+        const version = await versionsApi.getVersion({ orgId, appGroupId, applicationId, versionId });
+        // The field starts from what the version carries: saving sends the
+        // field as it stands, so an empty one would wipe the metadata.
+        setVersionForm({ version: version.version || '', metadata: version.metadata ?? {} });
+        setMetadataString(metadataEditorText(version.metadata));
+        setFormError(null);
+      } else if (viewMode === 'new') {
+        setVersionForm({ version: '', metadata: {} });
+        setMetadataString('{}');
+        setFormError(null);
+      }
+    } catch (error: any) {
+      alert('Failed to load data: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    setFormError(null);
+
+    // Parse metadata JSON
+    let metadata = {};
+    try {
+      metadata = JSON.parse(metadataString);
+    } catch (error: any) {
+      setFormError('Invalid JSON in metadata field: ' + error.message);
+      return;
+    }
+
+    // Top-level keys become template variables (version.metadata.<key>) when
+    // the version is deployed.
+    // The API refuses one that cannot be; saying so here names the fix.
+    if (metadata && typeof metadata === 'object' && !Array.isArray(metadata)) {
+      const keyProblem = variableNameProblem('metadata key', Object.keys(metadata));
+      if (keyProblem) {
+        setFormError(keyProblem);
+        return;
+      }
+    }
+
+    try {
+      const requestData = {
+        ...versionForm,
+        metadata
+      };
+
+      if (viewMode === 'edit' && versionId) {
+        await versionsApi.updateVersion({
+          orgId,
+          appGroupId,
+          applicationId,
+          versionId,
+          updateVersionRequestModel: requestData
+        });
+      } else {
+        await versionsApi.createVersion({
+          orgId,
+          appGroupId,
+          applicationId,
+          createVersionRequestModel: requestData
+        });
+      }
+      navigate(basePath);
+    } catch (error: any) {
+      // Extract detail from 422 responses
+      let errorMessage = 'Failed to save version';
+      if (error.response) {
+        try {
+          const errorData = await error.response.json();
+          if (errorData.detail) {
+            errorMessage = errorData.detail;
+          }
+        } catch {
+          // If we can't parse the response, use the original error message
+          errorMessage = error.message || errorMessage;
+        }
+      } else {
+        errorMessage = error.message || errorMessage;
+      }
+      setFormError(errorMessage);
+    }
+  };
+
+  const handleDelete = async (id: string): Promise<void> => {
+    if (!confirm('Are you sure you want to delete this version?')) return;
+    try {
+      await versionsApi.deleteVersion({ orgId, appGroupId, applicationId, versionId: id });
+      loadData();
+    } catch (error: any) {
+      alert('Failed to delete version: ' + error.message);
+    }
+  };
+
+  if (loading) {
+    return <div className="text-center py-8 text-muted">Loading...</div>;
+  }
+
+  return (
+    <div>
+      {/* No page title in list mode: the application header names the
+          application and the tab bar names the section, so a heading here
+          would be the third time. The form modes still need one. */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          {viewMode !== 'list' && (
+            <h1 className="text-title font-semibold text-ink">
+              {viewMode === 'new' ? 'New Version' : 'Edit Version'}
+            </h1>
+          )}
+          {viewMode === 'list' && (
+            <button
+              onClick={loadData}
+              className="rounded-ui p-1 text-faint transition-colors hover:bg-hover hover:text-ink"
+              title="Refresh versions"
+              aria-label="Refresh versions"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          )}
+        </div>
+        {viewMode === 'list' && (
+          <Button onClick={() => navigate(`${basePath}/new`)}>
+            New Version
+          </Button>
+        )}
+      </div>
+
+      {(viewMode === 'new' || viewMode === 'edit') && (
+        <Card className="mb-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {formError && (
+              <div className="rounded-lg bg-err-bg border border-err-border p-4">
+                <p className="text-ui text-err-text">{formError}</p>
+              </div>
+            )}
+            <Input
+              label="Version"
+              type="text"
+              value={versionForm.version}
+              onChange={(e) => setVersionForm({ ...versionForm, version: e.target.value })}
+              placeholder="v1.0.0"
+              required
+            />
+
+            <div>
+              <label className="block text-ui font-medium text-dim mb-1">
+                Metadata (JSON)
+                <span className="text-faint font-normal ml-2 text-ui-sm">Optional</span>
+              </label>
+              <textarea
+                value={metadataString}
+                onChange={(e) => setMetadataString(e.target.value)}
+                className="block w-full rounded-lg border-line px-3 py-2 font-mono text-ui focus:border-accent focus:ring-accent"
+                placeholder='{"key": "value"}'
+                rows={metadataEditorRows(metadataString)}
+              />
+              <p className="mt-1 text-ui-sm text-muted">
+                Enter additional metadata as valid JSON. Example: {`{"buildNumber": "123", "gitCommit": "abc123"}`}
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" type="button" onClick={() => navigate(basePath)}>
+                Cancel
+              </Button>
+              <Button type="submit">
+                {viewMode === 'edit' ? 'Update Version' : 'Create Version'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      {viewMode === 'list' && (
+        <Card noPadding>
+          <Table>
+            <Thead>
+              <Tr>
+                <Th>Version</Th>
+                <Th>Created</Th>
+                <Th align="right">Actions</Th>
+              </Tr>
+            </Thead>
+            <Tbody>
+              {versions.map((version) => (
+                <Tr key={version.id}>
+                  <Td className="font-medium text-ink">{version.version}</Td>
+                  <Td className="text-muted">
+                    {formatDateTime(version.created_at, settings)}
+                  </Td>
+                  <Td align="right">
+                    <div className="flex justify-end space-x-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate(`/orgs/${orgSlug}/application-groups/${appGroupId}/applications/${applicationId}/versions/${version.id}/deploys`)}
+                      >
+                        Deploys
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate(`${basePath}/${version.id}/edit`)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => handleDelete(version.id!)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </Td>
+                </Tr>
+              ))}
+              {versions.length === 0 && (
+                <Tr>
+                  <Td className="text-center text-muted py-8" colSpan={3} align="center">
+                    No versions found. Create one to get started.
+                  </Td>
+                </Tr>
+              )}
+            </Tbody>
+          </Table>
+        </Card>
+      )}
+    </div>
+  );
+}

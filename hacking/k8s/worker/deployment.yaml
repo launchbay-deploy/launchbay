@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: launchbay
+  labels:
+    app: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+      - name: worker
+        image: launchbay:latest
+        imagePullPolicy: Never
+        command: ["/app/worker"]
+        env:
+        - name: DB_HOST
+          value: "postgres"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USER
+          value: "launchbay"
+        - name: DB_PASSWORD
+          value: "launchbay"
+        - name: DB_NAME
+          value: "launchbay"
+        - name: DB_SSLMODE
+          value: "disable"
+        - name: JWT_SECRET
+          value: "dev-only-not-a-secret-change-in-production"
+        # The worker runs stdlib steps itself, so it resolves their secrets
+        # and needs the same key ring as the API. Both must carry the same
+        # value or a step's secret cannot be decrypted.
+        - name: SECRETS_ENCRYPTION_KEYS
+          value: "dev:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+        # No SECRETS_BACKENDS here on purpose. The development Vault is
+        # declared by the organization itself, in Administration → Secret
+        # Backends, and the seeder declares it. That is the path worth
+        # exercising: an organization's own backend is always decentralized,
+        # so the agent holds the token and this process never reads the store.
+        # See hacking/vault.sh and hacking/README.md.
+        - name: NATS_URL
+          value: "nats://nats:4222"
+        - name: LOG_LEVEL
+          value: "debug"
+        - name: LOG_FORMAT
+          value: "text"
+        - name: GITHUB_APP_NAME
+          value: "launchbaydeploy"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"

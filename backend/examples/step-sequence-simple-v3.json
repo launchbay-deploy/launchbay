@@ -1,0 +1,65 @@
+{
+    "name": "api-gateway-deploy",
+    "spec": {
+        "deploy": {
+            "hooks": {
+                "pre": {
+                    "steps": [
+                        {
+                            "name": "wait",
+                            "spec": {
+                                "waitTimeSecs": 2
+                            },
+                            "type": "stdlib.wait"
+                        }
+                    ]
+                },
+                "post": {
+                    "steps": [
+                        {
+                            "name": "wait",
+                            "spec": {
+                                "waitTimeSecs": 1
+                            },
+                            "type": "stdlib.wait"
+                        }
+                    ]
+                },
+                "execute": {
+                    "steps": [
+                        {
+                            "name": "echo",
+                            "spec": {
+                                "tag": "rolling",
+                                "artifact_url": "{{ version.artifacts.adr5.url|safe }}"
+                            },
+                            "type": "hello"
+                        },
+                        {
+                            "name": "deployz",
+                            "spec": {
+                                "ref": "main",
+                                "repo": "deploy-testing",
+                                "action_path": ".github/workflows/test.yml",
+                                "action_input": {
+                                    "region": "the region is: {{ target.region }}",
+                                    "tenant": "{{ target.tenant }}",
+                                    "environment": "{{ target.environment }}",
+                                    "git_commit_sha": "{{ version.metadata.git_commit_sha }}"
+                                },
+                                "connection_name": "https://github.com/acme"
+                            },
+                            "type": "stdlib.githubactions"
+                        }
+                    ]
+                }
+            },
+            "artifacts": [
+                {
+                    "name": "adr5"
+                }
+            ]
+        }
+    },
+    "type": "StepSequence/v1"
+}

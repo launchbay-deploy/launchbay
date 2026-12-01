@@ -1,0 +1,40 @@
+# Applies River's schema to the launchbay_queue database.
+#
+# The worker will not start without these tables. This mirrors the
+# river-migrate service in docker-compose.yml: it installs the River CLI at run
+# time rather than baking an image, which is slow but keeps the dev setup to
+# stock images.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: river-migrate
+  namespace: launchbay
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: river-migrate
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: river-migrate
+        image: golang:1.27-alpine
+        env:
+        - name: DATABASE_URL
+          value: "postgres://launchbay:launchbay@postgres:5432/launchbay_queue?sslmode=disable"
+        command:
+        - sh
+        - -c
+        - |
+          set -e
+          apk add --no-cache postgresql-client
+          until pg_isready -h postgres -U launchbay; do
+            echo 'Waiting for postgres...'
+            sleep 2
+          done
+          echo 'Installing river CLI...'
+          go install github.com/riverqueue/river/cmd/river@latest
+          echo 'Running River migrations...'
+          river migrate-up --database-url "$DATABASE_URL"
+          echo 'River migrations completed successfully'

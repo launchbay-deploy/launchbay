@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: launchbay
+  labels:
+    app: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:16-alpine
+        ports:
+        - containerPort: 5432
+          name: postgres
+        env:
+        - name: POSTGRES_USER
+          value: "launchbay"
+        - name: POSTGRES_PASSWORD
+          value: "launchbay"
+        - name: POSTGRES_DB
+          value: "launchbay"
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        volumeMounts:
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+        - name: postgres-init
+          mountPath: /docker-entrypoint-initdb.d
+#        resources:
+#          requests:
+#            memory: "256Mi"
+#            cpu: "250m"
+#        livenessProbe:
+#          exec:
+#            command:
+#            - pg_isready
+#            - -U
+#            - launchbay
+#          periodSeconds: 10
+#        readinessProbe:
+#          exec:
+#            command:
+#            - pg_isready
+#            - -U
+#            - launchbay
+#          initialDelaySeconds: 5
+#          periodSeconds: 5
+      volumes:
+      - name: postgres-storage
+        persistentVolumeClaim:
+          claimName: postgres-pvc
+      # Creates the separate launchbay_queue database River needs.
+      - name: postgres-init
+        configMap:
+          name: postgres-init
+          defaultMode: 0755

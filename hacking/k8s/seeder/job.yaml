@@ -1,0 +1,66 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seeder
+  namespace: launchbay
+  labels:
+    app: seeder
+spec:
+  # Only run once
+  backoffLimit: 0
+  # Clean up completed jobs after 1 hour
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: seeder
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: seeder
+        image: launchbay:latest
+        imagePullPolicy: Never
+        command: ["/app/seeder"]
+        env:
+        - name: DB_HOST
+          value: "postgres"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USER
+          value: "launchbay"
+        - name: DB_PASSWORD
+          value: "launchbay"
+        - name: DB_NAME
+          value: "launchbay"
+        - name: DB_SSLMODE
+          value: "disable"
+        - name: JWT_SECRET
+          value: "dev-only-not-a-secret-change-in-production"
+        - name: NATS_URL
+          value: "nats://nats:4222"
+        - name: GITHUB_APP_NAME
+          value: "launchbaydeploy"
+        # The account you sign in to the frontend with. Set explicitly rather
+        # than relying on the seeder's defaults so the credentials are visible
+        # here instead of only in the Go source.
+        - name: SEED_USERNAME
+          value: "admin"
+        - name: SEED_PASSWORD
+          value: "launchbay"
+        - name: SEED_USER_NAME
+          value: "LaunchBay Admin"
+        # The key an agent authenticates with. The seeder stores a hash of it;
+        # the agent presents the same literal, from the same Secret, so the
+        # two cannot drift and a re-seed does not strand a running agent.
+        - name: SEED_AGENT_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: launchbay-agent-key
+              key: api-key
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"

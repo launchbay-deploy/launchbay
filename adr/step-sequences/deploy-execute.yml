@@ -1,0 +1,47 @@
+# The original design sketch, kept as a record of what was intended. It is NOT
+# current behaviour, and several parts were never built: `inputs` (including
+# `prompt` and `required`) has no effect, `if` is never evaluated, the step type
+# is spelled `stdlib.githubactions`, and there is no `inputs.` namespace to
+# reference. See docs/step-sequences.md for what a step sequence does today.
+
+type: StepSequence/v1
+name: example-deploy
+spec:
+  deploy:
+    inputs:
+    - name: environment
+      type: string
+    - name: region
+      type: string
+    - name: force
+      type: bool
+      default: false
+      prompt: true  # If true, can be set on the deploy itself
+      required: true  # if true, the value is required to be set
+    hooks:
+      execute:
+        steps:
+        - name: "run github actions"
+          type: ExecuteGithubActionsV1
+          if: true  # run the step if this evaluates to true
+          spec:
+            connection: "my org github connection"
+            repo: "my-repo"
+            path: ".github/workflows/deploy.yml"
+            wait: true
+            inputs:
+            - name: environment
+              value: inputs.region
+            - name: region
+              value: inputs.region
+  undeploy:
+    hooks:
+      execute:
+        steps:
+        - name: "run github actions undeploy"
+          type: ExecuteGithubActionsV1
+          spec:
+            connection: "my org github connection"
+            repo: "my-repo"
+            path: ".github/workflows/deploy.yml"
+            wait: true

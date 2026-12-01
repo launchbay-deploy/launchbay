@@ -1,0 +1,124 @@
+{
+  "deploy": {
+    "pre": [
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Checking prerequisites"
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Validating configuration"
+        }
+      },
+      {
+        "type": "stdlib.wait",
+        "config": {
+          "waitTimeSecs": 1
+        }
+      }
+    ],
+    "execute": [
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Starting deployment process"
+        }
+      },
+      {
+        "type": "stdlib.wait",
+        "config": {
+          "waitTimeSecs": 3
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Deploying to staging"
+        }
+      },
+      {
+        "type": "stdlib.wait",
+        "config": {
+          "waitTimeSecs": 2
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Deployment successful"
+        }
+      }
+    ],
+    "post": [
+      {
+        "type": "stdlib.wait",
+        "config": {
+          "waitTimeSecs": 1
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Running smoke tests"
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "All tests passed"
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Deployment complete - service is live"
+        }
+      }
+    ],
+    "onFailure": [
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Deployment failed - starting rollback procedure"
+        }
+      },
+      {
+        "type": "stdlib.wait",
+        "config": {
+          "waitTimeSecs": 2
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Rollback complete"
+        }
+      }
+    ]
+  },
+  "undeploy": {
+    "execute": [
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Removing deployment"
+        }
+      },
+      {
+        "type": "stdlib.wait",
+        "config": {
+          "waitTimeSecs": 1
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Cleanup complete"
+        }
+      }
+    ]
+  }
+}

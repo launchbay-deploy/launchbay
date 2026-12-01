@@ -1,0 +1,43 @@
+# Build context for backend/Dockerfile and hacking/Dockerfile is this directory,
+# so every path here is relative to backend/. Repo-level directories (adr/,
+# docs/, hacking/, plans/, scripts/, frontend/) sit above the context and are
+# therefore excluded by construction - that is the point of the backend/ split.
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Claude Code
+.claude/
+
+# Git
+.git/
+.gitignore
+
+# Build artifacts
+bin/
+
+# Local configuration
+.env
+.envrc
+deployment-config.json
+launchbaydeploy-private-key.pem
+
+# Documentation and misc
+*.md
+examples/
+
+# Test files
+test/
+*_test.go
+
+# macOS
+.DS_Store
+
+# Not needed in the container
+
+# Docker
+Dockerfile

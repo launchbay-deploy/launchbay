@@ -1,0 +1,12 @@
+.idea/
+.claude/
+plans/
+deployment-config.json
+/backend/launchbay
+bin/
+/backend/api
+/backend/worker
+/backend/agent
+launchbaydeploy-private-key.pem
+.env
+.envrc

@@ -1,0 +1,48 @@
+{
+  "deploy": {
+    "pre": [
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Starting deployment"
+        }
+      }
+    ],
+    "execute": [
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Deploying application to environment {{ target.environment }}"
+        }
+      },
+      {
+        "type": "stdlib.wait",
+        "config": {
+          "waitTimeSecs": 5
+        }
+      },
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Application deployed"
+        }
+      }
+    ],
+    "post": [
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Deployment complete"
+        }
+      }
+    ],
+    "onFailure": [
+      {
+        "type": "stdlib.log",
+        "config": {
+          "message": "Deployment failed - initiating rollback"
+        }
+      }
+    ]
+  }
+}
