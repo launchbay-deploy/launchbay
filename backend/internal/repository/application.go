@@ -112,7 +112,6 @@ func applicationETagSource(app *ent.Application) map[string]any {
 	return map[string]any{
 		"name":                   app.Name,
 		"dimensionGroup":         app.DimensionGroupID,
-		"semverVersioning":       app.SemverVersioning,
 		"versionRequirements":    app.VersionRequirements,
 		"deploymentRequirements": app.DeploymentRequirements,
 		"allowForcedDeploys":     app.AllowForcedDeploys,

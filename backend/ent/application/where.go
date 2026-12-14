@@ -75,11 +75,6 @@ func DimensionGroupID(v int) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldDimensionGroupID, v))
 }
 
-// SemverVersioning applies equality check predicate on the "semver_versioning" field. It's identical to SemverVersioningEQ.
-func SemverVersioning(v bool) predicate.Application {
-	return predicate.Application(sql.FieldEQ(FieldSemverVersioning, v))
-}
-
 // AllowForcedDeploys applies equality check predicate on the "allow_forced_deploys" field. It's identical to AllowForcedDeploysEQ.
 func AllowForcedDeploys(v bool) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldAllowForcedDeploys, v))
@@ -293,16 +288,6 @@ func StepSequenceDefinitionIsNil() predicate.Application {
 // StepSequenceDefinitionNotNil applies the NotNil predicate on the "step_sequence_definition" field.
 func StepSequenceDefinitionNotNil() predicate.Application {
 	return predicate.Application(sql.FieldNotNull(FieldStepSequenceDefinition))
-}
-
-// SemverVersioningEQ applies the EQ predicate on the "semver_versioning" field.
-func SemverVersioningEQ(v bool) predicate.Application {
-	return predicate.Application(sql.FieldEQ(FieldSemverVersioning, v))
-}
-
-// SemverVersioningNEQ applies the NEQ predicate on the "semver_versioning" field.
-func SemverVersioningNEQ(v bool) predicate.Application {
-	return predicate.Application(sql.FieldNEQ(FieldSemverVersioning, v))
 }
 
 // VersionRequirementsIsNil applies the IsNil predicate on the "version_requirements" field.

@@ -75,20 +75,6 @@ func (_c *ApplicationCreate) SetStepSequenceDefinition(v map[string]interface{})
 	return _c
 }
 
-// SetSemverVersioning sets the "semver_versioning" field.
-func (_c *ApplicationCreate) SetSemverVersioning(v bool) *ApplicationCreate {
-	_c.mutation.SetSemverVersioning(v)
-	return _c
-}
-
-// SetNillableSemverVersioning sets the "semver_versioning" field if the given value is not nil.
-func (_c *ApplicationCreate) SetNillableSemverVersioning(v *bool) *ApplicationCreate {
-	if v != nil {
-		_c.SetSemverVersioning(*v)
-	}
-	return _c
-}
-
 // SetVersionRequirements sets the "version_requirements" field.
 func (_c *ApplicationCreate) SetVersionRequirements(v map[string]interface{}) *ApplicationCreate {
 	_c.mutation.SetVersionRequirements(v)
@@ -291,10 +277,6 @@ func (_c *ApplicationCreate) defaults() error {
 		v := application.DefaultPublicID()
 		_c.mutation.SetPublicID(v)
 	}
-	if _, ok := _c.mutation.SemverVersioning(); !ok {
-		v := application.DefaultSemverVersioning
-		_c.mutation.SetSemverVersioning(v)
-	}
 	if _, ok := _c.mutation.AllowForcedDeploys(); !ok {
 		v := application.DefaultAllowForcedDeploys
 		_c.mutation.SetAllowForcedDeploys(v)
@@ -312,9 +294,6 @@ func (_c *ApplicationCreate) check() error {
 	}
 	if _, ok := _c.mutation.DimensionGroupID(); !ok {
 		return &ValidationError{Name: "dimension_group_id", err: errors.New(`ent: missing required field "Application.dimension_group_id"`)}
-	}
-	if _, ok := _c.mutation.SemverVersioning(); !ok {
-		return &ValidationError{Name: "semver_versioning", err: errors.New(`ent: missing required field "Application.semver_versioning"`)}
 	}
 	if _, ok := _c.mutation.AllowForcedDeploys(); !ok {
 		return &ValidationError{Name: "allow_forced_deploys", err: errors.New(`ent: missing required field "Application.allow_forced_deploys"`)}
@@ -369,10 +348,6 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.StepSequenceDefinition(); ok {
 		_spec.SetField(application.FieldStepSequenceDefinition, field.TypeJSON, value)
 		_node.StepSequenceDefinition = value
-	}
-	if value, ok := _c.mutation.SemverVersioning(); ok {
-		_spec.SetField(application.FieldSemverVersioning, field.TypeBool, value)
-		_node.SemverVersioning = value
 	}
 	if value, ok := _c.mutation.VersionRequirements(); ok {
 		_spec.SetField(application.FieldVersionRequirements, field.TypeJSON, value)

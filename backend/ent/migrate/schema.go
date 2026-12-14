@@ -50,7 +50,6 @@ var (
 		{Name: "name", Type: field.TypeString},
 		{Name: "name_key", Type: field.TypeString, Nullable: true},
 		{Name: "step_sequence_definition", Type: field.TypeJSON, Nullable: true},
-		{Name: "semver_versioning", Type: field.TypeBool, Default: true},
 		{Name: "version_requirements", Type: field.TypeJSON, Nullable: true},
 		{Name: "allow_forced_deploys", Type: field.TypeBool, Default: false},
 		{Name: "deployment_requirements", Type: field.TypeJSON, Nullable: true},
@@ -66,13 +65,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "applications_application_groups_applications",
-				Columns:    []*schema.Column{ApplicationsColumns[10]},
+				Columns:    []*schema.Column{ApplicationsColumns[9]},
 				RefColumns: []*schema.Column{ApplicationGroupsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "applications_dimension_groups_applications",
-				Columns:    []*schema.Column{ApplicationsColumns[11]},
+				Columns:    []*schema.Column{ApplicationsColumns[10]},
 				RefColumns: []*schema.Column{DimensionGroupsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -81,7 +80,7 @@ var (
 			{
 				Name:    "application_name_key_application_group_applications",
 				Unique:  true,
-				Columns: []*schema.Column{ApplicationsColumns[3], ApplicationsColumns[10]},
+				Columns: []*schema.Column{ApplicationsColumns[3], ApplicationsColumns[9]},
 			},
 		},
 	}

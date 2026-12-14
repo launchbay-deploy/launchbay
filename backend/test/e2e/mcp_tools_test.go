@@ -73,6 +73,7 @@ func seedShop(t *testing.T, f *mcpFixture) *shopFixture {
 		SetApplicationgroupID(f.alpha.appGroup.ID).
 		SetDimensiongroupID(dims.ID).
 		SetStepSequenceDefinition(testStepSequence()).
+		SetVersionRequirements(semverType("")).
 		Save(ctx)
 	require.NoError(t, err)
 

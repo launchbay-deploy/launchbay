@@ -71,7 +71,7 @@ func TestApplicationNameKeyBackfill(t *testing.T) {
 		require.NoError(t, err)
 		for _, name := range names {
 			_, err = db.ExecContext(ctx,
-				`INSERT INTO applications (public_id, name, application_group_applications, dimension_group_id, semver_versioning) VALUES ($1, $2, $3, $4, true)`,
+				`INSERT INTO applications (public_id, name, application_group_applications, dimension_group_id) VALUES ($1, $2, $3, $4)`,
 				uuid.New(), name, group.ID, dims.ID)
 			require.NoError(t, err)
 		}

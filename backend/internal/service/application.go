@@ -383,7 +383,6 @@ func (s *applicationService) toDetailDTO(ctx context.Context, app *ent.Applicati
 		ID:                      app.PublicID,
 		Name:                    app.Name,
 		DimensionGroupID:        app.Edges.Dimensiongroup.PublicID,
-		SemverVersioning:        app.SemverVersioning,
 		VersionRequirements:     util.ConvertMapToVersionRequirements(app.VersionRequirements),
 		DeploymentRequirements:  util.ConvertMapToDeploymentRequirements(app.DeploymentRequirements),
 		AllowForcedDeploys:      app.AllowForcedDeploys,
@@ -450,12 +449,12 @@ func (s *applicationService) orderedPublishedVersions(ctx context.Context, app *
 	return logic.OrderVersions(versions, orderingRuleOf(app))
 }
 
-// orderingRuleOf is app's Ordering Rule: semver or creation order by its
-// semver versioning setting, with the version prefix from its version
-// requirements removed before a version is parsed.
+// orderingRuleOf is app's Ordering Rule: semver exactly when its version type
+// is semver, creation order otherwise, with the configured version prefix
+// removed before a version is parsed.
 func orderingRuleOf(app *ent.Application) logic.OrderingRule {
 	scheme := validation.VersionSchemeOf(util.ConvertMapToVersionRequirements(app.VersionRequirements))
-	return logic.OrderingRule{Semver: app.SemverVersioning, Prefix: scheme.Prefix}
+	return logic.OrderingRule{Semver: scheme.Semver, Prefix: scheme.Prefix}
 }
 
 // latestVersion returns the application's Latest Version, or nil when it has

@@ -1186,7 +1186,6 @@ type ApplicationMutation struct {
 	name                     *string
 	name_key                 *string
 	step_sequence_definition *map[string]interface{}
-	semver_versioning        *bool
 	version_requirements     *map[string]interface{}
 	allow_forced_deploys     *bool
 	deployment_requirements  *map[string]interface{}
@@ -1528,42 +1527,6 @@ func (m *ApplicationMutation) StepSequenceDefinitionCleared() bool {
 func (m *ApplicationMutation) ResetStepSequenceDefinition() {
 	m.step_sequence_definition = nil
 	delete(m.clearedFields, application.FieldStepSequenceDefinition)
-}
-
-// SetSemverVersioning sets the "semver_versioning" field.
-func (m *ApplicationMutation) SetSemverVersioning(b bool) {
-	m.semver_versioning = &b
-}
-
-// SemverVersioning returns the value of the "semver_versioning" field in the mutation.
-func (m *ApplicationMutation) SemverVersioning() (r bool, exists bool) {
-	v := m.semver_versioning
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSemverVersioning returns the old "semver_versioning" field's value of the Application entity.
-// If the Application object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ApplicationMutation) OldSemverVersioning(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSemverVersioning is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSemverVersioning requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSemverVersioning: %w", err)
-	}
-	return oldValue.SemverVersioning, nil
-}
-
-// ResetSemverVersioning resets all changes to the "semver_versioning" field.
-func (m *ApplicationMutation) ResetSemverVersioning() {
-	m.semver_versioning = nil
 }
 
 // SetVersionRequirements sets the "version_requirements" field.
@@ -2202,7 +2165,7 @@ func (m *ApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 9)
 	if m.public_id != nil {
 		fields = append(fields, application.FieldPublicID)
 	}
@@ -2217,9 +2180,6 @@ func (m *ApplicationMutation) Fields() []string {
 	}
 	if m.step_sequence_definition != nil {
 		fields = append(fields, application.FieldStepSequenceDefinition)
-	}
-	if m.semver_versioning != nil {
-		fields = append(fields, application.FieldSemverVersioning)
 	}
 	if m.version_requirements != nil {
 		fields = append(fields, application.FieldVersionRequirements)
@@ -2251,8 +2211,6 @@ func (m *ApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.DimensionGroupID()
 	case application.FieldStepSequenceDefinition:
 		return m.StepSequenceDefinition()
-	case application.FieldSemverVersioning:
-		return m.SemverVersioning()
 	case application.FieldVersionRequirements:
 		return m.VersionRequirements()
 	case application.FieldAllowForcedDeploys:
@@ -2280,8 +2238,6 @@ func (m *ApplicationMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldDimensionGroupID(ctx)
 	case application.FieldStepSequenceDefinition:
 		return m.OldStepSequenceDefinition(ctx)
-	case application.FieldSemverVersioning:
-		return m.OldSemverVersioning(ctx)
 	case application.FieldVersionRequirements:
 		return m.OldVersionRequirements(ctx)
 	case application.FieldAllowForcedDeploys:
@@ -2333,13 +2289,6 @@ func (m *ApplicationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetStepSequenceDefinition(v)
-		return nil
-	case application.FieldSemverVersioning:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSemverVersioning(v)
 		return nil
 	case application.FieldVersionRequirements:
 		v, ok := value.(map[string]interface{})
@@ -2468,9 +2417,6 @@ func (m *ApplicationMutation) ResetField(name string) error {
 		return nil
 	case application.FieldStepSequenceDefinition:
 		m.ResetStepSequenceDefinition()
-		return nil
-	case application.FieldSemverVersioning:
-		m.ResetSemverVersioning()
 		return nil
 	case application.FieldVersionRequirements:
 		m.ResetVersionRequirements()

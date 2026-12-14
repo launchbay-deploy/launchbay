@@ -6,13 +6,13 @@
  * one place that decides.
  *
  * Two of the four labels are read off the version string, so they are only
- * offered when the application says its versions are semver. Otherwise a name
+ * offered when the application's version type is semver. Otherwise a name
  * like "2026-03-release" would be confidently called a prerelease, and
  * "2026.03.1" a patch.
  *
  * Nothing here sorts, and nothing here assumes an order. Which version is
  * newest is the application's own answer, carried on its detail response as
- * latest_version: an application that uses semver orders its versions by
+ * latest_version: an application whose version type is semver orders its versions by
  * semver, and a hotfix is routinely published after the release it is behind,
  * so the version list - which can only come back in creation order - would name
  * the wrong one.
@@ -75,6 +75,17 @@ export function isPatchRelease(version: string): boolean {
   return match !== null && Number(match[3]) !== 0;
 }
 
+/**
+ * Whether an application uses semver versioning: its version type is semver.
+ * That is the one switch for it, and it also makes the application order its
+ * versions by semver; without a version type they are ordered by creation.
+ */
+export function versionTypeIsSemver(
+  application: { version_requirements?: { version_type?: { type?: string; prefix?: string | null } | null } | null } | undefined,
+): boolean {
+  return application?.version_requirements?.version_type?.type === 'semver';
+}
+
 export interface ClassifyInput {
   /** The versions to classify, in any order. */
   versions: { id: string; version: string }[];
@@ -87,8 +98,8 @@ export interface ClassifyInput {
   latestVersionId?: string;
   /** Versions that are live on at least one deploy target right now. */
   liveVersionIds: Set<string>;
-  /** Whether this application's versions are semver, from the application. */
-  semverVersioning: boolean;
+  /** Whether this application's version type is semver; see versionTypeIsSemver. */
+  usesSemver: boolean;
 }
 
 /**
@@ -98,7 +109,7 @@ export interface ClassifyInput {
  * of tags does not reshuffle between renders.
  */
 export function classifyVersions(input: ClassifyInput): Map<string, VersionTag[]> {
-  const { versions, latestVersionId, liveVersionIds, semverVersioning } = input;
+  const { versions, latestVersionId, liveVersionIds, usesSemver } = input;
   const tags = new Map<string, VersionTag[]>();
 
   versions.forEach((version) => {
@@ -108,8 +119,8 @@ export function classifyVersions(input: ClassifyInput): Map<string, VersionTag[]
     // Read off the version string, so only offered when the application says
     // those strings are semver. Otherwise a name like "2026-03-release" would
     // be confidently mislabelled a prerelease.
-    if (semverVersioning && isPreRelease(version.version)) labels.push('pre-release');
-    if (semverVersioning && isPatchRelease(version.version)) labels.push('patch');
+    if (usesSemver && isPreRelease(version.version)) labels.push('pre-release');
+    if (usesSemver && isPatchRelease(version.version)) labels.push('patch');
     if (liveVersionIds.has(version.id)) labels.push('live');
 
     tags.set(

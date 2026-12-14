@@ -137,19 +137,13 @@ export interface ApplicationDetailResponseModel {
      */
     name: string;
     /**
-     * If true, use semantic versioning to compare versions. If false, use creation date.
-     * @type {boolean}
-     * @memberof ApplicationDetailResponseModel
-     */
-    semver_versioning: boolean;
-    /**
      * 
      * @type {object}
      * @memberof ApplicationDetailResponseModel
      */
     step_sequence_definition?: object;
     /**
-     * Requirements for version creation (version type and metadata requirements)
+     * Requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation.
      * @type {VersionRequirements}
      * @memberof ApplicationDetailResponseModel
      */
@@ -164,7 +158,6 @@ export function instanceOfApplicationDetailResponseModel(value: object): value i
     if (!('dimension_group_id' in value) || value['dimension_group_id'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
-    if (!('semver_versioning' in value) || value['semver_versioning'] === undefined) return false;
     return true;
 }
 
@@ -190,7 +183,6 @@ export function ApplicationDetailResponseModelFromJSONTyped(json: any, ignoreDis
         'latest_version': json['latest_version'] == null ? undefined : LatestVersionFromJSON(json['latest_version']),
         'locked_targets': json['locked_targets'] == null ? undefined : ((json['locked_targets'] as Array<any>).map(LockedTargetFromJSON)),
         'name': json['name'],
-        'semver_versioning': json['semver_versioning'],
         'step_sequence_definition': json['step_sequence_definition'] == null ? undefined : json['step_sequence_definition'],
         'version_requirements': json['version_requirements'] == null ? undefined : VersionRequirementsFromJSON(json['version_requirements']),
     };
@@ -218,7 +210,6 @@ export function ApplicationDetailResponseModelToJSONTyped(value?: Omit<Applicati
         'latest_version': LatestVersionToJSON(value['latest_version']),
         'locked_targets': value['locked_targets'] == null ? undefined : ((value['locked_targets'] as Array<any>).map(LockedTargetToJSON)),
         'name': value['name'],
-        'semver_versioning': value['semver_versioning'],
         'step_sequence_definition': value['step_sequence_definition'],
         'version_requirements': VersionRequirementsToJSON(value['version_requirements']),
     };

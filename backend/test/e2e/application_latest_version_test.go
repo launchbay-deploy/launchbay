@@ -82,6 +82,25 @@ func TestApplicationLatestVersionUsesCreationOrderWithoutSemver(t *testing.T) {
 	assert.Equal(t, "2026-02-release", detail.LatestVersion.Version)
 }
 
+// The version type is the only switch: an application without one orders by
+// creation, even for versions that would parse as semver.
+func TestApplicationLatestVersionUsesCreationOrderWithoutAVersionType(t *testing.T) {
+	router, client, cleanup := setupApplicationRouter(t)
+	defer cleanup()
+
+	org := CreateTestOrganization(t, client)
+	CreateTestUser(t, client, org)
+	app, appGroup := createApplicationFixture(t, client, org, false)
+
+	createVersionAt(t, client, app, "1.10.0", time.Now().Add(-48*time.Hour))
+	createVersionAt(t, client, app, "1.9.1", time.Now().Add(-1*time.Hour))
+
+	detail := getApplicationDetail(t, router, org, appGroup, app)
+
+	require.NotNil(t, detail.LatestVersion)
+	assert.Equal(t, "1.9.1", detail.LatestVersion.Version)
+}
+
 func TestApplicationWithNoVersionsHasNoLatest(t *testing.T) {
 	router, client, cleanup := setupApplicationRouter(t)
 	defer cleanup()
@@ -95,6 +114,8 @@ func TestApplicationWithNoVersionsHasNoLatest(t *testing.T) {
 	assert.Nil(t, detail.LatestVersion, "an application with no versions has no newest one")
 }
 
+// createApplicationFixture makes an application whose version type is semver
+// when semver is set, and one without a version type otherwise.
 func createApplicationFixture(t *testing.T, client *ent.Client, org *ent.Organization, semver bool) (*ent.Application, *ent.ApplicationGroup) {
 	t.Helper()
 
@@ -120,9 +141,11 @@ func createApplicationFixture(t *testing.T, client *ent.Client, org *ent.Organiz
 		SetName("latest-version-app").
 		SetApplicationgroupID(appGroup.ID).
 		SetDimensiongroupID(dimGroup.ID).
-		SetSemverVersioning(semver).
 		Save(t.Context())
 	require.NoError(t, err)
+	if semver {
+		app = app.Update().SetVersionRequirements(semverType("")).SaveX(t.Context())
+	}
 
 	return app, appGroup
 }

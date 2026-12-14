@@ -22,7 +22,7 @@ import {
 import { Tag } from '../components/UI/Tag';
 import { rememberRolloutMode, rememberedRolloutMode, type RolloutMode } from './rollout';
 import { RolloutModeChoice } from './RolloutModeChoice';
-import { classifyVersions, liveVersionIds, type VersionTag } from './versionTags';
+import { classifyVersions, liveVersionIds, versionTypeIsSemver, type VersionTag } from './versionTags';
 import { age, timeAgo } from '../utils/datetime';
 import { visibleUpgrades } from './visibleUpgrades';
 
@@ -452,7 +452,7 @@ function buildGroups(
     versions: versions.map((v) => ({ id: v.id, version: v.version })),
     latestVersionId: application.latest_version?.version_id,
     liveVersionIds: liveVersionIds(application.current_deployed_versions),
-    semverVersioning: application.semver_versioning,
+    usesSemver: versionTypeIsSemver(application),
   });
 
   return groups.map((group) => ({

@@ -80,12 +80,8 @@ func init() {
 	applicationDescPublicID := applicationFields[1].Descriptor()
 	// application.DefaultPublicID holds the default value on creation for the public_id field.
 	application.DefaultPublicID = applicationDescPublicID.Default.(func() uuid.UUID)
-	// applicationDescSemverVersioning is the schema descriptor for semver_versioning field.
-	applicationDescSemverVersioning := applicationFields[6].Descriptor()
-	// application.DefaultSemverVersioning holds the default value on creation for the semver_versioning field.
-	application.DefaultSemverVersioning = applicationDescSemverVersioning.Default.(bool)
 	// applicationDescAllowForcedDeploys is the schema descriptor for allow_forced_deploys field.
-	applicationDescAllowForcedDeploys := applicationFields[8].Descriptor()
+	applicationDescAllowForcedDeploys := applicationFields[7].Descriptor()
 	// application.DefaultAllowForcedDeploys holds the default value on creation for the allow_forced_deploys field.
 	application.DefaultAllowForcedDeploys = applicationDescAllowForcedDeploys.Default.(bool)
 	applicationcurrentversionFields := schema.ApplicationCurrentVersion{}.Fields()

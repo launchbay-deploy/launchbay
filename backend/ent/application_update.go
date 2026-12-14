@@ -97,20 +97,6 @@ func (_u *ApplicationUpdate) ClearStepSequenceDefinition() *ApplicationUpdate {
 	return _u
 }
 
-// SetSemverVersioning sets the "semver_versioning" field.
-func (_u *ApplicationUpdate) SetSemverVersioning(v bool) *ApplicationUpdate {
-	_u.mutation.SetSemverVersioning(v)
-	return _u
-}
-
-// SetNillableSemverVersioning sets the "semver_versioning" field if the given value is not nil.
-func (_u *ApplicationUpdate) SetNillableSemverVersioning(v *bool) *ApplicationUpdate {
-	if v != nil {
-		_u.SetSemverVersioning(*v)
-	}
-	return _u
-}
-
 // SetVersionRequirements sets the "version_requirements" field.
 func (_u *ApplicationUpdate) SetVersionRequirements(v map[string]interface{}) *ApplicationUpdate {
 	_u.mutation.SetVersionRequirements(v)
@@ -491,9 +477,6 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.StepSequenceDefinitionCleared() {
 		_spec.ClearField(application.FieldStepSequenceDefinition, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.SemverVersioning(); ok {
-		_spec.SetField(application.FieldSemverVersioning, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.VersionRequirements(); ok {
 		_spec.SetField(application.FieldVersionRequirements, field.TypeJSON, value)
@@ -929,20 +912,6 @@ func (_u *ApplicationUpdateOne) ClearStepSequenceDefinition() *ApplicationUpdate
 	return _u
 }
 
-// SetSemverVersioning sets the "semver_versioning" field.
-func (_u *ApplicationUpdateOne) SetSemverVersioning(v bool) *ApplicationUpdateOne {
-	_u.mutation.SetSemverVersioning(v)
-	return _u
-}
-
-// SetNillableSemverVersioning sets the "semver_versioning" field if the given value is not nil.
-func (_u *ApplicationUpdateOne) SetNillableSemverVersioning(v *bool) *ApplicationUpdateOne {
-	if v != nil {
-		_u.SetSemverVersioning(*v)
-	}
-	return _u
-}
-
 // SetVersionRequirements sets the "version_requirements" field.
 func (_u *ApplicationUpdateOne) SetVersionRequirements(v map[string]interface{}) *ApplicationUpdateOne {
 	_u.mutation.SetVersionRequirements(v)
@@ -1353,9 +1322,6 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	}
 	if _u.mutation.StepSequenceDefinitionCleared() {
 		_spec.ClearField(application.FieldStepSequenceDefinition, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.SemverVersioning(); ok {
-		_spec.SetField(application.FieldSemverVersioning, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.VersionRequirements(); ok {
 		_spec.SetField(application.FieldVersionRequirements, field.TypeJSON, value)
