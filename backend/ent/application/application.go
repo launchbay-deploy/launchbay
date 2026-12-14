@@ -24,8 +24,6 @@ const (
 	FieldDimensionGroupID = "dimension_group_id"
 	// FieldStepSequenceDefinition holds the string denoting the step_sequence_definition field in the database.
 	FieldStepSequenceDefinition = "step_sequence_definition"
-	// FieldSemverVersioning holds the string denoting the semver_versioning field in the database.
-	FieldSemverVersioning = "semver_versioning"
 	// FieldVersionRequirements holds the string denoting the version_requirements field in the database.
 	FieldVersionRequirements = "version_requirements"
 	// FieldAllowForcedDeploys holds the string denoting the allow_forced_deploys field in the database.
@@ -118,7 +116,6 @@ var Columns = []string{
 	FieldNameKey,
 	FieldDimensionGroupID,
 	FieldStepSequenceDefinition,
-	FieldSemverVersioning,
 	FieldVersionRequirements,
 	FieldAllowForcedDeploys,
 	FieldDeploymentRequirements,
@@ -155,8 +152,6 @@ var (
 	Hooks [1]ent.Hook
 	// DefaultPublicID holds the default value on creation for the "public_id" field.
 	DefaultPublicID func() uuid.UUID
-	// DefaultSemverVersioning holds the default value on creation for the "semver_versioning" field.
-	DefaultSemverVersioning bool
 	// DefaultAllowForcedDeploys holds the default value on creation for the "allow_forced_deploys" field.
 	DefaultAllowForcedDeploys bool
 )
@@ -187,11 +182,6 @@ func ByNameKey(opts ...sql.OrderTermOption) OrderOption {
 // ByDimensionGroupID orders the results by the dimension_group_id field.
 func ByDimensionGroupID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDimensionGroupID, opts...).ToFunc()
-}
-
-// BySemverVersioning orders the results by the semver_versioning field.
-func BySemverVersioning(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSemverVersioning, opts...).ToFunc()
 }
 
 // ByAllowForcedDeploys orders the results by the allow_forced_deploys field.

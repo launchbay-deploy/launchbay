@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyVersions, isPatchRelease, isPreRelease } from './versionTags';
+import { classifyVersions, isPatchRelease, isPreRelease, versionTypeIsSemver } from './versionTags';
 
 /**
  * What a version is, said in a word: the newest one, a pre-release, one that is
@@ -8,7 +8,21 @@ import { classifyVersions, isPatchRelease, isPreRelease } from './versionTags';
  * where getting it wrong would be quiet rather than loud.
  */
 
-const semver = { semverVersioning: true };
+const semver = { usesSemver: true };
+
+describe('versionTypeIsSemver', () => {
+  it('is true exactly when the version type is semver', () => {
+    expect(versionTypeIsSemver({ version_requirements: { version_type: { type: 'semver' } } })).toBe(true);
+    expect(versionTypeIsSemver({ version_requirements: { version_type: { type: 'semver', prefix: 'v' } } })).toBe(true);
+  });
+
+  it('is false for an application without a version type', () => {
+    expect(versionTypeIsSemver({})).toBe(false);
+    expect(versionTypeIsSemver({ version_requirements: {} })).toBe(false);
+    expect(versionTypeIsSemver({ version_requirements: { version_type: null } })).toBe(false);
+    expect(versionTypeIsSemver(undefined)).toBe(false);
+  });
+});
 
 describe('isPreRelease', () => {
   it('recognises a semver prerelease', () => {
@@ -166,7 +180,7 @@ describe('classifyVersions', () => {
       ],
       latestVersionId: 'b',
       liveVersionIds: new Set(['a']),
-      semverVersioning: false,
+      usesSemver: false,
     });
 
     // "latest" and "live" are facts about deploys and ordering, not about how
@@ -196,7 +210,7 @@ describe('classifyVersions', () => {
       versions: [{ id: 'a', version: '2026.03.1' }],
       latestVersionId: undefined,
       liveVersionIds: new Set(),
-      semverVersioning: false,
+      usesSemver: false,
     });
 
     expect(labels(tags, 'a')).toEqual([]);

@@ -67,8 +67,7 @@ type ApplicationDetailResponseModel struct {
 	ID                      uuid.UUID                  `json:"id"`
 	Name                    string                     `json:"name"`
 	DimensionGroupID        uuid.UUID                  `json:"dimension_group_id"`
-	SemverVersioning        bool                       `json:"semver_versioning" doc:"If true, use semantic versioning to compare versions. If false, use creation date."`
-	VersionRequirements     *VersionRequirements       `json:"version_requirements,omitempty" doc:"Requirements for version creation (version type and metadata requirements)"`
+	VersionRequirements     *VersionRequirements       `json:"version_requirements,omitempty" doc:"Requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation."`
 	DeploymentRequirements  *DeploymentRequirements    `json:"deployment_requirements,omitempty" doc:"Requirements for deploying versions to dimension combinations"`
 	AllowForcedDeploys      bool                       `json:"allow_forced_deploys" doc:"Whether a deploy may be forced past the deployment requirements, with a reason"`
 	StepSequenceDefinition  map[string]interface{}     `json:"step_sequence_definition,omitempty"`

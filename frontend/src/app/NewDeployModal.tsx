@@ -23,7 +23,7 @@ import { blockedTargets, checkTargets, refusalsByCell, withRefusals } from './re
 import { refusedOnlyByRequirements, rulesToForce } from './forcedDeploys';
 import { TargetPicker } from './TargetPicker';
 import { VersionChooser } from './VersionChooser';
-import { classifyVersions, liveVersionIds } from './versionTags';
+import { classifyVersions, liveVersionIds, versionTypeIsSemver } from './versionTags';
 import { summarise, tallyDimension } from './targetSelection';
 import { NewDeployVariables, type NewDeployVariablesState } from './NewDeployVariables';
 import { OpenValueFields } from './OpenValueFields';
@@ -248,7 +248,7 @@ export function NewDeployModal({
         versions: versions.map((v) => ({ id: v.id, version: v.version })),
         latestVersionId: application.latest_version?.version_id,
         liveVersionIds: liveVersionIds(application.current_deployed_versions),
-        semverVersioning: application.semver_versioning ?? false,
+        usesSemver: versionTypeIsSemver(application),
       }),
     [versions, application],
   );

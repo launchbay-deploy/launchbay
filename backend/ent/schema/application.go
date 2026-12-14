@@ -42,12 +42,9 @@ func (Application) Fields() []ent.Field {
 		field.JSON("step_sequence_definition", map[string]interface{}{}).
 			Optional().
 			Comment("JSON structure defining the step sequence for deploy/undeploy operations"),
-		field.Bool("semver_versioning").
-			Default(true).
-			Comment("If true, use semantic versioning to compare versions. If false, use creation date."),
 		field.JSON("version_requirements", map[string]interface{}{}).
 			Optional().
-			Comment("JSON structure defining requirements for version creation (version type and metadata requirements)"),
+			Comment("JSON structure defining requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation."),
 		field.Bool("allow_forced_deploys").
 			Default(false).
 			Comment("Whether a deploy may be forced past the deployment requirements, with a reason; off by default"),

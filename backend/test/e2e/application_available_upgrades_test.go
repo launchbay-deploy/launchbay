@@ -61,11 +61,12 @@ func TestApplicationAvailableUpgradesSemver(t *testing.T) {
 	require.Equal(t, http.StatusCreated, appGroupW.Code)
 	_ = json.Unmarshal(appGroupW.Body.Bytes(), &createdAppGroup)
 
-	// Create application with semverVersioning=true (default)
+	// Create an application whose version type is semver
 	var createdApp dto.ApplicationDetailResponseModel
 	appReqBody := dto.CreateApplicationRequestModel{
-		Name:             "test-app-semver",
-		DimensionGroupID: createdDimGroup.ID,
+		Name:                "test-app-semver",
+		DimensionGroupID:    createdDimGroup.ID,
+		VersionRequirements: &dto.VersionRequirements{VersionType: &dto.VersionType{Type: "semver"}},
 	}
 	appBody, _ := json.Marshal(appReqBody)
 	appReq := httptest.NewRequest(http.MethodPost, "/api/v1/organizations/"+createdOrg.PublicID.String()+"/application-groups/"+createdAppGroup.ID.String()+"/applications", bytes.NewBuffer(appBody))
@@ -74,9 +75,6 @@ func TestApplicationAvailableUpgradesSemver(t *testing.T) {
 	router.ServeHTTP(appW, appReq)
 	require.Equal(t, http.StatusCreated, appW.Code)
 	_ = json.Unmarshal(appW.Body.Bytes(), &createdApp)
-
-	// Verify semverVersioning is true by default
-	assert.True(t, createdApp.SemverVersioning, "semverVersioning should default to true")
 
 	// We need to get internal IDs to create versions directly in DB
 	// Get them via the existing repos in the test setup

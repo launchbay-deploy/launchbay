@@ -44,6 +44,7 @@ var dataMigrations = []DataMigration{
 	secretBindingsAreAllValues,
 	stepSequencesUseNamespaces,
 	agentTablesBecomeSatellites,
+	semverVersioningBecomesVersionType,
 }
 
 // dataMigrationsLock is the Postgres advisory lock key that serialises data

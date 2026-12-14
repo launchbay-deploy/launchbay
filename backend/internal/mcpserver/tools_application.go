@@ -6,6 +6,7 @@ import (
 	"launchbay/internal/dto"
 	"launchbay/internal/logic"
 	"launchbay/internal/service"
+	"launchbay/internal/validation"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -66,7 +67,7 @@ type appliesRule struct {
 
 type getApplicationOutput struct {
 	Application        applicationSummary `json:"application"`
-	OrderingRule       string             `json:"ordering_rule" jsonschema:"How this application decides which version is newer: semver, or creation order"`
+	OrderingRule       string             `json:"ordering_rule" jsonschema:"How this application decides which version is newer: semver when its version type is semver, creation order otherwise"`
 	AllowForcedDeploys bool               `json:"allow_forced_deploys" jsonschema:"Whether create_deploy may force a deploy past the application's deployment requirements, with a reason"`
 	// The requirements are absent when the application has none.
 	VersionRequirements    *dto.VersionRequirements    `json:"version_requirements,omitempty" jsonschema:"What a version must be to be created: its version type and required metadata; see get_guide topic deployment-requirements"`
@@ -119,7 +120,7 @@ func getApplication(deps Dependencies) mcp.ToolHandlerFor[getApplicationInput, g
 		out.DeploymentRequirements = app.DeploymentRequirements
 		out.ETag = etag
 		out.OrderingRule = "creation order"
-		if app.SemverVersioning {
+		if validation.VersionSchemeOf(app.VersionRequirements).Semver {
 			out.OrderingRule = "semver"
 		}
 		if app.LatestVersion != nil {

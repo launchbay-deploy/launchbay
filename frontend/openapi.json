@@ -165,24 +165,19 @@
           "name": {
             "type": "string"
           },
-          "semver_versioning": {
-            "description": "If true, use semantic versioning to compare versions. If false, use creation date.",
-            "type": "boolean"
-          },
           "step_sequence_definition": {
             "additionalProperties": {},
             "type": "object"
           },
           "version_requirements": {
             "$ref": "#/components/schemas/VersionRequirements",
-            "description": "Requirements for version creation (version type and metadata requirements)"
+            "description": "Requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation."
           }
         },
         "required": [
           "id",
           "name",
           "dimension_group_id",
-          "semver_versioning",
           "allow_forced_deploys"
         ],
         "type": "object"

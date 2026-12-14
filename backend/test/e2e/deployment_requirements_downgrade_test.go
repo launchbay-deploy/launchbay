@@ -1,14 +1,11 @@
 package e2e
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
-	"launchbay/ent/application"
 	"launchbay/internal/dto"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,13 +22,6 @@ func noDowngradeIn(env, compatibilityKey string) map[string]any {
 		"match":        map[string]any{"dimensions": map[string]any{"env": []string{env}}},
 		"requirements": []any{req},
 	}}}
-}
-
-// creationOrdered makes the application order its versions by creation time
-// rather than by semver, the default. The API does not offer it.
-func (f *requirementsFixture) creationOrdered(t *testing.T, appID uuid.UUID) {
-	t.Helper()
-	f.client.Application.Update().Where(application.PublicID(appID)).SetSemverVersioning(false).ExecX(context.Background())
 }
 
 func TestNoDowngradeRefusesADeployOfAnOlderVersionBySemver(t *testing.T) {
@@ -64,8 +54,8 @@ func TestNoDowngradeStripsTheConfiguredPrefixBeforeOrdering(t *testing.T) {
 
 func TestNoDowngradeFollowsCreationOrderOnAnApplicationThatIsNotSemver(t *testing.T) {
 	f := setupRequirementsFixture(t)
+	// No version type, so the application orders its versions by creation.
 	app := f.mustCreateApp(t, nil, noDowngradeIn("prod", ""))
-	f.creationOrdered(t, app.ID)
 	// Created first, so older, whatever the strings say.
 	older := f.addVersion(t, app.ID, "zebra")
 	newer := f.addVersion(t, app.ID, "apple")

@@ -61,11 +61,11 @@ Semver is parsed leniently: `1` and `1.2` are accepted, as `1.0.0` and `1.2.0`, 
 
 A version with artifacts has to be uploaded in steps: create it as a draft, upload the artifacts, then publish it. So **while an application has any artifact requirement, even only optional ones, creating a version as published is refused** (`need to create a draft version first and upload artifacts before publishing`). Publishing refuses a version missing a required artifact, or one whose upload has not finished.
 
-### The ordering rule is a separate setting
+### The ordering rule follows the version type
 
-Which version is newer is decided by the application's **ordering rule**: `semver_versioning` in the REST response, `ordering_rule` (`semver` or `creation order`) from MCP's `get_application`. It is not one of the settings an update takes, and the version type does not change it.
+Which version is newer is decided by the application's **ordering rule**: semver when the version type is `semver`, creation order when the application has no version type. `ordering_rule` (`semver` or `creation order`) from MCP's `get_application` says which. Setting or removing the version type changes it.
 
-Under semver ordering the whole version string is parsed; the version type's prefix is not removed first. A leading `v` parses anyway, but a version with any other prefix (`release-2.0.0`) does not, and versions that do not parse sort below every one that does, and among themselves as strings, so `release-10.0.0` sorts below `release-9.0.0`. The ordering rule decides the latest version, the available upgrades and what counts as a downgrade for `no_downgrade`; no other deployment requirement reads it.
+Under semver ordering the version type's prefix is removed before a version is parsed, and a version without the prefix does not parse. With no prefix configured a leading `v` parses anyway. Versions that do not parse sort below every one that does, and among themselves as strings. The ordering rule decides the latest version, the available upgrades and what counts as a downgrade for `no_downgrade`; no other deployment requirement reads it.
 
 ## Deployment rules
 

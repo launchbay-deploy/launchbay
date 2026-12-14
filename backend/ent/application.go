@@ -31,9 +31,7 @@ type Application struct {
 	DimensionGroupID int `json:"dimension_group_id,omitempty"`
 	// JSON structure defining the step sequence for deploy/undeploy operations
 	StepSequenceDefinition map[string]interface{} `json:"step_sequence_definition,omitempty"`
-	// If true, use semantic versioning to compare versions. If false, use creation date.
-	SemverVersioning bool `json:"semver_versioning,omitempty"`
-	// JSON structure defining requirements for version creation (version type and metadata requirements)
+	// JSON structure defining requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation.
 	VersionRequirements map[string]interface{} `json:"version_requirements,omitempty"`
 	// Whether a deploy may be forced past the deployment requirements, with a reason; off by default
 	AllowForcedDeploys bool `json:"allow_forced_deploys,omitempty"`
@@ -154,7 +152,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case application.FieldStepSequenceDefinition, application.FieldVersionRequirements, application.FieldDeploymentRequirements, application.FieldTargetVariables:
 			values[i] = new([]byte)
-		case application.FieldSemverVersioning, application.FieldAllowForcedDeploys:
+		case application.FieldAllowForcedDeploys:
 			values[i] = new(sql.NullBool)
 		case application.FieldID, application.FieldDimensionGroupID:
 			values[i] = new(sql.NullInt64)
@@ -216,12 +214,6 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.StepSequenceDefinition); err != nil {
 					return fmt.Errorf("unmarshal field step_sequence_definition: %w", err)
 				}
-			}
-		case application.FieldSemverVersioning:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field semver_versioning", values[i])
-			} else if value.Valid {
-				_m.SemverVersioning = value.Bool
 			}
 		case application.FieldVersionRequirements:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -350,9 +342,6 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("step_sequence_definition=")
 	builder.WriteString(fmt.Sprintf("%v", _m.StepSequenceDefinition))
-	builder.WriteString(", ")
-	builder.WriteString("semver_versioning=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SemverVersioning))
 	builder.WriteString(", ")
 	builder.WriteString("version_requirements=")
 	builder.WriteString(fmt.Sprintf("%v", _m.VersionRequirements))

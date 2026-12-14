@@ -29,6 +29,9 @@ func seedApplication(
 		SetApplicationgroupID(group.ID).
 		SetDimensiongroupID(dimGroup.ID).
 		SetStepSequenceDefinition(stepSequenceFor(spec.name)).
+		// Every seeded version is semver, and the version type is what makes
+		// the application order them by semver.
+		SetVersionRequirements(map[string]interface{}{"version_type": map[string]interface{}{"type": "semver"}}).
 		Save(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("failed to create application %s: %w", spec.name, err)
