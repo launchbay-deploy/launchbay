@@ -109,6 +109,22 @@ _Avoid_: rollback (that suggests undoing a deploy), revert
 A version of an application that uses semver versioning which, once the application's version prefix is removed, is a valid semver version with no pre-release part. Build metadata does not stop it being a release: `1.4.0+build.7` is one, `1.4.0-rc1` is not. Only an application that uses semver versioning has release versions at all.
 _Avoid_: stable version, GA, non-prerelease
 
+**Pre-release Version**:
+A version of an application that uses semver versioning which, once the application's version prefix is removed, is a valid semver version with a pre-release part. It is a pre-release of the release version it would become, the one with the same major, minor and patch, whether or not that release version exists yet: `1.4.1-feat-c.3` is a pre-release of `1.4.1`.
+_Avoid_: branch build, feature version, unreleased version
+
+**Pre-release Line**:
+The pre-release versions of one release version whose pre-release parts are the same once trailing all-numeric identifiers are dropped. `1.4.1-feat-c.2` and `1.4.1-feat-c.3` are on the line `feat-c` of `1.4.1`, and `1.4.1-rc.1` is on its line `rc`. It is usually one feature branch's builds, but Launchbay knows nothing about branches; it reads only the version string.
+_Avoid_: branch, track, stream
+
+**Base Release**:
+Of a pre-release version, the release version it was branched from, read from the version string alone. For a pre-release of `x.y.z` with `z` above 0, it is `x.y.(z-1)`, whether or not that release version exists: `1.4.1-feat-c.3` has base release `1.4.0`. When `z` is 0 (a minor or major bump), it is the newest release version older than `x.y.z` that exists. It is where a version tree draws the pre-release line, and is distinct from the release version the pre-release will become.
+_Avoid_: parent version, origin, branch point
+
+**Shading Key**:
+The version metadata key an application names so that its version tree shades together the versions that share a value for it, such as a hash of the database migrations. One of the keys its version metadata requirements declare; none by default, which means no shading. A version without a value for it is left unshaded. Independent of any compatibility key, though both are often the same key.
+_Avoid_: grouping key, group-by key, category
+
 ### Deployment requirements
 
 **Deployment Rule**:
