@@ -1,3 +1,4 @@
+import { useEffect, type Ref } from 'react';
 import type { ReleaseTreeDetailResponseModel } from '../generated/src/models';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDate, formatDateTime } from '../utils/datetime';
@@ -38,8 +39,14 @@ import type { ColorOf } from './useValueColors';
  * tinted area, labelled with the key and value; versions without a value are
  * left unshaded.
  *
- * The chart keeps its natural width and the card scrolls sideways on narrow
- * screens rather than squashing it.
+ * The tree is fitted to the card before it gets here (see fitReleaseTree),
+ * measured through cardRef. The chart keeps its natural width: the card only
+ * scrolls sideways when even the newest column does not fit, or when opened
+ * folded lines widen it.
+ *
+ * Line labels are clipped to one length (clipLineLabel) and the chart keeps
+ * room above the lines for a label of that length, and for the tallest line
+ * any page of it had so far (minBaseline), so paging does not make it jump.
  */
 export function ReleaseTree({
   tree,
@@ -49,6 +56,9 @@ export function ReleaseTree({
   expanded,
   onToggleLines,
   onPage,
+  cardRef,
+  minBaseline,
+  onBaseline,
 }: {
   tree: ReleaseTreeDetailResponseModel;
   colorOf: ColorOf;
@@ -59,15 +69,22 @@ export function ReleaseTree({
   /** Opens or folds the folded lines of the column of this version. */
   onToggleLines: (column: string) => void;
   onPage: (before: string | undefined) => void;
+  /** The card, for measuring the width the tree has. */
+  cardRef?: Ref<HTMLElement>;
+  /** The least baseline: the lowest an earlier page had, so paging keeps the height. */
+  minBaseline?: number;
+  /** Told the baseline the tree is drawn with. */
+  onBaseline?: (baselineY: number) => void;
 }) {
   const { settings } = useUserSettings();
-  const layout = layoutReleaseTree(tree, { expanded });
+  const layout = layoutReleaseTree(tree, { expanded, minBaseline });
+  useEffect(() => onBaseline?.(layout.baselineY), [layout.baselineY]);
   const { LABEL_ANGLE, LABEL_LINE, AXIS_HALF, CHIP_ROW, CHIP_GAP } = TREE_GEOMETRY;
   const baseline = baselineSegments(layout.baselineStart, layout.baselineEnd, layout.gaps);
 
   if (layout.columns.length === 0) {
     return (
-      <section aria-label="Release tree" className="rounded-panel border border-line bg-panel px-5 py-8 text-center text-ui text-muted">
+      <section ref={cardRef} aria-label="Release tree" className="rounded-panel border border-line bg-panel px-5 py-8 text-center text-ui text-muted">
         {tree.newer_releases > 0 ? (
           <>
             No older release versions.{' '}
@@ -83,7 +100,7 @@ export function ReleaseTree({
   }
 
   return (
-    <section aria-label="Release tree" className="overflow-x-auto rounded-panel border border-line bg-panel">
+    <section ref={cardRef} aria-label="Release tree" className="overflow-x-auto rounded-panel border border-line bg-panel">
       <div className="relative" style={{ width: layout.width, height: layout.height }}>
         {layout.shading.flatMap((area) =>
           area.rects.map((r, i) => (
@@ -181,7 +198,7 @@ export function ReleaseTree({
             className={`absolute ${pageButton}`}
             style={{ left: layout.newer.label.x, top: layout.newer.label.y }}
             onClick={() => onPage(layout.newer?.before)}
-            title="Show the six release versions newer than these"
+            title="Show the release versions newer than these"
           >
             {layout.newer.text}
           </button>
@@ -190,9 +207,9 @@ export function ReleaseTree({
           <button
             type="button"
             className={`absolute ${pageButton}`}
-            style={{ left: layout.older.label.x, top: layout.older.label.y }}
+            style={{ right: layout.width - layout.older.label.x, top: layout.older.label.y }}
             onClick={() => onPage(layout.older?.before)}
-            title="Show the next six older release versions"
+            title="Show the release versions older than these"
           >
             {layout.older.text}
           </button>
@@ -226,10 +243,10 @@ export function ReleaseTree({
           <button
             key={line.key}
             type="button"
-            onClick={() => onSelect(line.label.text)}
-            aria-pressed={selection?.version === line.label.text}
-            title={`Pre-release line ${line.name || '(unnamed)'} of ${line.releaseVersion}, newest build ${line.label.text}`}
-            aria-label={`Select ${line.label.text}, the newest build on pre-release line ${line.name || '(unnamed)'} of ${line.releaseVersion}`}
+            onClick={() => onSelect(line.label.version)}
+            aria-pressed={selection?.version === line.label.version}
+            title={`Pre-release line ${line.name || '(unnamed)'} of ${line.releaseVersion}, newest build ${line.label.version}`}
+            aria-label={`Select ${line.label.version}, the newest build on pre-release line ${line.name || '(unnamed)'} of ${line.releaseVersion}`}
             className={`absolute cursor-pointer whitespace-nowrap rounded-chip px-0.5 font-mono text-[11px] hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               onSelectedLine(selection, line.name) ? 'font-semibold text-ink' : 'text-dim-2'
             }`}

@@ -13,12 +13,13 @@
 import type { ReleaseTreeDetailResponseModel } from '../generated/src/models';
 import { shadeAreas, shadeRoom, type ShadeArea } from './releaseTreeShading';
 import { sortedTargets, type TargetValue } from './releaseTreeTargets';
+import { clipLineLabel, LINE_LABEL_MAX } from './releaseTreeLabel';
 
 export type { ShadeArea, ShadeRect } from './releaseTreeShading';
 
 export const TREE_GEOMETRY = {
   /** Horizontal distance between neighbouring pre-release lines of a column. */
-  LANE: 44,
+  LANE: 36,
   /** Vertical distance between neighbouring builds on a line. */
   STEP: 34,
   /** From the baseline up to a line's oldest build. */
@@ -30,9 +31,9 @@ export const TREE_GEOMETRY = {
   /** Half the width set aside under a release dot for its version and caption. */
   AXIS_HALF: 55,
   /** Narrowest a column gets, so neighbouring version captions never touch. */
-  MIN_COLUMN: 150,
+  MIN_COLUMN: 134,
   /** Gap between a column's outermost lines and the next column's caption. */
-  COLUMN_GAP: 40,
+  COLUMN_GAP: 24,
   /** Room under the baseline for the version and its caption. */
   AXIS_ROOM: 64,
   /** Lowest the baseline sits, so an empty tree still has a shape. */
@@ -44,16 +45,21 @@ export const TREE_GEOMETRY = {
   /** Line height of a line label. */
   LABEL_LINE: 14,
   /** Width of the collapsed gap before a pinned column. */
-  GAP: 130,
-  /** Room at the left end of the baseline for the newer releases control. */
-  NEWER_ROOM: 150,
-  /** Length of the dashed stretch of baseline leading to the older releases control. */
-  OLDER_DASH: 60,
+  GAP: 110,
+  /** Length of the dashed stretch of baseline at an end with a paging control. */
+  PAGE_DASH: 40,
   /** Width of one character of a paging control (12px IBM Plex Sans), and its padding. */
   PAGE_CHAR: 7,
   PAGE_PAD: 24,
-  /** From the baseline down to the top of a paging control. */
-  PAGE_DROP: 14,
+  /**
+   * From the baseline down to the top of the paging controls, in a row of
+   * their own under the version captions, so they take no width.
+   */
+  PAGE_DROP: 62,
+  /** Height of the row of paging controls, with the room under it. */
+  PAGE_ROOM: 44,
+  /** Least room between the two paging controls. */
+  PAGE_GAP: 12,
   /** From the top of an older-lines stub to the bottom of its label. */
   STUB_LABEL_GAP: 6,
   /** Width of one character of a value chip (10.5px IBM Plex Mono). */
@@ -155,8 +161,10 @@ export interface StubLayout {
 }
 
 /**
- * A paging control at one end of the baseline, after a dashed stretch of it
- * from x1 to x2. label is the top left of the control.
+ * A paging control at one end of the baseline, which ends in a dashed stretch
+ * from x1 to x2. The control sits in a row under the version captions, lined
+ * up with the outer end of that stretch: label is the top left of the newer
+ * releases control and the top right of the older releases control.
  */
 export interface PagingLayout {
   x1: number;
@@ -188,10 +196,11 @@ export interface LineLayout {
   /** From the top of the line down into its release dot. */
   path: Point[];
   /**
-   * The label: the newest build's full version. x and y are the top left of
-   * its unrotated box; it rotates by -LABEL_ANGLE about its bottom left.
+   * The label: the newest build's version, clipped in the middle when long
+   * (clipLineLabel); version is the full one. x and y are the top left of its
+   * unrotated box; it rotates by -LABEL_ANGLE about its bottom left.
    */
-  label: { text: string; x: number; y: number };
+  label: { text: string; version: string; x: number; y: number };
 }
 
 export interface TreeLayout {
@@ -217,6 +226,11 @@ export interface TreeLayout {
 export interface LayoutOptions {
   /** Versions of the columns whose folded lines are drawn. */
   expanded?: ReadonlySet<string>;
+  /**
+   * The least baseline, to keep the chart as tall as an earlier page of the
+   * same tree so it does not jump when paging.
+   */
+  minBaseline?: number;
 }
 
 const {
@@ -234,11 +248,12 @@ const {
   LABEL_CHAR,
   LABEL_LINE,
   GAP,
-  NEWER_ROOM,
-  OLDER_DASH,
+  PAGE_DASH,
   PAGE_CHAR,
   PAGE_PAD,
   PAGE_DROP,
+  PAGE_ROOM,
+  PAGE_GAP,
   STUB_LABEL_GAP,
   CHIP_CHAR,
   CHIP_PAD,
@@ -272,7 +287,7 @@ function pageWidth(text: string): number {
   return text.length * PAGE_CHAR + PAGE_PAD;
 }
 
-export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expanded }: LayoutOptions = {}): TreeLayout {
+export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expanded, minBaseline = 0 }: LayoutOptions = {}): TreeLayout {
   const columns = tree.columns ?? [];
 
   // Each column's lines as drawn: folded ones only when the column is
@@ -287,12 +302,14 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
     };
   });
 
-  // The baseline sits low enough for the tallest line and its label to fit.
-  let baselineY: number = MIN_BASELINE;
+  // The baseline sits low enough for the tallest line and a label of the
+  // longest length a label is clipped to, whatever the labels on this page,
+  // so a page with longer labels is no taller.
+  const labelRoom = labelReach('x'.repeat(LINE_LABEL_MAX)).up;
+  let baselineY: number = Math.max(MIN_BASELINE, minBaseline);
   for (const { lines, stub } of drawn) {
     for (const line of lines) {
-      const builds = line.builds ?? [];
-      const rise = FIRST_BUILD + (builds.length - 1) * STEP + LABEL_GAP + labelReach(builds[builds.length - 1].version).up;
+      const rise = FIRST_BUILD + ((line.builds ?? []).length - 1) * STEP + LABEL_GAP + labelRoom;
       baselineY = Math.max(baselineY, Math.ceil(PAD + rise));
     }
     if (stub) baselineY = Math.max(baselineY, Math.ceil(PAD + FIRST_BUILD + STUB_LABEL_GAP + labelReach(stub.text).up));
@@ -303,12 +320,11 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
   const gaps: GapLayout[] = [];
   const stubs: StubLayout[] = [];
   const chips = new ChipPlacer();
-  const pageY = baselineY + PAGE_DROP;
   let newer: PagingLayout | undefined;
   if (tree.newer_releases > 0) {
-    newer = { x1: PAD, x2: PAD + NEWER_ROOM - COLUMN_GAP / 2, text: '← newer releases', label: { x: PAD, y: pageY }, before: tree.newer_before };
+    newer = { x1: PAD, x2: PAD + PAGE_DASH, text: '← newer releases', label: { x: PAD, y: 0 }, before: tree.newer_before };
   }
-  let left: number = newer ? PAD + NEWER_ROOM : PAD;
+  let left: number = newer ? newer.x2 : PAD;
   let right: number = PAD;
   columns.forEach((column, i) => {
     if (column.hidden_releases > 0) {
@@ -343,8 +359,8 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
       const end = { x: cx, y: baselineY };
       const path = lx === cx ? [{ x: lx, y: topY }, end] : [{ x: lx, y: topY }, { x: lx, y: baselineY - FORK }, end];
       const newest = builds[builds.length - 1].version;
-      const label = { text: newest, x: lx - 4, y: topY - LABEL_GAP - LABEL_LINE };
-      right = Math.max(right, label.x + labelReach(newest).right);
+      const label = { text: clipLineLabel(newest), version: newest, x: lx - 4, y: topY - LABEL_GAP - LABEL_LINE };
+      right = Math.max(right, label.x + labelReach(label.text).right);
       columnLines.push({
         key: `${column.version}/${line.release_version}/${line.name}`,
         name: line.name,
@@ -405,8 +421,10 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
     const count = tree.older_releases;
     const x1 = left - COLUMN_GAP;
     const text = `${count} older ${count === 1 ? 'release' : 'releases'} →`;
-    older = { x1, x2: x1 + OLDER_DASH, text, label: { x: x1 + 10, y: pageY }, count, before: tree.older_before };
-    end = Math.max(end, older.x2, older.label.x + pageWidth(text));
+    // Right-aligned under the end of the baseline, clear of the newer control.
+    const x2 = Math.max(x1 + PAGE_DASH, (newer ? newer.label.x + pageWidth(newer.text) + PAGE_GAP : PAD) + pageWidth(text));
+    older = { x1, x2, text, label: { x: x2, y: 0 }, count, before: tree.older_before };
+    end = Math.max(end, older.x2);
   }
   const width = Math.ceil(end + PAD);
   const shading = shadeAreas(
@@ -417,9 +435,15 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
     baselineY,
   );
 
+  // The paging controls go under the captions, and under any shading there.
+  const axisRoom = Math.max(AXIS_ROOM, shadeRoom(shading));
+  const pageY = baselineY + Math.max(PAGE_DROP, shadeRoom(shading));
+  if (newer) newer.label.y = pageY;
+  if (older) older.label.y = pageY;
+
   return {
     width,
-    height: baselineY + Math.max(AXIS_ROOM, shadeRoom(shading)),
+    height: newer || older ? Math.max(baselineY + axisRoom, pageY + PAGE_ROOM) : baselineY + axisRoom,
     baselineY,
     columns: columnLayouts,
     lines: lineLayouts,
@@ -453,7 +477,7 @@ class ChipPlacer {
   private segments: [Point, Point][] = [];
   private placed: Rect[] = [];
 
-  avoidLine(line: Pick<LineLayout, 'path' | 'label'>): void {
+  avoidLine(line: { path: Point[]; label: { text: string; x: number; y: number } }): void {
     for (let i = 1; i < line.path.length; i++) this.segments.push([line.path[i - 1], line.path[i]]);
     // The label's two long edges, rotated about its bottom left.
     const length = line.label.text.length * LABEL_CHAR;

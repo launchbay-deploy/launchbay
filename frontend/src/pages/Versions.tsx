@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useMemo, FormEvent } from 'react';
 import { useParams, useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { applicationsApi, versionsApi } from '../api/config';
 import type { VersionListResponseModel, ApplicationDetailResponseModel, ReleaseTreeDetailResponseModel } from '../generated/src/models';
@@ -15,6 +15,8 @@ import { versionTypeIsSemver } from '../app/versionTags';
 import { ReleaseTree } from '../app/ReleaseTree';
 import { ReleaseTreeLegend, SelectedVersionPanel } from '../app/ReleaseTreePanel';
 import { resolveSelection } from '../app/releaseTreeSelection';
+import { fitReleaseTree } from '../app/releaseTreeFit';
+import { useElementWidth } from '../app/useElementWidth';
 import { useApplication } from '../app/ApplicationContext';
 
 interface VersionFormData {
@@ -85,11 +87,25 @@ export default function Versions() {
     setSearch(next);
   };
 
+  // The tree as drawn: the endpoint's window, less its oldest columns when
+  // they do not fit the card's width (see fitReleaseTree). It is fitted with
+  // every column's folded lines folded, the default view; opening them may
+  // make the card scroll.
+  const [treeCard, treeCardWidth] = useElementWidth<HTMLElement>();
+  // The lowest baseline the tree had on any page of this application, so
+  // paging keeps the chart's height.
+  const [treeBaseline, setTreeBaseline] = useState(0);
+  useEffect(() => setTreeBaseline(0), [applicationId]);
+  const shownTree = useMemo(
+    () => (releaseTree && treeCardWidth !== undefined ? fitReleaseTree(releaseTree, treeCardWidth) : releaseTree),
+    [releaseTree, treeCardWidth],
+  );
+
   // The version selected on the tree, also in the URL (&version=<full
   // version>) so a link opens the tree with it selected. Nothing is selected
   // until a dot or line label is. Selecting replaces the history entry, so
   // Back leaves the tree rather than stepping through every selection.
-  const selection = releaseTree ? resolveSelection(releaseTree, search.get('version')) : undefined;
+  const selection = shownTree ? resolveSelection(shownTree, search.get('version')) : undefined;
   const selectVersion = (version: string): void => {
     const next = new URLSearchParams(search);
     next.set('version', version);
@@ -97,7 +113,8 @@ export default function Versions() {
   };
 
   // Paging keeps the selection while the new window still draws it, and
-  // otherwise clears it once that window has loaded.
+  // otherwise clears it once that window has loaded. So does a narrower card
+  // leaving the selected version's column out.
   const showPage = (page: string | undefined): void => {
     const next = new URLSearchParams(search);
     if (page) next.set('before', page);
@@ -106,12 +123,12 @@ export default function Versions() {
   };
   const selectedVersion = search.get('version');
   useEffect(() => {
-    if (releaseTree && selectedVersion && !resolveSelection(releaseTree, selectedVersion)) {
+    if (shownTree && selectedVersion && !resolveSelection(shownTree, selectedVersion)) {
       const next = new URLSearchParams(search);
       next.delete('version');
       setSearch(next, { replace: true });
     }
-  }, [releaseTree]);
+  }, [shownTree]);
 
   // A column's folded lines are open when the user opened them, or, until
   // the user folds them, when the selected build is on one of them.
@@ -331,10 +348,13 @@ export default function Versions() {
         </Card>
       )}
 
-      {showTree && releaseTree && (
+      {showTree && shownTree && (
         <div className="flex flex-col gap-5">
           <ReleaseTree
-            tree={releaseTree}
+            tree={shownTree}
+            cardRef={treeCard}
+            minBaseline={treeBaseline}
+            onBaseline={(y) => setTreeBaseline((lowest) => Math.max(lowest, y))}
             colorOf={colorOf}
             selection={selection}
             onSelect={selectVersion}
@@ -342,11 +362,11 @@ export default function Versions() {
             onToggleLines={toggleLines}
             onPage={showPage}
           />
-          {(releaseTree.columns ?? []).length > 0 && (
+          {(shownTree.columns ?? []).length > 0 && (
             <div className="flex flex-wrap gap-5">
               {selection ? (
                 <SelectedVersionPanel
-                  tree={releaseTree}
+                  tree={shownTree}
                   selection={selection}
                   colorOf={colorOf}
                   deployPath={`/orgs/${orgSlug}/application-groups/${appGroupId}/applications/${applicationId}/new-deploy`}
@@ -360,7 +380,7 @@ export default function Versions() {
                   Select a dot or a line label to see that version here.
                 </section>
               )}
-              <ReleaseTreeLegend shadingKey={releaseTree.shading_key} start={(releaseTree.columns ?? []).some((c) => c.start)} />
+              <ReleaseTreeLegend shadingKey={shownTree.shading_key} start={(shownTree.columns ?? []).some((c) => c.start)} />
             </div>
           )}
         </div>

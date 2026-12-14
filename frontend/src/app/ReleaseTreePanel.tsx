@@ -147,8 +147,8 @@ export function ReleaseTreeLegend({ shadingKey, start = false }: { shadingKey?: 
       )}
       <p className="m-0 text-ui-sm leading-normal text-dim-2">
         The line along the bottom is the release versions, newest on the left. Each pre-release line branches from its base release, the
-        release before the one it will become, its builds stacked oldest at the bottom. It shows six releases at a time: older and
-        newer ones are a click away at either end of the line.
+        release before the one it will become, its builds stacked oldest at the bottom. It shows up to six releases at a time, as many
+        as fit: older and newer ones are a click away at either end of the line.
       </p>
     </section>
   );
