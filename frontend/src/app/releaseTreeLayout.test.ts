@@ -17,13 +17,13 @@ function build(version: string) {
   return { id: `id-${version}`, version, created_at: at, live_on: live[version] ?? [] };
 }
 
-function column(version: string, lines: [name: string, becomes: string, builds: string[]][], released = true): ReleaseTreeColumn {
+function column(version: string, lines: [name: string, becomes: string, builds: string[], folded?: boolean][], released = true): ReleaseTreeColumn {
   return {
     version,
     released,
     release: released ? build(version) : undefined,
     metadata_variants: [],
-    lines: lines.map(([name, release_version, builds]) => ({ name, release_version, builds: builds.map(build) })),
+    lines: lines.map(([name, release_version, builds, folded = false]) => ({ name, release_version, builds: builds.map(build), folded })),
     pinned: false,
     hidden_releases: 0,
   };
@@ -34,7 +34,7 @@ function pinned(c: ReleaseTreeColumn, hidden: number): ReleaseTreeColumn {
 }
 
 function tree(...columns: ReleaseTreeColumn[]): ReleaseTreeDetailResponseModel {
-  return { columns };
+  return { columns, older_releases: 0, newer_releases: 0 };
 }
 
 const { LANE, STEP, CHIP_ROW } = TREE_GEOMETRY;
@@ -141,7 +141,7 @@ describe('layoutReleaseTree', () => {
   });
 
   it('lays out an empty tree', () => {
-    const layout = layoutReleaseTree({ columns: null });
+    const layout = layoutReleaseTree({ columns: null, older_releases: 0, newer_releases: 0 });
     expect(layout.columns).toEqual([]);
     expect(layout.lines).toEqual([]);
   });
@@ -270,3 +270,107 @@ describe('layoutReleaseTree pinned columns', () => {
   });
 });
 
+
+describe('layoutReleaseTree folded lines', () => {
+  const busy = () =>
+    column('1.4.0', [
+      ['fresh', '1.4.1', ['1.4.1-fresh.1', '1.4.1-fresh.2']],
+      ['stale-a', '1.4.1', ['1.4.1-stale-a.1'], true],
+      ['recent', '1.4.1', ['1.4.1-recent.1']],
+      ['stale-b', '1.4.1', ['1.4.1-stale-b.1'], true],
+    ]);
+
+  it('leaves folded lines out and puts a stub counting them right of the lines that stay', () => {
+    const layout = layoutReleaseTree(tree(busy(), column('1.3.0', [])));
+
+    expect(layout.lines.map((l) => l.name)).toEqual(['fresh', 'recent']);
+    expect(layout.stubs).toHaveLength(1);
+    const [stub] = layout.stubs;
+    expect(stub).toMatchObject({ column: '1.4.0', count: 2, expanded: false });
+    expect(stub.label.text).toBe('+2 older lines');
+    const col = layout.columns[0];
+    // The stub takes the next lane and angles into the release dot like a line.
+    expect(stub.path[0].x - layout.lines[1].builds[0].x).toBe(LANE);
+    expect(stub.path[stub.path.length - 1]).toEqual({ x: col.x, y: layout.baselineY });
+    expect(stub.path[0].y).toBeLessThan(layout.baselineY);
+    // Centred with the lines that stay.
+    expect(col.x).toBe((layout.lines[0].builds[0].x + stub.path[0].x) / 2);
+    expect(stub.label.x + 50).toBeLessThan(layout.columns[1].x);
+  });
+
+  it('draws every line of an expanded column, with the stub to fold them again', () => {
+    const layout = layoutReleaseTree(tree(busy()), { expanded: new Set(['1.4.0']) });
+
+    expect(layout.lines.map((l) => l.name)).toEqual(['fresh', 'stale-a', 'recent', 'stale-b']);
+    const [stub] = layout.stubs;
+    expect(stub).toMatchObject({ count: 2, expanded: true });
+    expect(stub.label.text).toBe('Fold 2 older lines');
+    expect(stub.path[0].x).toBeGreaterThan(Math.max(...layout.lines.map((l) => l.builds[0].x)));
+  });
+
+  it('says line, not lines, for one', () => {
+    const layout = layoutReleaseTree(tree(column('1.4.0', [['stale', '1.4.1', ['1.4.1-stale.1'], true]])));
+
+    expect(layout.lines).toEqual([]);
+    expect(layout.stubs[0].label.text).toBe('+1 older line');
+    expect(layout.stubs[0].path.every((p) => p.x === layout.columns[0].x)).toBe(true);
+  });
+
+  it('has no stub where nothing is folded', () => {
+    const layout = layoutReleaseTree(tree(column('1.4.0', [['fresh', '1.4.1', ['1.4.1-fresh.1']]])));
+    expect(layout.stubs).toEqual([]);
+  });
+});
+
+describe('layoutReleaseTree paging', () => {
+  it('puts the older releases control at the right end of the baseline', () => {
+    const t = { ...tree(column('1.0.13', []), column('1.0.8', [['a', '1.0.9', ['1.0.9-a.1']]])), older_releases: 8, older_before: '1.0.8' };
+    const layout = layoutReleaseTree(t);
+
+    expect(layout.older).toMatchObject({ count: 8, before: '1.0.8', text: '8 older releases →' });
+    const older = layout.older!;
+    const last = layout.columns[1].x;
+    // A dashed stretch of baseline leads from the last column to the control.
+    expect(older.x1).toBeGreaterThan(last);
+    expect(older.x2).toBeGreaterThan(older.x1);
+    expect(layout.baselineEnd).toBe(older.x1);
+    expect(older.label.x).toBeGreaterThan(last + TREE_GEOMETRY.AXIS_HALF);
+    expect(older.label.y).toBeGreaterThan(layout.baselineY);
+    expect(layout.width).toBeGreaterThan(older.label.x + 100);
+    expect(layout.newer).toBeUndefined();
+  });
+
+  it('says release, not releases, for one', () => {
+    const layout = layoutReleaseTree({ ...tree(column('1.0.1', [])), older_releases: 1, older_before: '1.0.1' });
+    expect(layout.older?.text).toBe('1 older release →');
+  });
+
+  it('puts the newer releases control at the left end and moves the columns over for it', () => {
+    const first = layoutReleaseTree(tree(column('1.0.7', [])));
+    const paged = layoutReleaseTree({ ...tree(column('1.0.7', [])), newer_releases: 6 });
+
+    expect(paged.newer).toMatchObject({ text: '← newer releases', before: undefined });
+    const newer = paged.newer!;
+    expect(newer.label.x).toBe(TREE_GEOMETRY.PAD);
+    expect(newer.x2).toBeLessThan(paged.columns[0].x - TREE_GEOMETRY.AXIS_HALF);
+    expect(paged.baselineStart).toBe(newer.x2);
+    expect(paged.columns[0].x).toBeGreaterThan(first.columns[0].x);
+    expect(first.baselineStart).toBe(TREE_GEOMETRY.PAD);
+  });
+
+  it('carries the before that goes back a page', () => {
+    const layout = layoutReleaseTree({ ...tree(column('1.0.1', [])), newer_releases: 12, newer_before: '1.0.14' });
+    expect(layout.newer?.before).toBe('1.0.14');
+  });
+
+  it('puts a gap before the window when a pinned newer column comes first', () => {
+    live = { '1.0.19': [prodUS] };
+    const layout = layoutReleaseTree({
+      ...tree(pinned(column('1.0.19', []), 0), { ...column('1.0.11', []), hidden_releases: 7 }),
+      newer_releases: 8,
+    });
+
+    expect(layout.gaps.map((g) => g.hidden)).toEqual([7]);
+    expect(layout.gaps[0].x1).toBeGreaterThan(layout.columns[0].x);
+  });
+});

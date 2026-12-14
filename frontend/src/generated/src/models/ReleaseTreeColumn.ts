@@ -35,7 +35,7 @@ import {
  */
 export interface ReleaseTreeColumn {
     /**
-     * On a pinned column, how many release versions the collapsed gap between it and the column before it hides; 0 otherwise
+     * How many release versions the collapsed gap between this column and the column before it hides: before a pinned column, or before the window after a pinned newer column. 0 for the first column and within the window
      * @type {number}
      * @memberof ReleaseTreeColumn
      */
@@ -53,7 +53,7 @@ export interface ReleaseTreeColumn {
      */
     metadata_variants: Array<ReleaseTreeBuild> | null;
     /**
-     * True for a column older than the newest six releases that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap
+     * True for a column outside the window, newer or older, that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap
      * @type {boolean}
      * @memberof ReleaseTreeColumn
      */

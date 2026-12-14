@@ -39,6 +39,30 @@ export interface ReleaseTreeDetailResponseModel {
      * @memberof ReleaseTreeDetailResponseModel
      */
     columns: Array<ReleaseTreeColumn> | null;
+    /**
+     * The before that shows the next six newer release versions; absent when that is the first page, which takes no before
+     * @type {string}
+     * @memberof ReleaseTreeDetailResponseModel
+     */
+    newer_before?: string;
+    /**
+     * How many release versions are newer than the window; 0 on the first page
+     * @type {number}
+     * @memberof ReleaseTreeDetailResponseModel
+     */
+    newer_releases: number;
+    /**
+     * The before that shows the next six older release versions; absent when there are none
+     * @type {string}
+     * @memberof ReleaseTreeDetailResponseModel
+     */
+    older_before?: string;
+    /**
+     * How many release versions are older than the window
+     * @type {number}
+     * @memberof ReleaseTreeDetailResponseModel
+     */
+    older_releases: number;
 }
 
 /**
@@ -46,6 +70,8 @@ export interface ReleaseTreeDetailResponseModel {
  */
 export function instanceOfReleaseTreeDetailResponseModel(value: object): value is ReleaseTreeDetailResponseModel {
     if (!('columns' in value) || value['columns'] === undefined) return false;
+    if (!('newer_releases' in value) || value['newer_releases'] === undefined) return false;
+    if (!('older_releases' in value) || value['older_releases'] === undefined) return false;
     return true;
 }
 
@@ -61,6 +87,10 @@ export function ReleaseTreeDetailResponseModelFromJSONTyped(json: any, ignoreDis
         
         '__schema': json['$schema'] == null ? undefined : json['$schema'],
         'columns': (json['columns'] == null ? null : (json['columns'] as Array<any>).map(ReleaseTreeColumnFromJSON)),
+        'newer_before': json['newer_before'] == null ? undefined : json['newer_before'],
+        'newer_releases': json['newer_releases'],
+        'older_before': json['older_before'] == null ? undefined : json['older_before'],
+        'older_releases': json['older_releases'],
     };
 }
 
@@ -76,6 +106,10 @@ export function ReleaseTreeDetailResponseModelToJSONTyped(value?: Omit<ReleaseTr
     return {
         
         'columns': (value['columns'] == null ? null : (value['columns'] as Array<any>).map(ReleaseTreeColumnToJSON)),
+        'newer_before': value['newer_before'],
+        'newer_releases': value['newer_releases'],
+        'older_before': value['older_before'],
+        'older_releases': value['older_releases'],
     };
 }
 

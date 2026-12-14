@@ -4,7 +4,9 @@ import (
 	"context"
 	"launchbay/ent"
 	"launchbay/internal/dto"
+	"launchbay/internal/errors"
 	"launchbay/internal/logic"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -12,7 +14,12 @@ import (
 // GetReleaseTree lays the application's published versions out as a release
 // tree under its Ordering Rule, with the deploy targets each is live on. Every
 // published version is loaded, since semver order cannot be expressed in SQL.
-func (s *versionService) GetReleaseTree(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID) (*dto.ReleaseTreeDetailResponseModel, error) {
+//
+// before, when not empty, pages the window back to the release versions older
+// than it; it must be a release version under the application's Ordering
+// Rule, or it is refused with a validation error. Lines fold
+// relative to the current time.
+func (s *versionService) GetReleaseTree(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, before string) (*dto.ReleaseTreeDetailResponseModel, error) {
 	org, err := s.orgRepo.GetByPublicID(ctx, orgPublicID)
 	if err != nil {
 		return nil, err
@@ -40,12 +47,29 @@ func (s *versionService) GetReleaseTree(ctx context.Context, orgPublicID uuid.UU
 	}
 
 	rule := orderingRuleOf(app)
-	tree := logic.BuildReleaseTree(versions, rule, logic.LiveDeployTargets(checker, current))
+	view := logic.ReleaseTreeView{Now: time.Now()}
+	if before != "" {
+		view.Before, err = logic.ParseReleaseTreeBefore(rule, before)
+		if err != nil {
+			return nil, errors.NewValidationErrorf("before %q is not a release version of this application", before)
+		}
+	}
+	tree := logic.BuildReleaseTree(versions, rule, logic.LiveDeployTargets(checker, current), view)
 	return releaseTreeDTO(tree, rule), nil
 }
 
 func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule) *dto.ReleaseTreeDetailResponseModel {
-	response := &dto.ReleaseTreeDetailResponseModel{Columns: make([]dto.ReleaseTreeColumn, len(tree.Columns))}
+	response := &dto.ReleaseTreeDetailResponseModel{
+		Columns:       make([]dto.ReleaseTreeColumn, len(tree.Columns)),
+		OlderReleases: tree.OlderReleases,
+		NewerReleases: tree.NewerReleases,
+	}
+	if tree.OlderBefore != "" {
+		response.OlderBefore = rule.Prefix + tree.OlderBefore
+	}
+	if tree.NewerBefore != "" {
+		response.NewerBefore = rule.Prefix + tree.NewerBefore
+	}
 	for i, c := range tree.Columns {
 		column := dto.ReleaseTreeColumn{
 			Version:          rule.Prefix + c.Core,
@@ -65,6 +89,7 @@ func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule) *dto.Releas
 				Name:           l.Name,
 				ReleaseVersion: rule.Prefix + l.ReleaseCore,
 				Builds:         releaseTreeBuilds(tree, l.Builds),
+				Folded:         l.Folded,
 			}
 		}
 		response.Columns[i] = column

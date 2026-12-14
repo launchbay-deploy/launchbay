@@ -2,10 +2,12 @@ package logic
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"launchbay/ent"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Masterminds/semver/v3"
 )
@@ -14,12 +16,52 @@ import (
 // shows on its baseline.
 const ReleaseTreeWindow = 6
 
+// ReleaseTreeFoldAfter is how long a pre-release line goes without a new
+// build before it folds away into its base release's stub.
+const ReleaseTreeFoldAfter = 14 * 24 * time.Hour
+
+// ReleaseTreeView is which part of the release tree to lay out, and when.
+type ReleaseTreeView struct {
+	// Before pages the window back: when set, it holds the ReleaseTreeWindow
+	// newest release versions strictly older than Before's release version.
+	// Nil is the first page, the newest release versions.
+	Before *semver.Version
+	// Now is the time folding is measured from. Lines with no build in the
+	// ReleaseTreeFoldAfter before it fold. The zero time folds nothing.
+	Now time.Time
+}
+
+// ErrInvalidReleaseTreeBefore is returned for a before that is not a release
+// version under the Ordering Rule.
+var ErrInvalidReleaseTreeBefore = errors.New("before must be a release version")
+
+// ParseReleaseTreeBefore reads before as the release version a page of the
+// release tree ends before: prefix as the Ordering Rule has it, build metadata
+// allowed and set aside, no pre-release part. It need not exist.
+func ParseReleaseTreeBefore(rule OrderingRule, before string) (*semver.Version, error) {
+	parsed := rule.ParseVersion(before)
+	if parsed == nil || parsed.Prerelease() != "" {
+		return nil, ErrInvalidReleaseTreeBefore
+	}
+	return parsed, nil
+}
+
 // ReleaseTree is an application's versions laid out as a release tree: a
 // baseline of release versions, newest first, with the pre-release lines that
 // branch from each.
 type ReleaseTree struct {
 	Columns []ReleaseColumn
-	live    LiveTargets
+	// OlderReleases is how many release versions are older than the window.
+	OlderReleases int
+	// OlderBefore is the before of the next older page: the core of the
+	// window's oldest release version. Empty when OlderReleases is 0.
+	OlderBefore string
+	// NewerReleases is how many release versions are newer than the window.
+	NewerReleases int
+	// NewerBefore is the before of the next newer page, the core of the
+	// release version above it; empty when that page is the first page.
+	NewerBefore string
+	live        LiveTargets
 }
 
 // LiveTargets are the deploy targets versions are the current version of, by
@@ -78,8 +120,10 @@ type ReleaseColumn struct {
 	// holds a live version: its release version, one of its metadata
 	// variants, or a build on one of its lines.
 	Pinned bool
-	// HiddenReleasesBefore is, on a pinned column, how many release versions
-	// the collapsed gap between it and the column before it hides.
+	// HiddenReleasesBefore is how many release versions the collapsed gap
+	// between this column and the column before it hides: before a pinned
+	// column, or before the window when a pinned column newer than it comes
+	// first. 0 for the first column and within the window.
 	HiddenReleasesBefore int
 }
 
@@ -99,6 +143,10 @@ type PreReleaseLine struct {
 	ReleaseCore string
 	// Builds are the line's versions, oldest first by the Ordering Rule.
 	Builds []*ent.Version
+	// Folded is set on a line with no build created in the
+	// ReleaseTreeFoldAfter before the view's Now and no live build: it is
+	// drawn folded into its base release's "+N older lines" stub.
+	Folded bool
 }
 
 // Newest is the line's newest build.
@@ -159,16 +207,19 @@ type lineKey struct {
 // BuildReleaseTree lays out versions as a release tree under rule.
 //
 // Versions that do not parse as semver under rule are left out, so under
-// creation order the tree is empty. The baseline holds the newest
-// ReleaseTreeWindow release versions, plus the base releases that were never
-// released but have pre-release lines and fall among them (see windowCores). Each pre-release
-// line hangs from its base release (see baseReleaseOf); lines whose base
-// release falls outside the window, or who have none, are not drawn.
+// creation order the tree is empty. The baseline holds a window of
+// ReleaseTreeWindow release versions, the newest or, with view.Before, the
+// newest older than it, plus the base releases that were never released but
+// have pre-release lines and fall among them (see windowCores). Each
+// pre-release line hangs from its base release (see baseReleaseOf); lines
+// whose base release falls outside the window, or who have none, are not
+// drawn.
 //
-// Columns outside the window that hold a version live on a deploy target are
-// pinned: shown after the window, each after a collapsed gap counting the
-// release versions left out between it and the column before it.
-func BuildReleaseTree(versions []*ent.Version, rule OrderingRule, live LiveTargets) ReleaseTree {
+// Columns outside the window, newer or older, that hold a version live on a
+// deploy target are pinned: shown whatever the window, each after a collapsed
+// gap counting the release versions left out between it and the column before
+// it. Lines with no recent build fold unless live (see PreReleaseLine.Folded).
+func BuildReleaseTree(versions []*ent.Version, rule OrderingRule, live LiveTargets, view ReleaseTreeView) ReleaseTree {
 	ordered := OrderVersions(versions, rule)
 
 	// Newest first, so the first version seen for a core is its release.
@@ -219,11 +270,19 @@ func BuildReleaseTree(versions []*ent.Version, rule OrderingRule, live LiveTarge
 		}
 		line := lines[key]
 		slices.Reverse(line.Builds) // oldest first
+		line.Folded = isStale(line.Builds, view.Now) && !slices.ContainsFunc(line.Builds, live.isLive)
 		col.Lines = append(col.Lines, *line)
 	}
 
 	tree := ReleaseTree{Columns: []ReleaseColumn{}, live: live}
-	shown := windowCores(columns, releaseCores)
+	var shown []core
+	shown, tree.NewerReleases, tree.OlderReleases = windowCores(columns, releaseCores, view.Before)
+	if tree.OlderReleases > 0 {
+		tree.OlderBefore = releaseCores[tree.NewerReleases+ReleaseTreeWindow-1].String()
+	}
+	if tree.NewerReleases > ReleaseTreeWindow {
+		tree.NewerBefore = releaseCores[tree.NewerReleases-ReleaseTreeWindow-1].String()
+	}
 	inWindow := map[core]bool{}
 	for _, c := range shown {
 		inWindow[c] = true
@@ -237,7 +296,7 @@ func BuildReleaseTree(versions []*ent.Version, rule OrderingRule, live LiveTarge
 	slices.SortFunc(shown, func(a, b core) int { return compareCores(b, a) })
 	for i, c := range shown {
 		col := columns[c]
-		if col.Pinned {
+		if i > 0 {
 			col.HiddenReleasesBefore = releasesBetween(releaseCores, shown[i-1], c)
 		}
 		// The line with the most builds goes first; lineOrder already put the
@@ -253,13 +312,23 @@ func BuildReleaseTree(versions []*ent.Version, rule OrderingRule, live LiveTarge
 	return tree
 }
 
+func (live LiveTargets) isLive(v *ent.Version) bool {
+	return len(live[v.ID]) > 0
+}
+
 // holdsLive reports whether any of the column's versions is live.
 func (c *ReleaseColumn) holdsLive(live LiveTargets) bool {
-	isLive := func(v *ent.Version) bool { return len(live[v.ID]) > 0 }
-	if c.Release != nil && isLive(c.Release) || slices.ContainsFunc(c.MetadataVariants, isLive) {
+	if c.Release != nil && live.isLive(c.Release) || slices.ContainsFunc(c.MetadataVariants, live.isLive) {
 		return true
 	}
-	return slices.ContainsFunc(c.Lines, func(l PreReleaseLine) bool { return slices.ContainsFunc(l.Builds, isLive) })
+	return slices.ContainsFunc(c.Lines, func(l PreReleaseLine) bool { return slices.ContainsFunc(l.Builds, live.isLive) })
+}
+
+// isStale reports whether no build was created in the ReleaseTreeFoldAfter
+// before now. Creation, not the Ordering Rule, says how recent a build is.
+func isStale(builds []*ent.Version, now time.Time) bool {
+	cutoff := now.Add(-ReleaseTreeFoldAfter)
+	return !slices.ContainsFunc(builds, func(v *ent.Version) bool { return !v.CreatedAt.Before(cutoff) })
 }
 
 // releasesBetween counts the existing release versions strictly between newer
@@ -290,22 +359,36 @@ func baseReleaseOf(release core, existing []core) (core, bool) {
 	return core{}, false
 }
 
-// windowCores picks the columns the tree shows, newest first: the newest
-// ReleaseTreeWindow existing release versions, and the never-released base
-// releases newer than the oldest of them. A never-released base release below
-// that belongs with the older releases, unless there are none: then it is
+// windowCores picks the columns the tree shows, newest first, and counts the
+// release versions newer and older than the window. The window is the newest
+// ReleaseTreeWindow existing release versions older than before (all when
+// before is nil), and the never-released base releases between the oldest of
+// them and before. So every column belongs to exactly one page: a
+// never-released base release goes with the release versions above it, down
+// to the next existing one. A never-released base release below the window's
+// oldest belongs with the older releases, unless there are none: then it is
 // shown too.
-func windowCores(columns map[core]*ReleaseColumn, releaseCores []core) []core {
-	var lowest *core // oldest release in the window, when older ones are left out
-	if len(releaseCores) > ReleaseTreeWindow {
-		lowest = &releaseCores[ReleaseTreeWindow-1]
+func windowCores(columns map[core]*ReleaseColumn, releaseCores []core, before *semver.Version) (shown []core, newer, older int) {
+	var upper *core
+	if before != nil {
+		c := coreOf(before)
+		upper = &c
+		for newer < len(releaseCores) && compareCores(releaseCores[newer], c) >= 0 {
+			newer++
+		}
 	}
-	shown := []core{}
+	candidates := releaseCores[newer:]
+	var lowest *core // oldest release in the window, when older ones are left out
+	if len(candidates) > ReleaseTreeWindow {
+		lowest = &candidates[ReleaseTreeWindow-1]
+		older = len(candidates) - ReleaseTreeWindow
+	}
+	shown = []core{}
 	for c := range columns {
-		if lowest == nil || compareCores(c, *lowest) >= 0 {
+		if (upper == nil || compareCores(c, *upper) < 0) && (lowest == nil || compareCores(c, *lowest) >= 0) {
 			shown = append(shown, c)
 		}
 	}
 	slices.SortFunc(shown, func(a, b core) int { return compareCores(b, a) })
-	return shown
+	return shown, newer, older
 }

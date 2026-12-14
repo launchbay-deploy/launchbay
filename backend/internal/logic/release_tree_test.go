@@ -32,7 +32,7 @@ func TestReleaseTreeShowsTheSixNewestReleasesNewestFirst(t *testing.T) {
 		version("1.10.0", 4),
 		version("1.3.0", 5),
 		version("1.4.0", 6),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.10.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1"}, columnCores(tree))
 	for _, c := range tree.Columns {
@@ -91,7 +91,7 @@ func TestReleaseTreeHangsAPatchPreReleaseFromItsPatchPredecessor(t *testing.T) {
 		version("1.4.1-feat-c.1", 1),
 		version("1.4.1-feat-c.2", 2),
 		version("1.4.1-rc.1", 3),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.4.0"}, columnCores(tree))
 	assert.Equal(t, []string{
@@ -105,7 +105,7 @@ func TestReleaseTreeDrawsAMissingBaseReleaseAsNeverReleased(t *testing.T) {
 	tree := BuildReleaseTree([]*ent.Version{
 		version("1.4.0", 0),
 		version("1.4.2-feat-a.1", 1),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.4.1", "1.4.0"}, columnCores(tree))
 	missing := columnOf(t, tree, "1.4.1")
@@ -124,7 +124,7 @@ func TestReleaseTreeHangsAPatchZeroPreReleaseFromTheNewestOlderRelease(t *testin
 		version("2.0.0-rc.1", 4), // older than 2.0.0 itself
 		version("2.1.0-beta.1", 5),
 		version("1.11.0-feat-a.1", 6),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	// Equal-length lines keep the one with the newest build first.
 	assert.Equal(t, []string{
@@ -139,7 +139,7 @@ func TestReleaseTreeLeavesOutAPatchZeroPreReleaseWithNoOlderRelease(t *testing.T
 	tree := BuildReleaseTree([]*ent.Version{
 		version("1.0.0-rc.1", 0),
 		version("1.0.0-rc.2", 1),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Empty(t, tree.Columns)
 }
@@ -151,7 +151,7 @@ func TestReleaseTreeSameLineNameOnAnotherReleaseIsAnotherLine(t *testing.T) {
 		version("1.4.1-feat-c.1", 1),
 		version("1.4.1", 2),
 		version("1.4.2-feat-c.2", 3),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"feat-c→1.4.2: 1.4.2-feat-c.2"}, linesOf(tree, "1.4.1"))
 	assert.Equal(t, []string{"feat-c→1.4.1: 1.4.1-feat-c.1"}, linesOf(tree, "1.4.0"))
@@ -163,7 +163,7 @@ func TestReleaseTreeOrdersBuildsOldestFirstByTheOrderingRule(t *testing.T) {
 		version("1.4.1-feat-c.10", 1),
 		version("1.4.1-feat-c.9", 2),
 		version("1.4.1-feat-c.1.2", 3),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"feat-c→1.4.1: 1.4.1-feat-c.1.2, 1.4.1-feat-c.9, 1.4.1-feat-c.10"}, linesOf(tree, "1.4.0"))
 	line := columnOf(t, tree, "1.4.0").Lines[0]
@@ -180,7 +180,7 @@ func TestReleaseTreePutsTheLineWithTheMostBuildsFirst(t *testing.T) {
 		version("1.4.1-long.3", 4),
 		version("1.4.1-mid.1", 5),
 		version("1.4.1-mid.2", 6),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	got := linesOf(tree, "1.4.0")
 	require.Len(t, got, 3)
@@ -195,14 +195,14 @@ func TestReleaseTreeLeavesOutUnparsableVersions(t *testing.T) {
 		version("nightly-2026-01-01", 1),
 		version("1.4.1-feat-c.1", 2),
 		version("not.a.version-x", 3),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.4.0"}, columnCores(tree))
 	assert.Equal(t, []string{"feat-c→1.4.1: 1.4.1-feat-c.1"}, linesOf(tree, "1.4.0"))
 }
 
 func TestReleaseTreeIsEmptyUnderCreationOrder(t *testing.T) {
-	tree := BuildReleaseTree([]*ent.Version{version("1.4.0", 0), version("1.4.1-rc.1", 1)}, creationRule, nil)
+	tree := BuildReleaseTree([]*ent.Version{version("1.4.0", 0), version("1.4.1-rc.1", 1)}, creationRule, nil, ReleaseTreeView{})
 	assert.Empty(t, tree.Columns)
 }
 
@@ -212,7 +212,7 @@ func TestReleaseTreeStripsTheVersionPrefix(t *testing.T) {
 		version("app-1.4.0", 0),
 		version("app-1.4.1-rc.1", 1),
 		version("1.5.0", 2), // no prefix: does not parse
-	}, rule, nil)
+	}, rule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.4.0"}, columnCores(tree))
 	assert.Equal(t, "app-1.4.0", columnOf(t, tree, "1.4.0").Release.Version)
@@ -225,7 +225,7 @@ func TestReleaseTreeCollapsesReleasesThatDifferOnlyInBuildMetadata(t *testing.T)
 		version("1.4.0+build.3", 2),
 		version("1.4.0+build.2", 1),
 		version("1.3.0", 3),
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.4.0", "1.3.0"}, columnCores(tree))
 	col := columnOf(t, tree, "1.4.0")
@@ -250,7 +250,7 @@ func TestReleaseTreeShowsMissingBaseReleasesOnlyAmongTheWindow(t *testing.T) {
 		version("1.0.4-inside.1", 8), // base 1.0.3: missing, inside it
 		version("1.0.15-above.1", 9), // base 1.0.14: missing, above the newest
 		version("1.0.1-old.1", 10),   // base 1.0.0: exists, outside the window
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.0.14", "1.0.12", "1.0.10", "1.0.8", "1.0.6", "1.0.4", "1.0.3", "1.0.2"}, columnCores(tree))
 	assert.False(t, columnOf(t, tree, "1.0.14").Released())
@@ -261,7 +261,7 @@ func TestReleaseTreeShowsEveryMissingBaseReleaseWhenNoReleaseIsLeftOut(t *testin
 	tree := BuildReleaseTree([]*ent.Version{
 		version("1.0.5", 0),
 		version("1.0.3-old.1", 1), // base 1.0.2, below the only release
-	}, semverRule, nil)
+	}, semverRule, nil, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.0.5", "1.0.2"}, columnCores(tree))
 }

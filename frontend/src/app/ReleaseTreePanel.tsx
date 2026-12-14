@@ -126,10 +126,16 @@ export function ReleaseTreeLegend() {
       <LegendItem mark={<span className="h-3 w-3 rounded-full bg-faintest" />}>Built, not deployed</LegendItem>
       <LegendItem mark={<span className="h-3 w-3 rounded-full bg-dim" />}>Same pre-release line as the selection, on any base release</LegendItem>
       <LegendItem mark={<span className="box-border h-3 w-3 rounded-full border-2 border-dashed border-faint-2" />}>Base release that was never released</LegendItem>
-      <LegendItem mark={<span className="w-[18px] border-t-2 border-dashed border-faint-2" />}>Older releases left out before a release that is still live</LegendItem>
+      <LegendItem mark={<span className="w-[18px] border-t-2 border-dashed border-faint-2" />}>
+        Releases left out before a release outside the window that is still live
+      </LegendItem>
+      <LegendItem mark={<span className="h-3.5 border-l-2 border-dashed border-faint-2" />}>
+        <span className="italic">+N older lines</span>: pre-release lines with no build in 14 days and none live, folded; click to show them
+      </LegendItem>
       <p className="m-0 text-ui-sm leading-normal text-dim-2">
         The line along the bottom is the release versions, newest on the left. Each pre-release line branches from its base release, the
-        release before the one it will become, its builds stacked oldest at the bottom.
+        release before the one it will become, its builds stacked oldest at the bottom. It shows six releases at a time: older and
+        newer ones are a click away at either end of the line.
       </p>
     </section>
   );

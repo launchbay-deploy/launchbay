@@ -46,7 +46,7 @@ func TestReleaseTreePinsALiveReleaseOutsideTheWindowAfterAGap(t *testing.T) {
 	versions := tenReleases()
 	live := LiveTargets{versions[1].ID: {liveProdUS}} // 1.0.1
 
-	tree := BuildReleaseTree(versions, semverRule, live)
+	tree := BuildReleaseTree(versions, semverRule, live, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.0.9", "1.0.8", "1.0.7", "1.0.6", "1.0.5", "1.0.4", "1.0.1"}, columnCores(tree))
 	// The gap hides 1.0.3 and 1.0.2.
@@ -59,7 +59,7 @@ func TestReleaseTreePinsTheBaseReleaseOfALivePreReleaseOutsideTheWindow(t *testi
 	versions := tenReleases(version("1.0.3-feat-x.1", 10), version("1.0.3-feat-x.2", 11))
 	live := LiveTargets{versions[10].ID: {liveProdUS}}
 
-	tree := BuildReleaseTree(versions, semverRule, live)
+	tree := BuildReleaseTree(versions, semverRule, live, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.0.9", "1.0.8", "1.0.7", "1.0.6", "1.0.5", "1.0.4", "1.0.2"}, columnCores(tree))
 	assert.Equal(t, map[string]int{"1.0.2": 1}, pinnedCores(tree))
@@ -77,7 +77,7 @@ func TestReleaseTreeCountsTheGapBeforeEachPinnedColumn(t *testing.T) {
 		versions[3].ID: {{"environment": "qa"}},   // 1.0.3: right below the window
 	}
 
-	tree := BuildReleaseTree(versions, semverRule, live)
+	tree := BuildReleaseTree(versions, semverRule, live, ReleaseTreeView{})
 
 	assert.Equal(t, []string{"1.0.9", "1.0.8", "1.0.7", "1.0.6", "1.0.5", "1.0.4", "1.0.3", "1.0.2", "1.0.0"}, columnCores(tree))
 	assert.Equal(t, map[string]int{"1.0.3": 0, "1.0.2": 0, "1.0.0": 1}, pinnedCores(tree))
@@ -87,7 +87,7 @@ func TestReleaseTreeDoesNotPinALiveVersionInsideTheWindow(t *testing.T) {
 	versions := tenReleases()
 	live := LiveTargets{versions[9].ID: {liveProdUS}} // 1.0.9
 
-	tree := BuildReleaseTree(versions, semverRule, live)
+	tree := BuildReleaseTree(versions, semverRule, live, ReleaseTreeView{})
 
 	assert.Len(t, tree.Columns, ReleaseTreeWindow)
 	assert.Empty(t, pinnedCores(tree))
@@ -98,7 +98,7 @@ func TestReleaseTreePinsAColumnWhoseMetadataVariantIsLive(t *testing.T) {
 	versions := tenReleases(version("1.0.1+build.0", -1)) // older than 1.0.1 by creation
 	live := LiveTargets{versions[10].ID: {liveProdUS}}
 
-	tree := BuildReleaseTree(versions, semverRule, live)
+	tree := BuildReleaseTree(versions, semverRule, live, ReleaseTreeView{})
 
 	require.Contains(t, pinnedCores(tree), "1.0.1")
 	col := columnOf(t, tree, "1.0.1")
@@ -111,7 +111,7 @@ func TestReleaseTreeListsAVersionsLiveTargetsInAStableOrder(t *testing.T) {
 	prodEU := map[string]string{"environment": "prod", "region": "eu"}
 	live := LiveTargets{versions[9].ID: {liveProdUS, prodEU}}
 
-	tree := BuildReleaseTree(versions, semverRule, live)
+	tree := BuildReleaseTree(versions, semverRule, live, ReleaseTreeView{})
 
 	assert.Equal(t, []map[string]string{prodEU, liveProdUS}, tree.LiveOn(versions[9]))
 }

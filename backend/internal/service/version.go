@@ -34,7 +34,7 @@ type VersionService interface {
 	Update(ctx context.Context, publicID uuid.UUID, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, req dto.UpdateVersionRequestModel) (*dto.VersionDetailResponseModel, error)
 	Publish(ctx context.Context, publicID uuid.UUID, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID) (*dto.VersionDetailResponseModel, error)
 	Delete(ctx context.Context, publicID uuid.UUID, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID) error
-	GetReleaseTree(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID) (*dto.ReleaseTreeDetailResponseModel, error)
+	GetReleaseTree(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, before string) (*dto.ReleaseTreeDetailResponseModel, error)
 }
 
 // versionService implements VersionService
