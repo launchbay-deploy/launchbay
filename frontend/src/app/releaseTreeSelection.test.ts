@@ -27,6 +27,7 @@ function column(
     release: released ? build(version) : undefined,
     metadata_variants: variants.map(build),
     lines: lines.map(([name, release_version, builds, folded = false]) => ({ name, release_version, builds: builds.map(build), folded })),
+    start: false,
     pinned: false,
     hidden_releases: 0,
   };
@@ -94,6 +95,18 @@ describe('resolveSelection', () => {
 });
 
 describe('onSelectedLine', () => {
+  it('selects a build on a line from the start, which has no base release', () => {
+    const onlyRC = tree({ ...column('', [['rc', '1.0.0', ['1.0.0-rc.1']]], { released: false }), start: true });
+
+    expect(resolveSelection(onlyRC, '1.0.0-rc.1')).toMatchObject({ kind: 'pre-release', lineName: 'rc', baseRelease: undefined, becomes: '1.0.0' });
+  });
+
+  it('does not select the start itself', () => {
+    const onlyRC = tree({ ...column('', [['rc', '1.0.0', ['1.0.0-rc.1']]], { released: false }), start: true });
+
+    expect(resolveSelection(onlyRC, '')).toBeUndefined();
+  });
+
   it('lights up every line with the selected build\'s line name, on every base release', () => {
     const selection = resolveSelection(sample, '1.4.0-feat-c.2');
 

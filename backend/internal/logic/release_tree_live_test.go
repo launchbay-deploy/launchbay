@@ -83,6 +83,21 @@ func TestReleaseTreeCountsTheGapBeforeEachPinnedColumn(t *testing.T) {
 	assert.Equal(t, map[string]int{"1.0.3": 0, "1.0.2": 0, "1.0.0": 1}, pinnedCores(tree))
 }
 
+func TestReleaseTreePinsTheStartColumnOfALiveBaselessPreReleaseAfterAGap(t *testing.T) {
+	versions := tenReleases(version("1.0.0-rc.1", 10))
+	live := LiveTargets{versions[10].ID: {liveProdUS}}
+
+	tree := BuildReleaseTree(versions, semverRule, live, ReleaseTreeView{})
+
+	assert.Equal(t, []string{"1.0.9", "1.0.8", "1.0.7", "1.0.6", "1.0.5", "1.0.4", ""}, columnCores(tree))
+	start := tree.Columns[6]
+	assert.True(t, start.Start)
+	assert.True(t, start.Pinned)
+	// The gap hides 1.0.3 .. 1.0.0.
+	assert.Equal(t, 4, start.HiddenReleasesBefore)
+	assert.Equal(t, 4, tree.OlderReleases)
+}
+
 func TestReleaseTreeDoesNotPinALiveVersionInsideTheWindow(t *testing.T) {
 	versions := tenReleases()
 	live := LiveTargets{versions[9].ID: {liveProdUS}} // 1.0.9

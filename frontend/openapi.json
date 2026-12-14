@@ -3927,17 +3927,22 @@
             "description": "The release version, absent when never released. Of release versions that differ only in build metadata, the newest by the ordering rule"
           },
           "released": {
-            "description": "False for a base release that was never released but has pre-release lines branching from it",
+            "description": "False for a base release that was never released but has pre-release lines branching from it, and for the start",
+            "type": "boolean"
+          },
+          "start": {
+            "description": "True for the start: the oldest end of the baseline, nothing released before, from which rise the pre-release lines that have no base release. It has no release version, is not counted among the six, and is shown on the oldest page, or pinned when one of its builds is live",
             "type": "boolean"
           },
           "version": {
-            "description": "The release version drawn on the baseline; for a base release that was never released, the version it would have, with the application's version prefix",
+            "description": "The release version drawn on the baseline; for a base release that was never released, the version it would have, with the application's version prefix. Empty for the start",
             "type": "string"
           }
         },
         "required": [
           "version",
           "released",
+          "start",
           "metadata_variants",
           "lines",
           "pinned",
@@ -9465,7 +9470,7 @@
     },
     "/api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree": {
       "get": {
-        "description": "The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver, and then any before is refused.",
+        "description": "The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver, and then any before is refused.",
         "operationId": "get-release-tree",
         "parameters": [
           {

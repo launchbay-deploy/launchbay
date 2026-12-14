@@ -242,3 +242,35 @@ func TestReleaseTreeEndpointFoldsLinesWithNoRecentBuild(t *testing.T) {
 	}
 	assert.Equal(t, map[string]bool{"feat-old": true, "fix-live": false, "feat-new": false}, folded)
 }
+
+func TestReleaseTreeEndpointDrawsAnOnlyRCApplicationFromTheStart(t *testing.T) {
+	router, client, cleanup := setupVersionRouter(t)
+	defer cleanup()
+
+	org := CreateTestOrganization(t, client)
+	CreateTestUser(t, client, org)
+	app, appGroup := createApplicationFixture(t, client, org, true)
+	app = app.Update().SetVersionRequirements(semverType("v")).SaveX(t.Context())
+
+	now := time.Now()
+	createVersionAt(t, client, app, "v1.0.0-rc.1", now.Add(-2*time.Hour))
+	createVersionAt(t, client, app, "v1.0.0-rc.2", now.Add(-time.Hour))
+	setLive(t, client, app, "v1.0.0-rc.2", map[string]string{"environment": "prod"})
+
+	code, tree := getReleaseTree(t, router, org, appGroup, app.PublicID)
+	require.Equal(t, http.StatusOK, code)
+
+	require.Len(t, tree.Columns, 1)
+	start := tree.Columns[0]
+	assert.True(t, start.Start)
+	assert.False(t, start.Released)
+	assert.Nil(t, start.Release)
+	assert.Empty(t, start.Version)
+	assert.False(t, start.Pinned)
+	require.Len(t, start.Lines, 1)
+	line := start.Lines[0]
+	assert.Equal(t, "rc", line.Name)
+	assert.Equal(t, "v1.0.0", line.ReleaseVersion)
+	require.Len(t, line.Builds, 2)
+	assert.Equal(t, []map[string]string{{"environment": "prod"}}, line.Builds[1].LiveOn)
+}

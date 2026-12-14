@@ -29,6 +29,7 @@ function column(
     release: released ? build(version, values) : undefined,
     metadata_variants: [],
     lines: lines.map(([name, release_version, builds]) => ({ name, release_version, builds: builds.map((b) => build(b, values)), folded: false })),
+    start: false,
     pinned: hidden > 0,
     hidden_releases: hidden,
   };
@@ -155,6 +156,17 @@ describe('release tree shading', () => {
     expect(areasUnder(layout, '1.3.2-wip.1')).toEqual([]);
     expect(areasUnder(layout, '1.3.0')).toEqual([]);
     expect(areasUnder(layout, '1.4.1-feat-c.1')).toHaveLength(1);
+  });
+
+  it('shades the builds of a line from the start, but not the start itself', () => {
+    const values = { '1.0.0-rc.1': 'c41f07', '1.0.0-rc.2': 'c41f07' };
+    const layout = layoutReleaseTree(tree('db', { ...column(values, '', [['rc', '1.0.0', ['1.0.0-rc.1', '1.0.0-rc.2']]], { released: false }), start: true }));
+
+    expect(layout.shading).toHaveLength(1);
+    expect(areasUnder(layout, '1.0.0-rc.1')).toHaveLength(1);
+    const start = layout.columns[0];
+    const covers = layout.shading.flatMap((a) => a.rects).some((r) => r.left <= start.x && start.x <= r.right && r.top <= layout.baselineY && layout.baselineY <= r.bottom);
+    expect(covers).toBe(false);
   });
 
   it('labels an area of pre-release builds alone beside them', () => {

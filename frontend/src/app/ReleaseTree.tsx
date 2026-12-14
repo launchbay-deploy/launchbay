@@ -206,8 +206,8 @@ export function ReleaseTree({
             aria-expanded={stub.expanded}
             title={
               stub.expanded
-                ? `Fold the pre-release lines of ${stub.column} with no build in 14 days`
-                : `${stub.count} pre-release ${stub.count === 1 ? 'line' : 'lines'} of ${stub.column} with no build in 14 days and none live. Show them`
+                ? `Fold the pre-release lines of ${stub.column || 'the start'} with no build in 14 days`
+                : `${stub.count} pre-release ${stub.count === 1 ? 'line' : 'lines'} of ${stub.column || 'the start'} with no build in 14 days and none live. Show them`
             }
             className="absolute cursor-pointer whitespace-nowrap rounded-chip px-0.5 text-[11px] italic text-dim-2 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             style={{
@@ -245,7 +245,7 @@ export function ReleaseTree({
           </button>
         ))}
 
-        {layout.columns.map((column) => (
+        {layout.columns.filter((column) => !column.start).map((column) => (
           <div
             key={column.version}
             className="absolute text-center"
@@ -261,6 +261,18 @@ export function ReleaseTree({
         ))}
 
         {layout.columns.map((column) => {
+          if (column.start) {
+            return (
+              <span
+                key="start"
+                role="img"
+                aria-label="Start: nothing released before"
+                title="Start: nothing released before. Pre-release lines of a first release rise from here"
+                className="absolute box-border rounded-full border-2 border-dashed border-faint-2 bg-panel"
+                style={{ left: column.x - 8, top: layout.baselineY - 8, width: 16, height: 16 }}
+              />
+            );
+          }
           const title = column.released
             ? [
                 `${column.version}, released ${formatDateTime(column.releasedAt, settings)}`,
