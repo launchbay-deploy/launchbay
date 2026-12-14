@@ -11,8 +11,8 @@ import (
 )
 
 // Creating, updating and deleting applications. An application's settings
-// are its name, its version and deployment requirements and whether it allows
-// forced deploys; its step sequence and target variables have tools of their
+// are its name, its version and deployment requirements, whether it allows
+// forced deploys and its shading key; its step sequence and target variables have tools of their
 // own.
 
 type createApplicationInput struct {
@@ -22,6 +22,7 @@ type createApplicationInput struct {
 	VersionRequirements    map[string]any `json:"version_requirements,omitempty" jsonschema:"What a version must be to be created; see get_guide topic deployment-requirements"`
 	DeploymentRequirements map[string]any `json:"deployment_requirements,omitempty" jsonschema:"The deployment rules; see get_guide topic deployment-requirements"`
 	AllowForcedDeploys     *bool          `json:"allow_forced_deploys,omitempty" jsonschema:"Whether a deploy may be forced past the deployment requirements, with a reason. Off when left out"`
+	ShadingKey             *string        `json:"shading_key,omitempty" jsonschema:"The version metadata key the release tree shades versions by: one of the keys version_requirements declares, optional ones included. No shading when left out"`
 	DryRun                 bool           `json:"dry_run,omitempty" jsonschema:"Check the application without creating it"`
 }
 
@@ -31,6 +32,7 @@ type updateApplicationInput struct {
 	VersionRequirements    map[string]any `json:"version_requirements,omitempty" jsonschema:"The whole version requirements, which replace the stored ones; leave out to keep them"`
 	DeploymentRequirements map[string]any `json:"deployment_requirements,omitempty" jsonschema:"The whole deployment requirements, every deployment rule, which replace the stored ones; leave out to keep them. Start from what get_application returns"`
 	AllowForcedDeploys     *bool          `json:"allow_forced_deploys,omitempty" jsonschema:"Whether a deploy may be forced past the deployment requirements; leave out to keep it"`
+	ShadingKey             *string        `json:"shading_key,omitempty" jsonschema:"The version metadata key the release tree shades versions by: one of the keys the version requirements declare, optional ones included. An empty string turns shading off; leave out to keep it. Version requirements that stop declaring the shading key are refused unless this changes it too"`
 	ETag                   string         `json:"etag" jsonschema:"The etag get_application returned. The update is refused when the application has changed since"`
 	DryRun                 bool           `json:"dry_run,omitempty" jsonschema:"Check the update, including the etag, without saving anything"`
 }
@@ -46,6 +48,7 @@ type applicationWriteOutput struct {
 	VersionRequirements    *dto.VersionRequirements    `json:"version_requirements,omitempty"`
 	DeploymentRequirements *dto.DeploymentRequirements `json:"deployment_requirements,omitempty"`
 	AllowForcedDeploys     bool                        `json:"allow_forced_deploys"`
+	ShadingKey             string                      `json:"shading_key,omitempty" jsonschema:"The version metadata key the release tree shades versions by; absent for no shading"`
 	ETag                   string                      `json:"etag" jsonschema:"The application's settings as now stored, to send as etag with the next update_application or delete_application"`
 	DryRun                 bool                        `json:"dry_run,omitempty" jsonschema:"Set when this was a dry run, which changed nothing"`
 	Summary                string                      `json:"summary" jsonschema:"One line saying what happened and what to do next"`
@@ -73,6 +76,7 @@ func createApplication(deps Dependencies) mcp.ToolHandlerFor[createApplicationIn
 			"version_requirements":    in.VersionRequirements,
 			"deployment_requirements": in.DeploymentRequirements,
 			"allow_forced_deploys":    in.AllowForcedDeploys,
+			"shading_key":             in.ShadingKey,
 		}))
 		if err != nil {
 			return nil, out, err
@@ -113,6 +117,7 @@ func updateApplication(deps Dependencies) mcp.ToolHandlerFor[updateApplicationIn
 			"version_requirements":    in.VersionRequirements,
 			"deployment_requirements": in.DeploymentRequirements,
 			"allow_forced_deploys":    in.AllowForcedDeploys,
+			"shading_key":             in.ShadingKey,
 		}))
 		if err != nil {
 			return nil, out, err
@@ -164,6 +169,7 @@ func applicationWritten(app *dto.ApplicationDetailResponseModel, group *dto.Appl
 		VersionRequirements:    app.VersionRequirements,
 		DeploymentRequirements: app.DeploymentRequirements,
 		AllowForcedDeploys:     app.AllowForcedDeploys,
+		ShadingKey:             app.ShadingKey,
 		ETag:                   etag,
 		DryRun:                 dryRun,
 	}

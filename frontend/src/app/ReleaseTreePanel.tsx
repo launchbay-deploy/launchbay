@@ -11,7 +11,8 @@ import type { ColorOf } from './useValueColors';
 /**
  * The selected version under the release tree: when it was built, the base
  * release it branches from, the release version it will become, the deploy
- * targets it is live on, the versions to move to next, and a way into the
+ * targets it is live on, its value for the shading key when one is set, the
+ * versions to move to next, and a way into the
  * deploy dialog with it chosen.
  *
  * The deploy dialog is the one the application overview opens at its
@@ -67,6 +68,11 @@ export function SelectedVersionPanel({
             </span>
           )}
         </Fact>
+        {tree.shading_key && (
+          <Fact term={tree.shading_key}>
+            {selection.kind === 'never-released' ? '—' : (selection.shade ?? <span className="font-sans text-dim-2">not set</span>)}
+          </Fact>
+        )}
       </dl>
 
       {choices.versions.length > 0 && (
@@ -118,7 +124,7 @@ function sortedTargets(targets: Record<string, string>[]): [string, string][][] 
 }
 
 /** What each mark on the release tree means. */
-export function ReleaseTreeLegend() {
+export function ReleaseTreeLegend({ shadingKey }: { shadingKey?: string }) {
   return (
     <section aria-label="Legend" className="flex flex-[1_1_240px] flex-col gap-3 rounded-panel border border-line bg-panel px-5 py-[18px] text-ui text-dim">
       <h2 className="m-0 text-ui font-semibold text-ink">Reading the tree</h2>
@@ -132,6 +138,12 @@ export function ReleaseTreeLegend() {
       <LegendItem mark={<span className="h-3.5 border-l-2 border-dashed border-faint-2" />}>
         <span className="italic">+N older lines</span>: pre-release lines with no build in 14 days and none live, folded; click to show them
       </LegendItem>
+      {shadingKey && (
+        <LegendItem mark={<span className="h-3 w-[18px] rounded-[4px] bg-[var(--color-shade-1)]" />}>
+          Shaded area: versions with the same <span className="font-mono">{shadingKey}</span> value, labelled with it. No value, no
+          shading
+        </LegendItem>
+      )}
       <p className="m-0 text-ui-sm leading-normal text-dim-2">
         The line along the bottom is the release versions, newest on the left. Each pre-release line branches from its base release, the
         release before the one it will become, its builds stacked oldest at the bottom. It shows six releases at a time: older and

@@ -22,6 +22,7 @@ type toolApplicationWrite struct {
 	} `json:"application"`
 	DeploymentRequirements map[string]any `json:"deployment_requirements"`
 	AllowForcedDeploys     bool           `json:"allow_forced_deploys"`
+	ShadingKey             string         `json:"shading_key"`
 	ETag                   string         `json:"etag"`
 	DryRun                 bool           `json:"dry_run"`
 	Summary                string         `json:"summary"`
@@ -133,6 +134,24 @@ func TestMCP_Applications(t *testing.T) {
 			"application": created.Application.ID, "deployment_requirements": broken, "etag": etag, "dry_run": true,
 		})
 		assert.Contains(t, msg, reason)
+	})
+
+	t.Run("the shading key is set and read as REST does", func(t *testing.T) {
+		_, etag := f.restApplication(t, f.alpha, created.Application.ID)
+		msg := callToolErr(t, session, "update_application", map[string]any{
+			"application": created.Application.ID, "shading_key": "db", "etag": etag,
+		})
+		assert.Contains(t, msg, "the shading key 'db' is not one of the version metadata keys")
+
+		saved := callToolOK[toolApplicationWrite](t, session, "update_application", map[string]any{
+			"application": created.Application.ID, "shading_key": "db", "etag": etag,
+			"version_requirements": map[string]any{"version_metadata_requirements": []any{map[string]any{"key": "db", "optional": true}}},
+		})
+		assert.Equal(t, "db", saved.ShadingKey)
+		body, _ := f.restApplication(t, f.alpha, created.Application.ID)
+		assert.Equal(t, "db", body["shading_key"])
+		got := callToolOK[toolApplicationWrite](t, session, "get_application", map[string]any{"application": created.Application.ID})
+		assert.Equal(t, "db", got.ShadingKey)
 	})
 
 	t.Run("a name that is taken is refused with REST's reason", func(t *testing.T) {

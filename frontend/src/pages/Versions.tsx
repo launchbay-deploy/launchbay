@@ -356,7 +356,7 @@ export default function Versions() {
                   Select a dot or a line label to see that version here.
                 </section>
               )}
-              <ReleaseTreeLegend />
+              <ReleaseTreeLegend shadingKey={releaseTree.shading_key} />
             </div>
           )}
         </div>

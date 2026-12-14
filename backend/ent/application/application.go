@@ -26,6 +26,8 @@ const (
 	FieldStepSequenceDefinition = "step_sequence_definition"
 	// FieldVersionRequirements holds the string denoting the version_requirements field in the database.
 	FieldVersionRequirements = "version_requirements"
+	// FieldShadingKey holds the string denoting the shading_key field in the database.
+	FieldShadingKey = "shading_key"
 	// FieldAllowForcedDeploys holds the string denoting the allow_forced_deploys field in the database.
 	FieldAllowForcedDeploys = "allow_forced_deploys"
 	// FieldDeploymentRequirements holds the string denoting the deployment_requirements field in the database.
@@ -117,6 +119,7 @@ var Columns = []string{
 	FieldDimensionGroupID,
 	FieldStepSequenceDefinition,
 	FieldVersionRequirements,
+	FieldShadingKey,
 	FieldAllowForcedDeploys,
 	FieldDeploymentRequirements,
 	FieldTargetVariables,
@@ -182,6 +185,11 @@ func ByNameKey(opts ...sql.OrderTermOption) OrderOption {
 // ByDimensionGroupID orders the results by the dimension_group_id field.
 func ByDimensionGroupID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDimensionGroupID, opts...).ToFunc()
+}
+
+// ByShadingKey orders the results by the shading_key field.
+func ByShadingKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShadingKey, opts...).ToFunc()
 }
 
 // ByAllowForcedDeploys orders the results by the allow_forced_deploys field.

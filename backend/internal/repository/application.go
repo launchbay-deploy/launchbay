@@ -28,11 +28,12 @@ type ApplicationRepository interface {
 	GetByPublicIDWithGroup(ctx context.Context, publicID uuid.UUID, organizationID int) (*ent.Application, error)
 	// Create stores a new application and returns it with its dimension
 	// group; a dry run stores nothing.
-	Create(ctx context.Context, name string, applicationGroupID int, dimensionGroupID int, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, stepSequenceDefinition map[string]interface{}, dryRun bool) (*ent.Application, error)
+	Create(ctx context.Context, name string, applicationGroupID int, dimensionGroupID int, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, shadingKey string, stepSequenceDefinition map[string]interface{}, dryRun bool) (*ent.Application, error)
 	// Update and Delete lock the application and check ifMatch against its
 	// settings (ApplicationETag) before changing it; a dry run changes
-	// nothing.
-	Update(ctx context.Context, publicID uuid.UUID, name *string, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, applicationGroupID int, ifMatch string, dryRun bool) (*ent.Application, error)
+	// nothing. Update keeps the shading key when shadingKey is nil and
+	// clears it when it is empty.
+	Update(ctx context.Context, publicID uuid.UUID, name *string, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, shadingKey *string, applicationGroupID int, ifMatch string, dryRun bool) (*ent.Application, error)
 	Delete(ctx context.Context, publicID uuid.UUID, applicationGroupID int, ifMatch string, dryRun bool) (*DeletedApplication, error)
 	ReassignDimensionGroup(ctx context.Context, publicID uuid.UUID, applicationGroupID int, dimensionGroupID int, ifMatch string, dryRun bool) (app *ent.Application, live []*ent.Deploy, err error)
 	UpdateStepSequenceDefinition(ctx context.Context, publicID uuid.UUID, applicationGroupID int, stepSequenceDefinition map[string]interface{}, ifMatch string, dryRun bool) (*ent.Application, error)
@@ -115,11 +116,12 @@ func applicationETagSource(app *ent.Application) map[string]any {
 		"versionRequirements":    app.VersionRequirements,
 		"deploymentRequirements": app.DeploymentRequirements,
 		"allowForcedDeploys":     app.AllowForcedDeploys,
+		"shadingKey":             app.ShadingKey,
 	}
 }
 
 // Create creates a new application
-func (r *applicationRepository) Create(ctx context.Context, name string, applicationGroupID int, dimensionGroupID int, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, stepSequenceDefinition map[string]interface{}, dryRun bool) (*ent.Application, error) {
+func (r *applicationRepository) Create(ctx context.Context, name string, applicationGroupID int, dimensionGroupID int, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, shadingKey string, stepSequenceDefinition map[string]interface{}, dryRun bool) (*ent.Application, error) {
 	return inTx(ctx, r.client, dryRun, func(tx *ent.Tx) (*ent.Application, error) {
 		create := tx.Application.Create().
 			SetName(name).
@@ -142,6 +144,10 @@ func (r *applicationRepository) Create(ctx context.Context, name string, applica
 			create = create.SetAllowForcedDeploys(*allowForcedDeploys)
 		}
 
+		if shadingKey != "" {
+			create = create.SetShadingKey(shadingKey)
+		}
+
 		app, err := create.Save(ctx)
 		if err != nil {
 			return nil, err
@@ -151,7 +157,7 @@ func (r *applicationRepository) Create(ctx context.Context, name string, applica
 }
 
 // Update updates an application within an application group
-func (r *applicationRepository) Update(ctx context.Context, publicID uuid.UUID, name *string, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, applicationGroupID int, ifMatch string, dryRun bool) (*ent.Application, error) {
+func (r *applicationRepository) Update(ctx context.Context, publicID uuid.UUID, name *string, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, shadingKey *string, applicationGroupID int, ifMatch string, dryRun bool) (*ent.Application, error) {
 	return inTx(ctx, r.client, dryRun, func(tx *ent.Tx) (*ent.Application, error) {
 		app, err := lockApplication(ctx, tx, publicID, applicationGroupID, ifMatch)
 		if err != nil {
@@ -174,6 +180,14 @@ func (r *applicationRepository) Update(ctx context.Context, publicID uuid.UUID, 
 
 		if allowForcedDeploys != nil {
 			update = update.SetAllowForcedDeploys(*allowForcedDeploys)
+		}
+
+		if shadingKey != nil {
+			if *shadingKey == "" {
+				update = update.ClearShadingKey()
+			} else {
+				update = update.SetShadingKey(*shadingKey)
+			}
 		}
 
 		if err := update.Exec(ctx); err != nil {

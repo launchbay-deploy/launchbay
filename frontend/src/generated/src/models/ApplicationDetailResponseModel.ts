@@ -137,6 +137,12 @@ export interface ApplicationDetailResponseModel {
      */
     name: string;
     /**
+     * The version metadata key the release tree shades versions by, one of the keys the version requirements declare; absent for no shading
+     * @type {string}
+     * @memberof ApplicationDetailResponseModel
+     */
+    shading_key?: string;
+    /**
      * 
      * @type {object}
      * @memberof ApplicationDetailResponseModel
@@ -183,6 +189,7 @@ export function ApplicationDetailResponseModelFromJSONTyped(json: any, ignoreDis
         'latest_version': json['latest_version'] == null ? undefined : LatestVersionFromJSON(json['latest_version']),
         'locked_targets': json['locked_targets'] == null ? undefined : ((json['locked_targets'] as Array<any>).map(LockedTargetFromJSON)),
         'name': json['name'],
+        'shading_key': json['shading_key'] == null ? undefined : json['shading_key'],
         'step_sequence_definition': json['step_sequence_definition'] == null ? undefined : json['step_sequence_definition'],
         'version_requirements': json['version_requirements'] == null ? undefined : VersionRequirementsFromJSON(json['version_requirements']),
     };
@@ -210,6 +217,7 @@ export function ApplicationDetailResponseModelToJSONTyped(value?: Omit<Applicati
         'latest_version': LatestVersionToJSON(value['latest_version']),
         'locked_targets': value['locked_targets'] == null ? undefined : ((value['locked_targets'] as Array<any>).map(LockedTargetToJSON)),
         'name': value['name'],
+        'shading_key': value['shading_key'],
         'step_sequence_definition': value['step_sequence_definition'],
         'version_requirements': VersionRequirementsToJSON(value['version_requirements']),
     };

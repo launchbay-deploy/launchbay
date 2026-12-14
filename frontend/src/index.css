@@ -87,6 +87,21 @@
   --swatch-pink: #A3336F;
   --swatch-red: #B32A22;
   --swatch-gray: #676D75;
+
+  /*
+   * Release tree shading: very light, low-saturation tints behind versions
+   * that share a shading key value (slate, sage, clay, lilac), each with an
+   * ink for its label. Never the accent, so live dots stay the only accent
+   * on the chart.
+   */
+  --color-shade-1: #E4EAF2;
+  --color-shade-2: #E5EDE3;
+  --color-shade-3: #F2E7DE;
+  --color-shade-4: #EBE6F2;
+  --color-shade-ink-1: #3F5878;
+  --color-shade-ink-2: #43603F;
+  --color-shade-ink-3: #7A5440;
+  --color-shade-ink-4: #5A4D78;
 }
 
 [data-theme="dark"] {
@@ -148,6 +163,15 @@
   --swatch-pink: #F49AC8;
   --swatch-red: #F08C8C;
   --swatch-gray: #7A8493;
+
+  --color-shade-1: #1A212C;
+  --color-shade-2: #1A231D;
+  --color-shade-3: #261F1B;
+  --color-shade-4: #211D2B;
+  --color-shade-ink-1: #9DB0CC;
+  --color-shade-ink-2: #9DBB98;
+  --color-shade-ink-3: #C9A58F;
+  --color-shade-ink-4: #B3A6CF;
 }
 
 html,

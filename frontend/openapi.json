@@ -165,6 +165,10 @@
           "name": {
             "type": "string"
           },
+          "shading_key": {
+            "description": "The version metadata key the release tree shades versions by, one of the keys the version requirements declare; absent for no shading",
+            "type": "string"
+          },
           "step_sequence_definition": {
             "additionalProperties": {},
             "type": "object"
@@ -853,6 +857,13 @@
               "my-api"
             ],
             "minLength": 1,
+            "type": "string"
+          },
+          "shading_key": {
+            "description": "The version metadata key the release tree shades versions by: one of the keys version_requirements declares, optional ones included. Omit or send an empty string for no shading.",
+            "examples": [
+              "db"
+            ],
             "type": "string"
           },
           "version_requirements": {
@@ -3863,6 +3874,10 @@
               "null"
             ]
           },
+          "shading_value": {
+            "description": "This version's value for the shading key, a string as it is and any other value as JSON. Absent when there is no shading key or the version has no value for it, which leaves it unshaded",
+            "type": "string"
+          },
           "version": {
             "type": "string"
           }
@@ -3969,6 +3984,10 @@
             "description": "How many release versions are older than the window",
             "format": "int64",
             "type": "integer"
+          },
+          "shading_key": {
+            "description": "The application's shading key: versions sharing a value for this version metadata key are shaded together. Absent for no shading",
+            "type": "string"
           }
         },
         "required": [
@@ -5712,6 +5731,13 @@
           },
           "name": {
             "description": "New name, unique within the application group ignoring case. Leading and trailing whitespace is removed; an empty name is rejected. Omit to keep the current name.",
+            "type": "string"
+          },
+          "shading_key": {
+            "description": "The version metadata key the release tree shades versions by: one of the keys the version requirements declare, optional ones included. An empty string turns shading off; omit to keep the current setting. Version requirements that stop declaring the shading key are refused unless this changes it in the same request.",
+            "examples": [
+              "db"
+            ],
             "type": "string"
           },
           "version_requirements": {

@@ -75,6 +75,11 @@ func DimensionGroupID(v int) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldDimensionGroupID, v))
 }
 
+// ShadingKey applies equality check predicate on the "shading_key" field. It's identical to ShadingKeyEQ.
+func ShadingKey(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldShadingKey, v))
+}
+
 // AllowForcedDeploys applies equality check predicate on the "allow_forced_deploys" field. It's identical to AllowForcedDeploysEQ.
 func AllowForcedDeploys(v bool) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldAllowForcedDeploys, v))
@@ -298,6 +303,81 @@ func VersionRequirementsIsNil() predicate.Application {
 // VersionRequirementsNotNil applies the NotNil predicate on the "version_requirements" field.
 func VersionRequirementsNotNil() predicate.Application {
 	return predicate.Application(sql.FieldNotNull(FieldVersionRequirements))
+}
+
+// ShadingKeyEQ applies the EQ predicate on the "shading_key" field.
+func ShadingKeyEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldShadingKey, v))
+}
+
+// ShadingKeyNEQ applies the NEQ predicate on the "shading_key" field.
+func ShadingKeyNEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldNEQ(FieldShadingKey, v))
+}
+
+// ShadingKeyIn applies the In predicate on the "shading_key" field.
+func ShadingKeyIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldIn(FieldShadingKey, vs...))
+}
+
+// ShadingKeyNotIn applies the NotIn predicate on the "shading_key" field.
+func ShadingKeyNotIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldNotIn(FieldShadingKey, vs...))
+}
+
+// ShadingKeyGT applies the GT predicate on the "shading_key" field.
+func ShadingKeyGT(v string) predicate.Application {
+	return predicate.Application(sql.FieldGT(FieldShadingKey, v))
+}
+
+// ShadingKeyGTE applies the GTE predicate on the "shading_key" field.
+func ShadingKeyGTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldGTE(FieldShadingKey, v))
+}
+
+// ShadingKeyLT applies the LT predicate on the "shading_key" field.
+func ShadingKeyLT(v string) predicate.Application {
+	return predicate.Application(sql.FieldLT(FieldShadingKey, v))
+}
+
+// ShadingKeyLTE applies the LTE predicate on the "shading_key" field.
+func ShadingKeyLTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldLTE(FieldShadingKey, v))
+}
+
+// ShadingKeyContains applies the Contains predicate on the "shading_key" field.
+func ShadingKeyContains(v string) predicate.Application {
+	return predicate.Application(sql.FieldContains(FieldShadingKey, v))
+}
+
+// ShadingKeyHasPrefix applies the HasPrefix predicate on the "shading_key" field.
+func ShadingKeyHasPrefix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasPrefix(FieldShadingKey, v))
+}
+
+// ShadingKeyHasSuffix applies the HasSuffix predicate on the "shading_key" field.
+func ShadingKeyHasSuffix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasSuffix(FieldShadingKey, v))
+}
+
+// ShadingKeyIsNil applies the IsNil predicate on the "shading_key" field.
+func ShadingKeyIsNil() predicate.Application {
+	return predicate.Application(sql.FieldIsNull(FieldShadingKey))
+}
+
+// ShadingKeyNotNil applies the NotNil predicate on the "shading_key" field.
+func ShadingKeyNotNil() predicate.Application {
+	return predicate.Application(sql.FieldNotNull(FieldShadingKey))
+}
+
+// ShadingKeyEqualFold applies the EqualFold predicate on the "shading_key" field.
+func ShadingKeyEqualFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldEqualFold(FieldShadingKey, v))
+}
+
+// ShadingKeyContainsFold applies the ContainsFold predicate on the "shading_key" field.
+func ShadingKeyContainsFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldContainsFold(FieldShadingKey, v))
 }
 
 // AllowForcedDeploysEQ applies the EQ predicate on the "allow_forced_deploys" field.
