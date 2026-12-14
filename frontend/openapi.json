@@ -3879,7 +3879,7 @@
         "additionalProperties": false,
         "properties": {
           "hidden_releases": {
-            "description": "On a pinned column, how many release versions the collapsed gap between it and the column before it hides; 0 otherwise",
+            "description": "How many release versions the collapsed gap between this column and the column before it hides: before a pinned column, or before the window after a pinned newer column. 0 for the first column and within the window",
             "format": "int64",
             "type": "integer"
           },
@@ -3904,7 +3904,7 @@
             ]
           },
           "pinned": {
-            "description": "True for a column older than the newest six releases that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap",
+            "description": "True for a column outside the window, newer or older, that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap",
             "type": "boolean"
           },
           "release": {
@@ -3951,10 +3951,30 @@
               "array",
               "null"
             ]
+          },
+          "newer_before": {
+            "description": "The before that shows the next six newer release versions; absent when that is the first page, which takes no before",
+            "type": "string"
+          },
+          "newer_releases": {
+            "description": "How many release versions are newer than the window; 0 on the first page",
+            "format": "int64",
+            "type": "integer"
+          },
+          "older_before": {
+            "description": "The before that shows the next six older release versions; absent when there are none",
+            "type": "string"
+          },
+          "older_releases": {
+            "description": "How many release versions are older than the window",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
-          "columns"
+          "columns",
+          "older_releases",
+          "newer_releases"
         ],
         "type": "object"
       },
@@ -3971,6 +3991,10 @@
               "null"
             ]
           },
+          "folded": {
+            "description": "True for a line with no build created in the last 14 days and none live: drawn folded into its base release's older-lines stub",
+            "type": "boolean"
+          },
           "name": {
             "description": "The pre-release part with trailing all-numeric identifiers dropped",
             "type": "string"
@@ -3983,7 +4007,8 @@
         "required": [
           "name",
           "release_version",
-          "builds"
+          "builds",
+          "folded"
         ],
         "type": "object"
       },
@@ -9414,7 +9439,7 @@
     },
     "/api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree": {
       "get": {
-        "description": "The newest release versions, newest first, with the pre-release lines that branch from each. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver.",
+        "description": "The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver, and then any before is refused.",
         "operationId": "get-release-tree",
         "parameters": [
           {
@@ -9444,6 +9469,16 @@
             "required": true,
             "schema": {
               "description": "Application ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Show the six newest release versions older than this release version (with the application's version prefix; build metadata is ignored) instead of the newest six. Take it from older_before or newer_before",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "Show the six newest release versions older than this release version (with the application's version prefix; build metadata is ignored) instead of the newest six. Take it from older_before or newer_before",
               "type": "string"
             }
           }

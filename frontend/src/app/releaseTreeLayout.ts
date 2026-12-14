@@ -41,6 +41,17 @@ export const TREE_GEOMETRY = {
   LABEL_LINE: 14,
   /** Width of the collapsed gap before a pinned column. */
   GAP: 130,
+  /** Room at the left end of the baseline for the newer releases control. */
+  NEWER_ROOM: 150,
+  /** Length of the dashed stretch of baseline leading to the older releases control. */
+  OLDER_DASH: 60,
+  /** Width of one character of a paging control (12px IBM Plex Sans), and its padding. */
+  PAGE_CHAR: 7,
+  PAGE_PAD: 24,
+  /** From the baseline down to the top of a paging control. */
+  PAGE_DROP: 14,
+  /** From the top of an older-lines stub to the bottom of its label. */
+  STUB_LABEL_GAP: 6,
   /** Width of one character of a value chip (10.5px IBM Plex Mono). */
   CHIP_CHAR: 6.4,
   /** A value chip's horizontal padding, both sides together. */
@@ -108,6 +119,37 @@ export interface ChipRowLayout {
   chips: { dimension: string; value: string }[];
 }
 
+/**
+ * The stub on a release dot that stands for its folded pre-release lines:
+ * lines with no build in 14 days and none live. Drawn like a short line in
+ * the lane after the column's lines, its rotated label the control that opens
+ * or folds them.
+ */
+export interface StubLayout {
+  /** The column's version. */
+  column: string;
+  /** How many lines are folded. */
+  count: number;
+  /** Whether the folded lines are drawn. */
+  expanded: boolean;
+  path: Point[];
+  /** Placed and rotated like a line label. */
+  label: { text: string; x: number; y: number };
+}
+
+/**
+ * A paging control at one end of the baseline, after a dashed stretch of it
+ * from x1 to x2. label is the top left of the control.
+ */
+export interface PagingLayout {
+  x1: number;
+  x2: number;
+  text: string;
+  label: Point;
+  /** The before to load; undefined for the first page, which takes none. */
+  before?: string;
+}
+
 /** A collapsed stretch of baseline before a pinned column. */
 export interface GapLayout {
   x1: number;
@@ -143,6 +185,19 @@ export interface TreeLayout {
   lines: LineLayout[];
   chipRows: ChipRowLayout[];
   gaps: GapLayout[];
+  stubs: StubLayout[];
+  /** Where the solid baseline starts and ends, between the paging controls. */
+  baselineStart: number;
+  baselineEnd: number;
+  /** "← newer releases", when the window is not the newest. */
+  newer?: PagingLayout;
+  /** "N older releases →", when there are older release versions. */
+  older?: PagingLayout & { count: number };
+}
+
+export interface LayoutOptions {
+  /** Versions of the columns whose folded lines are drawn. */
+  expanded?: ReadonlySet<string>;
 }
 
 const {
@@ -160,6 +215,12 @@ const {
   LABEL_CHAR,
   LABEL_LINE,
   GAP,
+  NEWER_ROOM,
+  OLDER_DASH,
+  PAGE_CHAR,
+  PAGE_PAD,
+  PAGE_DROP,
+  STUB_LABEL_GAP,
   CHIP_CHAR,
   CHIP_PAD,
   CHIP_GAP,
@@ -181,33 +242,63 @@ function labelReach(text: string): { up: number; right: number } {
 /** Distance from the bottom of a label's box to the line's newest build. */
 const LABEL_GAP = 16;
 
-export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel): TreeLayout {
+/** The stub's label: what opening or folding it does. */
+function stubText(count: number, expanded: boolean): string {
+  const lines = count === 1 ? 'line' : 'lines';
+  return expanded ? `Fold ${count} older ${lines}` : `+${count} older ${lines}`;
+}
+
+/** Estimated width of a paging control. */
+function pageWidth(text: string): number {
+  return text.length * PAGE_CHAR + PAGE_PAD;
+}
+
+export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expanded }: LayoutOptions = {}): TreeLayout {
   const columns = tree.columns ?? [];
+
+  // Each column's lines as drawn: folded ones only when the column is
+  // expanded, the stub counting them in the lane after the rest.
+  const drawn = columns.map((column) => {
+    const all = (column.lines ?? []).filter((line) => (line.builds ?? []).length > 0);
+    const folded = all.filter((line) => line.folded).length;
+    const open = folded > 0 && (expanded?.has(column.version) ?? false);
+    return {
+      lines: open ? all : all.filter((line) => !line.folded),
+      stub: folded > 0 ? { count: folded, expanded: open, text: stubText(folded, open) } : undefined,
+    };
+  });
 
   // The baseline sits low enough for the tallest line and its label to fit.
   let baselineY: number = MIN_BASELINE;
-  for (const column of columns) {
-    for (const line of column.lines ?? []) {
+  for (const { lines, stub } of drawn) {
+    for (const line of lines) {
       const builds = line.builds ?? [];
-      if (builds.length === 0) continue;
       const rise = FIRST_BUILD + (builds.length - 1) * STEP + LABEL_GAP + labelReach(builds[builds.length - 1].version).up;
       baselineY = Math.max(baselineY, Math.ceil(PAD + rise));
     }
+    if (stub) baselineY = Math.max(baselineY, Math.ceil(PAD + FIRST_BUILD + STUB_LABEL_GAP + labelReach(stub.text).up));
   }
 
   const columnLayouts: ColumnLayout[] = [];
   const lineLayouts: LineLayout[] = [];
   const gaps: GapLayout[] = [];
+  const stubs: StubLayout[] = [];
   const chips = new ChipPlacer();
-  let left: number = PAD;
+  const pageY = baselineY + PAGE_DROP;
+  let newer: PagingLayout | undefined;
+  if (tree.newer_releases > 0) {
+    newer = { x1: PAD, x2: PAD + NEWER_ROOM - COLUMN_GAP / 2, text: '← newer releases', label: { x: PAD, y: pageY }, before: tree.newer_before };
+  }
+  let left: number = newer ? PAD + NEWER_ROOM : PAD;
   let right: number = PAD;
-  for (const column of columns) {
-    if (column.pinned && column.hidden_releases > 0) {
+  columns.forEach((column, i) => {
+    if (column.hidden_releases > 0) {
       gaps.push({ x1: left, x2: left + GAP, hidden: column.hidden_releases });
       left += GAP;
     }
-    const lines = (column.lines ?? []).filter((line) => (line.builds ?? []).length > 0);
-    const span = Math.max(lines.length - 1, 0) * LANE;
+    const { lines, stub } = drawn[i];
+    const lanes = lines.length + (stub ? 1 : 0);
+    const span = Math.max(lanes - 1, 0) * LANE;
     const cx = left + AXIS_HALF + span / 2;
     const releaseLiveOn = [column.release, ...(column.metadata_variants ?? [])].flatMap((v) => v?.live_on ?? []);
     const columnLayout: ColumnLayout = {
@@ -226,7 +317,7 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel): TreeLay
 
     lines.forEach((line, j) => {
       const builds = line.builds ?? [];
-      const lx = cx + (j - (lines.length - 1) / 2) * LANE;
+      const lx = cx + (j - (lanes - 1) / 2) * LANE;
       const topY = baselineY - FIRST_BUILD - (builds.length - 1) * STEP;
       const end = { x: cx, y: baselineY };
       const path = lx === cx ? [{ x: lx, y: topY }, end] : [{ x: lx, y: topY }, { x: lx, y: baselineY - FORK }, end];
@@ -253,6 +344,17 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel): TreeLay
     });
     lineLayouts.push(...columnLines);
 
+    if (stub) {
+      const lx = cx + (lines.length - (lanes - 1) / 2) * LANE;
+      const topY = baselineY - FIRST_BUILD;
+      const end = { x: cx, y: baselineY };
+      const path = lx === cx ? [{ x: lx, y: topY }, end] : [{ x: lx, y: topY }, { x: lx, y: baselineY - FORK }, end];
+      const label = { text: stub.text, x: lx - 4, y: topY - STUB_LABEL_GAP - LABEL_LINE };
+      right = Math.max(right, label.x + labelReach(stub.text).right);
+      stubs.push({ column: column.version, count: stub.count, expanded: stub.expanded, path, label });
+      chips.avoidLine({ path, label });
+    }
+
     // Chips go where nothing drawn so far is: the lines and labels of this
     // column and the ones to its left. The next column starts clear of them.
     for (const line of columnLines) {
@@ -262,7 +364,7 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel): TreeLay
     if (columnLayout.live) {
       // Rows stack upwards from just above the baseline, right of every line
       // rising from the dot, so they stay clear of the caption below it.
-      const x = (lines.length > 0 ? rightmostLine : cx) + CHIP_OFFSET;
+      const x = (lanes > 0 ? rightmostLine : cx) + CHIP_OFFSET;
       chips.place(column.release?.id ?? column.version, columnLayout.liveOn, x, baselineY - CHIP_CLEAR - CHIP_ROW);
     }
     for (const line of columnLines) {
@@ -273,16 +375,32 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel): TreeLay
 
     left += Math.max(MIN_COLUMN, span + 2 * AXIS_HALF + COLUMN_GAP);
     left = Math.max(left, chips.right + COLUMN_GAP);
+  });
+
+  let older: TreeLayout['older'];
+  let end = Math.max(left, right, chips.right + PAD);
+  if (tree.older_releases > 0 && tree.older_before) {
+    const count = tree.older_releases;
+    const x1 = left - COLUMN_GAP;
+    const text = `${count} older ${count === 1 ? 'release' : 'releases'} →`;
+    older = { x1, x2: x1 + OLDER_DASH, text, label: { x: x1 + 10, y: pageY }, count, before: tree.older_before };
+    end = Math.max(end, older.x2, older.label.x + pageWidth(text));
   }
+  const width = Math.ceil(end + PAD);
 
   return {
-    width: Math.ceil(Math.max(left, right, chips.right + PAD) + PAD),
+    width,
     height: baselineY + AXIS_ROOM,
     baselineY,
     columns: columnLayouts,
     lines: lineLayouts,
     chipRows: chips.rows,
     gaps,
+    stubs,
+    baselineStart: newer ? newer.x2 : PAD,
+    baselineEnd: older ? older.x1 : width - PAD,
+    newer,
+    older,
   };
 }
 
@@ -305,7 +423,7 @@ class ChipPlacer {
   private segments: [Point, Point][] = [];
   private placed: Rect[] = [];
 
-  avoidLine(line: LineLayout): void {
+  avoidLine(line: Pick<LineLayout, 'path' | 'label'>): void {
     for (let i = 1; i < line.path.length; i++) this.segments.push([line.path[i - 1], line.path[i]]);
     // The label's two long edges, rotated about its bottom left.
     const length = line.label.text.length * LABEL_CHAR;

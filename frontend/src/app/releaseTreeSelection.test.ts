@@ -15,7 +15,7 @@ function build(version: string) {
 
 function column(
   version: string,
-  lines: [name: string, becomes: string, builds: string[]][],
+  lines: [name: string, becomes: string, builds: string[], folded?: boolean][],
   { released = true, variants = [] as string[] } = {},
 ): ReleaseTreeColumn {
   return {
@@ -23,14 +23,14 @@ function column(
     released,
     release: released ? build(version) : undefined,
     metadata_variants: variants.map(build),
-    lines: lines.map(([name, release_version, builds]) => ({ name, release_version, builds: builds.map(build) })),
+    lines: lines.map(([name, release_version, builds, folded = false]) => ({ name, release_version, builds: builds.map(build), folded })),
     pinned: false,
     hidden_releases: 0,
   };
 }
 
 function tree(...columns: ReleaseTreeColumn[]): ReleaseTreeDetailResponseModel {
-  return { columns };
+  return { columns, older_releases: 0, newer_releases: 0 };
 }
 
 // feat-c was rebased: it has a line on 1.4.0 and another on 1.3.9.

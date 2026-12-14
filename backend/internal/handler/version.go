@@ -269,6 +269,7 @@ type GetReleaseTreeInput struct {
 	OrgID      uuid.UUID `path:"org_id" doc:"Organization ID"`
 	AppGroupID uuid.UUID `path:"app_group_id" doc:"Application Group ID"`
 	AppID      uuid.UUID `path:"application_id" doc:"Application ID"`
+	Before     string    `query:"before" doc:"Show the six newest release versions older than this release version (with the application's version prefix; build metadata is ignored) instead of the newest six. Take it from older_before or newer_before"`
 }
 
 // GetReleaseTreeOutput defines the output for GetReleaseTree
@@ -283,7 +284,10 @@ func (h *VersionHandler) GetReleaseTree(ctx context.Context, input *GetReleaseTr
 		return nil, middleware.ConvertToHumaError(err)
 	}
 
-	tree, err := h.service.GetReleaseTree(ctx, input.OrgID, input.AppGroupID, input.AppID)
+	tree, err := h.service.GetReleaseTree(ctx, input.OrgID, input.AppGroupID, input.AppID, input.Before)
+	if errors.IsValidationError(err) {
+		return nil, huma.Error422UnprocessableEntity(err.Error())
+	}
 	if err != nil {
 		return nil, huma.Error404NotFound("application not found")
 	}
@@ -323,7 +327,7 @@ func (h *VersionHandler) RegisterRoutes(api huma.API) {
 		Method:      http.MethodGet,
 		Path:        "/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree",
 		Summary:     "Get the application's versions as a release tree",
-		Description: "The newest release versions, newest first, with the pre-release lines that branch from each. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver.",
+		Description: "The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver, and then any before is refused.",
 		Tags:        []string{"Versions"},
 		Security: []map[string][]string{
 			{"bearerAuth": {}},

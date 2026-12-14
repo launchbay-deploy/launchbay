@@ -50,10 +50,16 @@ export default function Versions() {
   // any other application ?view=tree is ignored and the list shows as always.
   const [search, setSearch] = useSearchParams();
   const wantsTree = search.get('view') === 'tree';
+  // The tree's window: the release versions older than before, or the
+  // newest when there is none. Also in the URL.
+  const before = search.get('before') ?? undefined;
 
   const [application, setApplication] = useState<ApplicationDetailResponseModel | null>(null);
   const [versions, setVersions] = useState<VersionListResponseModel[]>([]);
   const [releaseTree, setReleaseTree] = useState<ReleaseTreeDetailResponseModel | null>(null);
+  // Whether the user opened (true) or folded (false) each column's folded
+  // pre-release lines, by column version. Only for this visit.
+  const [lineChoices, setLineChoices] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [versionForm, setVersionForm] = useState<VersionFormData>({ version: '', metadata: {} });
   const [metadataString, setMetadataString] = useState<string>('{}');
@@ -63,7 +69,7 @@ export default function Versions() {
 
   useEffect(() => {
     loadData();
-  }, [orgId, appGroupId, applicationId, viewMode, versionId, wantsTree]);
+  }, [orgId, appGroupId, applicationId, viewMode, versionId, wantsTree, before]);
 
   const treeOffered = versionTypeIsSemver(application ?? undefined);
   const showTree = viewMode === 'list' && wantsTree && treeOffered;
@@ -74,6 +80,7 @@ export default function Versions() {
     else {
       next.delete('view');
       next.delete('version');
+      next.delete('before');
     }
     setSearch(next);
   };
@@ -89,6 +96,29 @@ export default function Versions() {
     setSearch(next, { replace: true });
   };
 
+  // Paging keeps the selection while the new window still draws it, and
+  // otherwise clears it once that window has loaded.
+  const showPage = (page: string | undefined): void => {
+    const next = new URLSearchParams(search);
+    if (page) next.set('before', page);
+    else next.delete('before');
+    setSearch(next);
+  };
+  const selectedVersion = search.get('version');
+  useEffect(() => {
+    if (releaseTree && selectedVersion && !resolveSelection(releaseTree, selectedVersion)) {
+      const next = new URLSearchParams(search);
+      next.delete('version');
+      setSearch(next, { replace: true });
+    }
+  }, [releaseTree]);
+
+  // A column's folded lines are open when the user opened them, or, until
+  // the user folds them, when the selected build is on one of them.
+  const expanded = new Set(Object.entries(lineChoices).filter(([, open]) => open).map(([column]) => column));
+  if (selection?.kind === 'pre-release' && lineChoices[selection.baseRelease] === undefined) expanded.add(selection.baseRelease);
+  const toggleLines = (column: string): void => setLineChoices({ ...lineChoices, [column]: !expanded.has(column) });
+
   const loadData = async (): Promise<void> => {
     setLoading(true);
     try {
@@ -97,7 +127,7 @@ export default function Versions() {
       setApplication(app);
 
       if (viewMode === 'list' && wantsTree && versionTypeIsSemver(app)) {
-        setReleaseTree(await versionsApi.getReleaseTree({ orgId, appGroupId, applicationId }));
+        setReleaseTree(await versionsApi.getReleaseTree({ orgId, appGroupId, applicationId, before }));
       } else if (viewMode === 'list') {
         const versionResponse = await versionsApi.listVersions({ orgId, appGroupId, applicationId });
         setVersions(versionResponse.data || []);
@@ -299,7 +329,15 @@ export default function Versions() {
 
       {showTree && releaseTree && (
         <div className="flex flex-col gap-5">
-          <ReleaseTree tree={releaseTree} colorOf={colorOf} selection={selection} onSelect={selectVersion} />
+          <ReleaseTree
+            tree={releaseTree}
+            colorOf={colorOf}
+            selection={selection}
+            onSelect={selectVersion}
+            expanded={expanded}
+            onToggleLines={toggleLines}
+            onPage={showPage}
+          />
           {(releaseTree.columns ?? []).length > 0 && (
             <div className="flex flex-wrap gap-5">
               {selection ? (

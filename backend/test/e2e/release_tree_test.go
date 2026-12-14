@@ -9,6 +9,7 @@ import (
 	"launchbay/internal/dto"
 	"net/http"
 	"net/http/httptest"
+	neturl "net/url"
 	"strconv"
 	"testing"
 	"time"
@@ -25,10 +26,18 @@ import (
 
 func getReleaseTree(t *testing.T, router http.Handler, org *ent.Organization, appGroup *ent.ApplicationGroup, appID uuid.UUID) (int, dto.ReleaseTreeDetailResponseModel) {
 	t.Helper()
+	return getReleaseTreeBefore(t, router, org, appGroup, appID, "")
+}
+
+func getReleaseTreeBefore(t *testing.T, router http.Handler, org *ent.Organization, appGroup *ent.ApplicationGroup, appID uuid.UUID, before string) (int, dto.ReleaseTreeDetailResponseModel) {
+	t.Helper()
 
 	url := "/api/v1/organizations/" + org.PublicID.String() +
 		"/application-groups/" + appGroup.PublicID.String() +
 		"/applications/" + appID.String() + "/release-tree"
+	if before != "" {
+		url += "?" + neturl.Values{"before": {before}}.Encode()
+	}
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, url, nil))
 
@@ -164,4 +173,72 @@ func TestReleaseTreeEndpointUnknownApplication(t *testing.T) {
 
 	code, _ := getReleaseTree(t, router, org, appGroup, uuid.New())
 	assert.Equal(t, http.StatusNotFound, code)
+}
+
+func columnVersions(tree dto.ReleaseTreeDetailResponseModel) []string {
+	out := []string{}
+	for _, c := range tree.Columns {
+		out = append(out, c.Version)
+	}
+	return out
+}
+
+func TestReleaseTreeEndpointPagesBackWithBefore(t *testing.T) {
+	router, client, cleanup := setupVersionRouter(t)
+	defer cleanup()
+
+	org := CreateTestOrganization(t, client)
+	CreateTestUser(t, client, org)
+	app, appGroup := createApplicationFixture(t, client, org, true)
+	app = app.Update().SetVersionRequirements(semverType("v")).SaveX(t.Context())
+
+	now := time.Now()
+	for i := range 14 {
+		createVersionAt(t, client, app, "v1.0."+strconv.Itoa(i), now.Add(time.Duration(i-40)*time.Hour))
+	}
+
+	code, first := getReleaseTree(t, router, org, appGroup, app.PublicID)
+	require.Equal(t, http.StatusOK, code)
+	assert.Equal(t, []string{"v1.0.13", "v1.0.12", "v1.0.11", "v1.0.10", "v1.0.9", "v1.0.8"}, columnVersions(first))
+	assert.Equal(t, 8, first.OlderReleases)
+	assert.Equal(t, "v1.0.8", first.OlderBefore)
+	assert.Equal(t, 0, first.NewerReleases)
+
+	code, second := getReleaseTreeBefore(t, router, org, appGroup, app.PublicID, first.OlderBefore)
+	require.Equal(t, http.StatusOK, code)
+	assert.Equal(t, []string{"v1.0.7", "v1.0.6", "v1.0.5", "v1.0.4", "v1.0.3", "v1.0.2"}, columnVersions(second))
+	assert.Equal(t, 2, second.OlderReleases)
+	assert.Equal(t, 6, second.NewerReleases)
+	assert.Empty(t, second.NewerBefore, "the newer page is the first page")
+
+	for _, bad := range []string{"1.0.8", "v1.0.8-rc.1", "vnightly"} {
+		code, _ := getReleaseTreeBefore(t, router, org, appGroup, app.PublicID, bad)
+		assert.Equal(t, http.StatusUnprocessableEntity, code, bad)
+	}
+}
+
+func TestReleaseTreeEndpointFoldsLinesWithNoRecentBuild(t *testing.T) {
+	router, client, cleanup := setupVersionRouter(t)
+	defer cleanup()
+
+	org := CreateTestOrganization(t, client)
+	CreateTestUser(t, client, org)
+	app, appGroup := createApplicationFixture(t, client, org, true)
+
+	now := time.Now()
+	day := 24 * time.Hour
+	createVersionAt(t, client, app, "1.0.0", now.Add(-90*day))
+	createVersionAt(t, client, app, "1.0.1-feat-old.1", now.Add(-30*day))
+	createVersionAt(t, client, app, "1.0.1-fix-live.1", now.Add(-30*day))
+	createVersionAt(t, client, app, "1.0.1-feat-new.1", now.Add(-day))
+	setLive(t, client, app, "1.0.1-fix-live.1", map[string]string{"environment": "dev"})
+
+	code, tree := getReleaseTree(t, router, org, appGroup, app.PublicID)
+	require.Equal(t, http.StatusOK, code)
+	require.Len(t, tree.Columns, 1)
+	folded := map[string]bool{}
+	for _, l := range tree.Columns[0].Lines {
+		folded[l.Name] = l.Folded
+	}
+	assert.Equal(t, map[string]bool{"feat-old": true, "fix-live": false, "feat-new": false}, folded)
 }

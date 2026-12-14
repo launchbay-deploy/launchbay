@@ -34,6 +34,12 @@ export interface ReleaseTreePreReleaseLine {
      */
     builds: Array<ReleaseTreeBuild> | null;
     /**
+     * True for a line with no build created in the last 14 days and none live: drawn folded into its base release's older-lines stub
+     * @type {boolean}
+     * @memberof ReleaseTreePreReleaseLine
+     */
+    folded: boolean;
+    /**
      * The pre-release part with trailing all-numeric identifiers dropped
      * @type {string}
      * @memberof ReleaseTreePreReleaseLine
@@ -52,6 +58,7 @@ export interface ReleaseTreePreReleaseLine {
  */
 export function instanceOfReleaseTreePreReleaseLine(value: object): value is ReleaseTreePreReleaseLine {
     if (!('builds' in value) || value['builds'] === undefined) return false;
+    if (!('folded' in value) || value['folded'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('release_version' in value) || value['release_version'] === undefined) return false;
     return true;
@@ -68,6 +75,7 @@ export function ReleaseTreePreReleaseLineFromJSONTyped(json: any, ignoreDiscrimi
     return {
         
         'builds': (json['builds'] == null ? null : (json['builds'] as Array<any>).map(ReleaseTreeBuildFromJSON)),
+        'folded': json['folded'],
         'name': json['name'],
         'release_version': json['release_version'],
     };
@@ -85,6 +93,7 @@ export function ReleaseTreePreReleaseLineToJSONTyped(value?: ReleaseTreePreRelea
     return {
         
         'builds': (value['builds'] == null ? null : (value['builds'] as Array<any>).map(ReleaseTreeBuildToJSON)),
+        'folded': value['folded'],
         'name': value['name'],
         'release_version': value['release_version'],
     };

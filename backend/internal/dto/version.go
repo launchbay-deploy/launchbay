@@ -51,7 +51,11 @@ type VersionLookupResponseModel struct {
 // pre-release lines that branch from each. Empty unless the application's
 // version type is semver.
 type ReleaseTreeDetailResponseModel struct {
-	Columns []ReleaseTreeColumn `json:"columns" doc:"Baseline columns, newest release first"`
+	Columns       []ReleaseTreeColumn `json:"columns" doc:"Baseline columns, newest release first"`
+	OlderReleases int                 `json:"older_releases" doc:"How many release versions are older than the window"`
+	OlderBefore   string              `json:"older_before,omitempty" doc:"The before that shows the next six older release versions; absent when there are none"`
+	NewerReleases int                 `json:"newer_releases" doc:"How many release versions are newer than the window; 0 on the first page"`
+	NewerBefore   string              `json:"newer_before,omitempty" doc:"The before that shows the next six newer release versions; absent when that is the first page, which takes no before"`
 }
 
 // ReleaseTreeColumn is one dot on the release tree's baseline.
@@ -61,8 +65,8 @@ type ReleaseTreeColumn struct {
 	Release          *ReleaseTreeBuild           `json:"release,omitempty" doc:"The release version, absent when never released. Of release versions that differ only in build metadata, the newest by the ordering rule"`
 	MetadataVariants []ReleaseTreeBuild          `json:"metadata_variants" doc:"Other release versions that differ from this one only in build metadata, newest first"`
 	Lines            []ReleaseTreePreReleaseLine `json:"lines" doc:"Pre-release lines whose base release this is, the line with the most builds first"`
-	Pinned           bool                        `json:"pinned" doc:"True for a column older than the newest six releases that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap"`
-	HiddenReleases   int                         `json:"hidden_releases" doc:"On a pinned column, how many release versions the collapsed gap between it and the column before it hides; 0 otherwise"`
+	Pinned           bool                        `json:"pinned" doc:"True for a column outside the window, newer or older, that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap"`
+	HiddenReleases   int                         `json:"hidden_releases" doc:"How many release versions the collapsed gap between this column and the column before it hides: before a pinned column, or before the window after a pinned newer column. 0 for the first column and within the window"`
 }
 
 // ReleaseTreePreReleaseLine is one pre-release line of the release tree.
@@ -70,6 +74,7 @@ type ReleaseTreePreReleaseLine struct {
 	Name           string             `json:"name" doc:"The pre-release part with trailing all-numeric identifiers dropped"`
 	ReleaseVersion string             `json:"release_version" doc:"The release version the line's builds will become, with the application's version prefix"`
 	Builds         []ReleaseTreeBuild `json:"builds" doc:"The line's pre-release versions, oldest first by the ordering rule"`
+	Folded         bool               `json:"folded" doc:"True for a line with no build created in the last 14 days and none live: drawn folded into its base release's older-lines stub"`
 }
 
 // ReleaseTreeBuild is one version placed on the release tree.

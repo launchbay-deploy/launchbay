@@ -18,6 +18,15 @@ import type { ColorOf } from './useValueColors';
  * target. A column older than the window is still shown when it holds a live
  * version, after a collapsed gap saying how many releases it leaves out.
  *
+ * Pre-release lines with no build in 14 days and none live are folded into a
+ * dashed "+N older lines" stub on their base release; its label opens them
+ * (expanded holds the columns opened) and folds them again.
+ *
+ * When there are older release versions, an "N older releases →" control
+ * ends the baseline on the right, and when the window is not the newest a
+ * "← newer releases" control starts it on the left. Each calls onPage with the
+ * before to load, undefined for the first page.
+ *
  * Dots and line labels are buttons. Selecting one calls onSelect with the
  * version to select (a label selects its line's newest build); the selected
  * dot gets a ring, and every pre-release line of the selected build's line
@@ -31,21 +40,38 @@ export function ReleaseTree({
   colorOf,
   selection,
   onSelect,
+  expanded,
+  onToggleLines,
+  onPage,
 }: {
   tree: ReleaseTreeDetailResponseModel;
   colorOf: ColorOf;
   selection?: TreeSelection;
   onSelect: (version: string) => void;
+  /** Versions of the columns whose folded lines are open. */
+  expanded: ReadonlySet<string>;
+  /** Opens or folds the folded lines of the column of this version. */
+  onToggleLines: (column: string) => void;
+  onPage: (before: string | undefined) => void;
 }) {
   const { settings } = useUserSettings();
-  const layout = layoutReleaseTree(tree);
-  const { PAD, LABEL_ANGLE, LABEL_LINE, AXIS_HALF, CHIP_ROW, CHIP_GAP } = TREE_GEOMETRY;
-  const baseline = baselineSegments(PAD, layout.width - PAD, layout.gaps);
+  const layout = layoutReleaseTree(tree, { expanded });
+  const { LABEL_ANGLE, LABEL_LINE, AXIS_HALF, CHIP_ROW, CHIP_GAP } = TREE_GEOMETRY;
+  const baseline = baselineSegments(layout.baselineStart, layout.baselineEnd, layout.gaps);
 
   if (layout.columns.length === 0) {
     return (
       <section aria-label="Release tree" className="rounded-panel border border-line bg-panel px-5 py-8 text-center text-ui text-muted">
-        No release versions yet. The tree shows versions that parse as semver once the version prefix is removed.
+        {tree.newer_releases > 0 ? (
+          <>
+            No older release versions.{' '}
+            <button type="button" className={pageButton} onClick={() => onPage(tree.newer_before)}>
+              ← newer releases
+            </button>
+          </>
+        ) : (
+          'No release versions yet. The tree shows versions that parse as semver once the version prefix is removed.'
+        )}
       </section>
     );
   }
@@ -53,7 +79,7 @@ export function ReleaseTree({
   return (
     <section aria-label="Release tree" className="overflow-x-auto rounded-panel border border-line bg-panel">
       <div className="relative" style={{ width: layout.width, height: layout.height }}>
-        <div className="absolute text-ui-xs uppercase tracking-[0.08em] text-dim-2" style={{ left: PAD, top: 14 }}>
+        <div className="absolute text-ui-xs uppercase tracking-[0.08em] text-dim-2" style={{ left: TREE_GEOMETRY.PAD, top: 14 }}>
           Release versions · newest on the left
         </div>
 
@@ -71,6 +97,32 @@ export function ReleaseTree({
               />
             );
           })}
+          {layout.stubs.map((stub) => (
+            <polyline
+              key={stub.column}
+              points={stub.path.map((p) => `${p.x},${p.y}`).join(' ')}
+              fill="none"
+              stroke="var(--color-faint-2)"
+              strokeWidth={2}
+              strokeDasharray="3 4"
+              strokeLinejoin="round"
+            />
+          ))}
+          {[layout.newer, layout.older].map(
+            (page) =>
+              page && (
+                <line
+                  key={page.text}
+                  x1={page.x1}
+                  x2={page.x2}
+                  y1={layout.baselineY}
+                  y2={layout.baselineY}
+                  stroke="var(--color-faint-2)"
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                />
+              ),
+          )}
           {baseline.map(([x1, x2]) => (
             <line key={x1} x1={x1} x2={x2} y1={layout.baselineY} y2={layout.baselineY} stroke="var(--color-ink)" strokeWidth={2} />
           ))}
@@ -93,10 +145,57 @@ export function ReleaseTree({
             key={gap.x1}
             className="absolute whitespace-nowrap bg-panel px-1 text-center text-ui-xs text-dim-2"
             style={{ left: gap.x1, width: gap.x2 - gap.x1, top: layout.baselineY - 8, lineHeight: '16px' }}
-            title={`${gap.hidden} older ${gap.hidden === 1 ? 'release' : 'releases'} left out; the column after is shown because a version on it is live`}
+            title={`${gap.hidden} ${gap.hidden === 1 ? 'release' : 'releases'} left out here; a release outside the window is shown because a version on it is live`}
           >
             ⋯ {gap.hidden} {gap.hidden === 1 ? 'release' : 'releases'} ⋯
           </div>
+        ))}
+
+        {layout.newer && (
+          <button
+            type="button"
+            className={`absolute ${pageButton}`}
+            style={{ left: layout.newer.label.x, top: layout.newer.label.y }}
+            onClick={() => onPage(layout.newer?.before)}
+            title="Show the six release versions newer than these"
+          >
+            {layout.newer.text}
+          </button>
+        )}
+        {layout.older && (
+          <button
+            type="button"
+            className={`absolute ${pageButton}`}
+            style={{ left: layout.older.label.x, top: layout.older.label.y }}
+            onClick={() => onPage(layout.older?.before)}
+            title="Show the next six older release versions"
+          >
+            {layout.older.text}
+          </button>
+        )}
+
+        {layout.stubs.map((stub) => (
+          <button
+            key={stub.column}
+            type="button"
+            onClick={() => onToggleLines(stub.column)}
+            aria-expanded={stub.expanded}
+            title={
+              stub.expanded
+                ? `Fold the pre-release lines of ${stub.column} with no build in 14 days`
+                : `${stub.count} pre-release ${stub.count === 1 ? 'line' : 'lines'} of ${stub.column} with no build in 14 days and none live. Show them`
+            }
+            className="absolute cursor-pointer whitespace-nowrap rounded-chip px-0.5 text-[11px] italic text-dim-2 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            style={{
+              left: stub.label.x,
+              top: stub.label.y,
+              lineHeight: `${LABEL_LINE}px`,
+              transformOrigin: '0 100%',
+              transform: `rotate(-${LABEL_ANGLE}deg)`,
+            }}
+          >
+            {stub.label.text}
+          </button>
         ))}
 
         {layout.lines.map((line) => (
@@ -215,6 +314,10 @@ function baselineSegments(start: number, end: number, gaps: { x1: number; x2: nu
   segments.push([from, end]);
   return segments;
 }
+
+/** A paging control at an end of the baseline. */
+const pageButton =
+  'cursor-pointer whitespace-nowrap rounded-ui border border-line bg-panel px-2.5 py-1.5 text-ui-sm text-dim transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 /** Side of a dot's square hit area, larger than the dot so it is easy to click. */
 const HIT = 24;
