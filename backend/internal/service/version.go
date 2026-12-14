@@ -43,15 +43,19 @@ type versionService struct {
 	appRepo      repository.ApplicationRepository
 	appGroupRepo repository.ApplicationGroupRepository
 	orgRepo      repository.OrganizationRepository
+	// currentVersionRepo says which versions are live where, for the release
+	// tree.
+	currentVersionRepo repository.ApplicationCurrentVersionRepository
 }
 
 // NewVersionService creates a new version service
-func NewVersionService(repo repository.VersionRepository, appRepo repository.ApplicationRepository, appGroupRepo repository.ApplicationGroupRepository, orgRepo repository.OrganizationRepository) VersionService {
+func NewVersionService(repo repository.VersionRepository, appRepo repository.ApplicationRepository, appGroupRepo repository.ApplicationGroupRepository, orgRepo repository.OrganizationRepository, currentVersionRepo repository.ApplicationCurrentVersionRepository) VersionService {
 	return &versionService{
-		repo:         repo,
-		appRepo:      appRepo,
-		appGroupRepo: appGroupRepo,
-		orgRepo:      orgRepo,
+		repo:               repo,
+		appRepo:            appRepo,
+		appGroupRepo:       appGroupRepo,
+		orgRepo:            orgRepo,
+		currentVersionRepo: currentVersionRepo,
 	}
 }
 

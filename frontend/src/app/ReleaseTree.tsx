@@ -1,7 +1,9 @@
 import type { ReleaseTreeDetailResponseModel } from '../generated/src/models';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDate, formatDateTime } from '../utils/datetime';
+import { ValueChip } from '../components/UI/ValueChip';
 import { layoutReleaseTree, TREE_GEOMETRY } from './releaseTreeLayout';
+import type { ColorOf } from './useValueColors';
 
 /**
  * The release tree: the application's release versions along a baseline,
@@ -10,13 +12,19 @@ import { layoutReleaseTree, TREE_GEOMETRY } from './releaseTreeLayout';
  * draws it. Lines and the baseline are SVG; dots and text are positioned HTML,
  * so they can become controls and carry value chips beside them.
  *
+ * A version live on a deploy target has an accent dot, with each target beside
+ * it as a row of value chips, drawn the way the rest of the UI draws a deploy
+ * target. A column older than the window is still shown when it holds a live
+ * version, after a collapsed gap saying how many releases it leaves out.
+ *
  * The chart keeps its natural width and the card scrolls sideways on narrow
  * screens rather than squashing it.
  */
-export function ReleaseTree({ tree }: { tree: ReleaseTreeDetailResponseModel }) {
+export function ReleaseTree({ tree, colorOf }: { tree: ReleaseTreeDetailResponseModel; colorOf: ColorOf }) {
   const { settings } = useUserSettings();
   const layout = layoutReleaseTree(tree);
-  const { PAD, LABEL_ANGLE, LABEL_LINE, AXIS_HALF } = TREE_GEOMETRY;
+  const { PAD, LABEL_ANGLE, LABEL_LINE, AXIS_HALF, CHIP_ROW, CHIP_GAP } = TREE_GEOMETRY;
+  const baseline = baselineSegments(PAD, layout.width - PAD, layout.gaps);
 
   if (layout.columns.length === 0) {
     return (
@@ -44,15 +52,33 @@ export function ReleaseTree({ tree }: { tree: ReleaseTreeDetailResponseModel }) 
               strokeLinejoin="round"
             />
           ))}
-          <line
-            x1={PAD}
-            x2={layout.width - PAD}
-            y1={layout.baselineY}
-            y2={layout.baselineY}
-            stroke="var(--color-ink)"
-            strokeWidth={2}
-          />
+          {baseline.map(([x1, x2]) => (
+            <line key={x1} x1={x1} x2={x2} y1={layout.baselineY} y2={layout.baselineY} stroke="var(--color-ink)" strokeWidth={2} />
+          ))}
+          {layout.gaps.map((gap) => (
+            <line
+              key={gap.x1}
+              x1={gap.x1}
+              x2={gap.x2}
+              y1={layout.baselineY}
+              y2={layout.baselineY}
+              stroke="var(--color-faint-2)"
+              strokeWidth={2}
+              strokeDasharray="4 4"
+            />
+          ))}
         </svg>
+
+        {layout.gaps.map((gap) => (
+          <div
+            key={gap.x1}
+            className="absolute whitespace-nowrap bg-panel px-1 text-center text-ui-xs text-dim-2"
+            style={{ left: gap.x1, width: gap.x2 - gap.x1, top: layout.baselineY - 8, lineHeight: '16px' }}
+            title={`${gap.hidden} older ${gap.hidden === 1 ? 'release' : 'releases'} left out; the column after is shown because a version on it is live`}
+          >
+            ⋯ {gap.hidden} {gap.hidden === 1 ? 'release' : 'releases'} ⋯
+          </div>
+        ))}
 
         {layout.lines.map((line) => (
           <div
@@ -94,7 +120,15 @@ export function ReleaseTree({ tree }: { tree: ReleaseTreeDetailResponseModel }) 
               ].join('\n')
             : `${column.version}, never released: pre-release lines branch from it`;
           return (
-            <Dot key={column.version} x={column.x} y={layout.baselineY} size={16} title={title} hollow={!column.released} />
+            <Dot
+              key={column.version}
+              x={column.x}
+              y={layout.baselineY}
+              size={16}
+              title={withTargets(title, column.liveOn)}
+              hollow={!column.released}
+              live={column.live}
+            />
           );
         })}
 
@@ -105,22 +139,74 @@ export function ReleaseTree({ tree }: { tree: ReleaseTreeDetailResponseModel }) 
               x={build.x}
               y={build.y}
               size={12}
-              title={`${build.version}, built ${formatDateTime(build.createdAt, settings)}`}
+              title={withTargets(`${build.version}, built ${formatDateTime(build.createdAt, settings)}`, build.liveOn)}
+              live={build.live}
             />
           )),
         )}
+
+        {layout.chipRows.map((row) => (
+          <div
+            key={row.key}
+            className="pointer-events-none absolute flex whitespace-nowrap"
+            style={{ left: row.x, top: row.y, height: CHIP_ROW, gap: CHIP_GAP }}
+          >
+            {row.chips.map((chip) => (
+              <ValueChip key={chip.dimension} value={chip.value} color={colorOf(chip.dimension, chip.value)} />
+            ))}
+          </div>
+        ))}
       </div>
     </section>
   );
 }
 
-function Dot({ x, y, size, title, hollow = false }: { x: number; y: number; size: number; title: string; hollow?: boolean }) {
+/** A dot's description, naming the deploy targets it is live on. */
+function withTargets(title: string, targets: Record<string, string>[]): string {
+  if (targets.length === 0) return title;
+  const names = targets.map((t) =>
+    Object.entries(t)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, value]) => value)
+      .join(' '),
+  );
+  return `${title}\nLive on ${names.join(', ')}`;
+}
+
+/** The solid stretches of the baseline: from start to end, less the gaps. */
+function baselineSegments(start: number, end: number, gaps: { x1: number; x2: number }[]): [number, number][] {
+  const segments: [number, number][] = [];
+  let from = start;
+  for (const gap of gaps) {
+    segments.push([from, gap.x1]);
+    from = gap.x2;
+  }
+  segments.push([from, end]);
+  return segments;
+}
+
+function Dot({
+  x,
+  y,
+  size,
+  title,
+  hollow = false,
+  live = false,
+}: {
+  x: number;
+  y: number;
+  size: number;
+  title: string;
+  hollow?: boolean;
+  live?: boolean;
+}) {
+  const fill = hollow ? 'border-2 border-dashed border-faint-2 bg-panel' : live ? 'bg-accent' : 'bg-faintest';
   return (
     <span
       role="img"
       aria-label={title}
       title={title}
-      className={`absolute box-border block rounded-full ${hollow ? 'border-2 border-dashed border-faint-2 bg-panel' : 'bg-faintest'}`}
+      className={`absolute box-border block rounded-full ${fill}`}
       style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
     />
   );

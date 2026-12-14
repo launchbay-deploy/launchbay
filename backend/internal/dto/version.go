@@ -61,6 +61,8 @@ type ReleaseTreeColumn struct {
 	Release          *ReleaseTreeBuild           `json:"release,omitempty" doc:"The release version, absent when never released. Of release versions that differ only in build metadata, the newest by the ordering rule"`
 	MetadataVariants []ReleaseTreeBuild          `json:"metadata_variants" doc:"Other release versions that differ from this one only in build metadata, newest first"`
 	Lines            []ReleaseTreePreReleaseLine `json:"lines" doc:"Pre-release lines whose base release this is, the line with the most builds first"`
+	Pinned           bool                        `json:"pinned" doc:"True for a column older than the newest six releases that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap"`
+	HiddenReleases   int                         `json:"hidden_releases" doc:"On a pinned column, how many release versions the collapsed gap between it and the column before it hides; 0 otherwise"`
 }
 
 // ReleaseTreePreReleaseLine is one pre-release line of the release tree.
@@ -72,7 +74,8 @@ type ReleaseTreePreReleaseLine struct {
 
 // ReleaseTreeBuild is one version placed on the release tree.
 type ReleaseTreeBuild struct {
-	ID        uuid.UUID `json:"id"`
-	Version   string    `json:"version"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        uuid.UUID           `json:"id"`
+	Version   string              `json:"version"`
+	CreatedAt time.Time           `json:"created_at"`
+	LiveOn    []map[string]string `json:"live_on" doc:"The deploy targets this version is the current version of, each as its dimension values. Only valid combinations count: a deploy in flight, a retired open value or a combination the dimension group no longer permits is not shown"`
 }

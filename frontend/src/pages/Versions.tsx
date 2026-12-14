@@ -13,6 +13,7 @@ import { variableNameProblem } from '../app/variableNames';
 import { metadataEditorRows, metadataEditorText } from '../app/versionMetadata';
 import { versionTypeIsSemver } from '../app/versionTags';
 import { ReleaseTree } from '../app/ReleaseTree';
+import { useApplication } from '../app/ApplicationContext';
 
 interface VersionFormData {
   version: string;
@@ -26,6 +27,7 @@ export default function Versions() {
   const { appGroupId, applicationId, versionId } = useParams<{ appGroupId: string; applicationId: string; versionId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const { colorOf } = useApplication();
 
   if (!orgId || !appGroupId || !applicationId) {
     return <div className="text-center py-8 text-muted">Invalid parameters</div>;
@@ -279,7 +281,7 @@ export default function Versions() {
         </Card>
       )}
 
-      {showTree && releaseTree && <ReleaseTree tree={releaseTree} />}
+      {showTree && releaseTree && <ReleaseTree tree={releaseTree} colorOf={colorOf} />}
 
       {viewMode === 'list' && !showTree && (
         <Card noPadding>

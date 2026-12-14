@@ -51,7 +51,7 @@ func setupDeployRouter(t *testing.T) (http.Handler, *ent.Client, func()) {
 	applicationService := service.NewApplicationService(applicationRepo, applicationGroupRepo, dimGroupRepo, orgRepo, currentVersionRepo, versionRepo, deployRepo, nil)
 	applicationHandler := handler.NewApplicationHandler(applicationService, stepSequenceSchemaService, service.NewStepSequenceService(applicationService, stepSequenceSchemaService, nil))
 
-	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo)
+	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo, currentVersionRepo)
 	versionHandler := handler.NewVersionHandler(versionService)
 
 	satelliteRepo := repository.NewSatelliteRepository(client)
@@ -112,7 +112,7 @@ func setupDeployTestRouter(t *testing.T) (http.Handler, *ent.Client) {
 	applicationService := service.NewApplicationService(applicationRepo, applicationGroupRepo, dimGroupRepo, orgRepo, currentVersionRepo, versionRepo, deployRepo, nil)
 	applicationHandler := handler.NewApplicationHandler(applicationService, stepSequenceSchemaService, service.NewStepSequenceService(applicationService, stepSequenceSchemaService, nil))
 
-	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo)
+	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo, currentVersionRepo)
 	versionHandler := handler.NewVersionHandler(versionService)
 
 	satelliteRepo := repository.NewSatelliteRepository(client)

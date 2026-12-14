@@ -3850,6 +3850,19 @@
           "id": {
             "type": "string"
           },
+          "live_on": {
+            "description": "The deploy targets this version is the current version of, each as its dimension values. Only valid combinations count: a deploy in flight, a retired open value or a combination the dimension group no longer permits is not shown",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "version": {
             "type": "string"
           }
@@ -3857,13 +3870,19 @@
         "required": [
           "id",
           "version",
-          "created_at"
+          "created_at",
+          "live_on"
         ],
         "type": "object"
       },
       "ReleaseTreeColumn": {
         "additionalProperties": false,
         "properties": {
+          "hidden_releases": {
+            "description": "On a pinned column, how many release versions the collapsed gap between it and the column before it hides; 0 otherwise",
+            "format": "int64",
+            "type": "integer"
+          },
           "lines": {
             "description": "Pre-release lines whose base release this is, the line with the most builds first",
             "items": {
@@ -3884,6 +3903,10 @@
               "null"
             ]
           },
+          "pinned": {
+            "description": "True for a column older than the newest six releases that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap",
+            "type": "boolean"
+          },
           "release": {
             "$ref": "#/components/schemas/ReleaseTreeBuild",
             "description": "The release version, absent when never released. Of release versions that differ only in build metadata, the newest by the ordering rule"
@@ -3901,7 +3924,9 @@
           "version",
           "released",
           "metadata_variants",
-          "lines"
+          "lines",
+          "pinned",
+          "hidden_releases"
         ],
         "type": "object"
       },

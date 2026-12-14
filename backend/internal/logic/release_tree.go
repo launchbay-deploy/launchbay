@@ -19,6 +19,42 @@ const ReleaseTreeWindow = 6
 // branch from each.
 type ReleaseTree struct {
 	Columns []ReleaseColumn
+	live    LiveTargets
+}
+
+// LiveTargets are the deploy targets versions are the current version of, by
+// version ID.
+type LiveTargets map[int][]map[string]string
+
+// LiveOn is the deploy targets v is the current version of, in a stable
+// order, or none.
+func (t ReleaseTree) LiveOn(v *ent.Version) []map[string]string {
+	targets := slices.Clone(t.live[v.ID])
+	slices.SortFunc(targets, func(a, b map[string]string) int {
+		return strings.Compare(CombinationKey(a), CombinationKey(b))
+	})
+	return targets
+}
+
+// LiveDeployTargets is what each version is live on: the current versions of
+// the valid combinations among current, by version ID. A current version of a
+// target that is no longer a valid combination is not live anywhere that can
+// be deployed to, so it does not count; nor does any, when there is no checker
+// or its group permits nothing. A retired open value has no current version,
+// and a deploy in flight is not current until it succeeds, so neither is seen
+// here.
+func LiveDeployTargets(checker *DeployTargetChecker, current []*ent.ApplicationCurrentVersion) LiveTargets {
+	live := LiveTargets{}
+	if checker == nil || !checker.PermitsAny() {
+		return live
+	}
+	for _, cv := range current {
+		if !checker.IsValidCombination(cv.DimensionCombination) {
+			continue
+		}
+		live[cv.CurrentVersionID] = append(live[cv.CurrentVersionID], cv.DimensionCombination)
+	}
+	return live
 }
 
 // ReleaseColumn is one dot on the baseline: a release version, or a base
@@ -38,6 +74,13 @@ type ReleaseColumn struct {
 	// Lines are the pre-release lines whose base release this is, the line
 	// with the most builds first.
 	Lines []PreReleaseLine
+	// Pinned is set on a column outside the window that is shown because it
+	// holds a live version: its release version, one of its metadata
+	// variants, or a build on one of its lines.
+	Pinned bool
+	// HiddenReleasesBefore is, on a pinned column, how many release versions
+	// the collapsed gap between it and the column before it hides.
+	HiddenReleasesBefore int
 }
 
 // Released reports whether the column's release version exists.
@@ -121,7 +164,11 @@ type lineKey struct {
 // released but have pre-release lines and fall among them (see windowCores). Each pre-release
 // line hangs from its base release (see baseReleaseOf); lines whose base
 // release falls outside the window, or who have none, are not drawn.
-func BuildReleaseTree(versions []*ent.Version, rule OrderingRule) ReleaseTree {
+//
+// Columns outside the window that hold a version live on a deploy target are
+// pinned: shown after the window, each after a collapsed gap counting the
+// release versions left out between it and the column before it.
+func BuildReleaseTree(versions []*ent.Version, rule OrderingRule, live LiveTargets) ReleaseTree {
 	ordered := OrderVersions(versions, rule)
 
 	// Newest first, so the first version seen for a core is its release.
@@ -175,9 +222,24 @@ func BuildReleaseTree(versions []*ent.Version, rule OrderingRule) ReleaseTree {
 		col.Lines = append(col.Lines, *line)
 	}
 
-	tree := ReleaseTree{Columns: []ReleaseColumn{}}
-	for _, c := range windowCores(columns, releaseCores) {
+	tree := ReleaseTree{Columns: []ReleaseColumn{}, live: live}
+	shown := windowCores(columns, releaseCores)
+	inWindow := map[core]bool{}
+	for _, c := range shown {
+		inWindow[c] = true
+	}
+	for c, col := range columns {
+		if !inWindow[c] && col.holdsLive(live) {
+			col.Pinned = true
+			shown = append(shown, c)
+		}
+	}
+	slices.SortFunc(shown, func(a, b core) int { return compareCores(b, a) })
+	for i, c := range shown {
 		col := columns[c]
+		if col.Pinned {
+			col.HiddenReleasesBefore = releasesBetween(releaseCores, shown[i-1], c)
+		}
 		// The line with the most builds goes first; lineOrder already put the
 		// line with the newest build first among equals.
 		slices.SortStableFunc(col.Lines, func(a, b PreReleaseLine) int {
@@ -189,6 +251,27 @@ func BuildReleaseTree(versions []*ent.Version, rule OrderingRule) ReleaseTree {
 		tree.Columns = append(tree.Columns, *col)
 	}
 	return tree
+}
+
+// holdsLive reports whether any of the column's versions is live.
+func (c *ReleaseColumn) holdsLive(live LiveTargets) bool {
+	isLive := func(v *ent.Version) bool { return len(live[v.ID]) > 0 }
+	if c.Release != nil && isLive(c.Release) || slices.ContainsFunc(c.MetadataVariants, isLive) {
+		return true
+	}
+	return slices.ContainsFunc(c.Lines, func(l PreReleaseLine) bool { return slices.ContainsFunc(l.Builds, isLive) })
+}
+
+// releasesBetween counts the existing release versions strictly between newer
+// and older.
+func releasesBetween(releaseCores []core, newer, older core) int {
+	n := 0
+	for _, c := range releaseCores {
+		if compareCores(c, newer) < 0 && compareCores(c, older) > 0 {
+			n++
+		}
+	}
+	return n
 }
 
 // baseReleaseOf is the Base Release of the pre-releases of release: the patch

@@ -71,7 +71,7 @@ func InvalidCombinations(checker *DeployTargetChecker, used []map[string]string)
 		if len(combination) == 0 {
 			continue
 		}
-		if check := checker.Check(combination); check.Valid || problemsAreOnlyOpenValueFormat(check.Problems) {
+		if checker.IsValidCombination(combination) {
 			continue
 		}
 		key := CombinationKey(combination)
@@ -83,6 +83,17 @@ func InvalidCombinations(checker *DeployTargetChecker, used []map[string]string)
 	}
 
 	return invalid
+}
+
+// IsValidCombination reports whether a combination something was deployed to
+// is still a deploy target of the group. Unlike Check, which judges a new
+// deploy, an open value already deployed to counts whatever its form.
+func (c *DeployTargetChecker) IsValidCombination(combination map[string]string) bool {
+	if len(combination) == 0 {
+		return false
+	}
+	check := c.Check(combination)
+	return check.Valid || problemsAreOnlyOpenValueFormat(check.Problems)
 }
 
 // problemsAreOnlyOpenValueFormat reports whether every problem is an open value's

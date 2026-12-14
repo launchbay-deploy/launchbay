@@ -35,6 +35,12 @@ import {
  */
 export interface ReleaseTreeColumn {
     /**
+     * On a pinned column, how many release versions the collapsed gap between it and the column before it hides; 0 otherwise
+     * @type {number}
+     * @memberof ReleaseTreeColumn
+     */
+    hidden_releases: number;
+    /**
      * Pre-release lines whose base release this is, the line with the most builds first
      * @type {Array<ReleaseTreePreReleaseLine>}
      * @memberof ReleaseTreeColumn
@@ -46,6 +52,12 @@ export interface ReleaseTreeColumn {
      * @memberof ReleaseTreeColumn
      */
     metadata_variants: Array<ReleaseTreeBuild> | null;
+    /**
+     * True for a column older than the newest six releases that is shown because one of its versions is live on a deploy target. It comes after a collapsed gap
+     * @type {boolean}
+     * @memberof ReleaseTreeColumn
+     */
+    pinned: boolean;
     /**
      * The release version, absent when never released. Of release versions that differ only in build metadata, the newest by the ordering rule
      * @type {ReleaseTreeBuild}
@@ -70,8 +82,10 @@ export interface ReleaseTreeColumn {
  * Check if a given object implements the ReleaseTreeColumn interface.
  */
 export function instanceOfReleaseTreeColumn(value: object): value is ReleaseTreeColumn {
+    if (!('hidden_releases' in value) || value['hidden_releases'] === undefined) return false;
     if (!('lines' in value) || value['lines'] === undefined) return false;
     if (!('metadata_variants' in value) || value['metadata_variants'] === undefined) return false;
+    if (!('pinned' in value) || value['pinned'] === undefined) return false;
     if (!('released' in value) || value['released'] === undefined) return false;
     if (!('version' in value) || value['version'] === undefined) return false;
     return true;
@@ -87,8 +101,10 @@ export function ReleaseTreeColumnFromJSONTyped(json: any, ignoreDiscriminator: b
     }
     return {
         
+        'hidden_releases': json['hidden_releases'],
         'lines': (json['lines'] == null ? null : (json['lines'] as Array<any>).map(ReleaseTreePreReleaseLineFromJSON)),
         'metadata_variants': (json['metadata_variants'] == null ? null : (json['metadata_variants'] as Array<any>).map(ReleaseTreeBuildFromJSON)),
+        'pinned': json['pinned'],
         'release': json['release'] == null ? undefined : ReleaseTreeBuildFromJSON(json['release']),
         'released': json['released'],
         'version': json['version'],
@@ -106,8 +122,10 @@ export function ReleaseTreeColumnToJSONTyped(value?: ReleaseTreeColumn | null, i
 
     return {
         
+        'hidden_releases': value['hidden_releases'],
         'lines': (value['lines'] == null ? null : (value['lines'] as Array<any>).map(ReleaseTreePreReleaseLineToJSON)),
         'metadata_variants': (value['metadata_variants'] == null ? null : (value['metadata_variants'] as Array<any>).map(ReleaseTreeBuildToJSON)),
+        'pinned': value['pinned'],
         'release': ReleaseTreeBuildToJSON(value['release']),
         'released': value['released'],
         'version': value['version'],
