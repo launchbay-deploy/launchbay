@@ -65,13 +65,19 @@ export interface ReleaseTreeColumn {
      */
     release?: ReleaseTreeBuild;
     /**
-     * False for a base release that was never released but has pre-release lines branching from it
+     * False for a base release that was never released but has pre-release lines branching from it, and for the start
      * @type {boolean}
      * @memberof ReleaseTreeColumn
      */
     released: boolean;
     /**
-     * The release version drawn on the baseline; for a base release that was never released, the version it would have, with the application's version prefix
+     * True for the start: the oldest end of the baseline, nothing released before, from which rise the pre-release lines that have no base release. It has no release version, is not counted among the six, and is shown on the oldest page, or pinned when one of its builds is live
+     * @type {boolean}
+     * @memberof ReleaseTreeColumn
+     */
+    start: boolean;
+    /**
+     * The release version drawn on the baseline; for a base release that was never released, the version it would have, with the application's version prefix. Empty for the start
      * @type {string}
      * @memberof ReleaseTreeColumn
      */
@@ -87,6 +93,7 @@ export function instanceOfReleaseTreeColumn(value: object): value is ReleaseTree
     if (!('metadata_variants' in value) || value['metadata_variants'] === undefined) return false;
     if (!('pinned' in value) || value['pinned'] === undefined) return false;
     if (!('released' in value) || value['released'] === undefined) return false;
+    if (!('start' in value) || value['start'] === undefined) return false;
     if (!('version' in value) || value['version'] === undefined) return false;
     return true;
 }
@@ -107,6 +114,7 @@ export function ReleaseTreeColumnFromJSONTyped(json: any, ignoreDiscriminator: b
         'pinned': json['pinned'],
         'release': json['release'] == null ? undefined : ReleaseTreeBuildFromJSON(json['release']),
         'released': json['released'],
+        'start': json['start'],
         'version': json['version'],
     };
 }
@@ -128,6 +136,7 @@ export function ReleaseTreeColumnToJSONTyped(value?: ReleaseTreeColumn | null, i
         'pinned': value['pinned'],
         'release': ReleaseTreeBuildToJSON(value['release']),
         'released': value['released'],
+        'start': value['start'],
         'version': value['version'],
     };
 }

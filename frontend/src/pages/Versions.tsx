@@ -116,7 +116,11 @@ export default function Versions() {
   // A column's folded lines are open when the user opened them, or, until
   // the user folds them, when the selected build is on one of them.
   const expanded = new Set(Object.entries(lineChoices).filter(([, open]) => open).map(([column]) => column));
-  if (selection?.kind === 'pre-release' && lineChoices[selection.baseRelease] === undefined) expanded.add(selection.baseRelease);
+  if (selection?.kind === 'pre-release') {
+    // A line with no base release is on the start, the column with no version.
+    const column = selection.baseRelease ?? '';
+    if (lineChoices[column] === undefined) expanded.add(column);
+  }
   const toggleLines = (column: string): void => setLineChoices({ ...lineChoices, [column]: !expanded.has(column) });
 
   const loadData = async (): Promise<void> => {
@@ -356,7 +360,7 @@ export default function Versions() {
                   Select a dot or a line label to see that version here.
                 </section>
               )}
-              <ReleaseTreeLegend shadingKey={releaseTree.shading_key} />
+              <ReleaseTreeLegend shadingKey={releaseTree.shading_key} start={(releaseTree.columns ?? []).some((c) => c.start)} />
             </div>
           )}
         </div>

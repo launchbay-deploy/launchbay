@@ -118,7 +118,7 @@ The pre-release versions of one release version whose pre-release parts are the 
 _Avoid_: branch, track, stream
 
 **Base Release**:
-Of a pre-release version, the release version it was branched from, read from the version string alone. For a pre-release of `x.y.z` with `z` above 0, it is `x.y.(z-1)`, whether or not that release version exists: `1.4.1-feat-c.3` has base release `1.4.0`. When `z` is 0 (a minor or major bump), it is the newest release version older than `x.y.z` that exists. It is where the release tree draws the pre-release line, and is distinct from the release version the pre-release will become.
+Of a pre-release version, the release version it was branched from, read from the version string alone. For a pre-release of `x.y.z` with `z` above 0, it is `x.y.(z-1)`, whether or not that release version exists: `1.4.1-feat-c.3` has base release `1.4.0`. When `z` is 0 (a minor or major bump), it is the newest release version older than `x.y.z` that exists; when nothing was released before it, there is none (`1.0.0-rc.1` of a new application), and the release tree draws such lines from a start dot at the oldest end of the baseline. It is where the release tree draws the pre-release line, and is distinct from the release version the pre-release will become.
 _Avoid_: parent version, origin, branch point
 
 **Shading Key**:

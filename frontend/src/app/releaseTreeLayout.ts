@@ -78,9 +78,18 @@ export interface Point {
 }
 
 export interface ColumnLayout {
-  /** The release version, or for one never released the version it would have. */
+  /**
+   * The release version, or for one never released the version it would
+   * have; empty for the start.
+   */
   version: string;
   released: boolean;
+  /**
+   * The start: the oldest end of the baseline, nothing released before. The
+   * pre-release lines with no base release rise from it. Drawn as a dashed
+   * dot without a caption, and not selectable.
+   */
+  start: boolean;
   /** The release version's id; undefined when never released. */
   releaseId?: string;
   /** When the release version was created; undefined when never released. */
@@ -314,6 +323,7 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
     const columnLayout: ColumnLayout = {
       version: column.version,
       released: column.released,
+      start: column.start,
       releaseId: column.release?.id,
       releasedAt: column.release?.created_at,
       metadataVariants: (column.metadata_variants ?? []).map((v) => v.version),

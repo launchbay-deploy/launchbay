@@ -99,13 +99,19 @@ func LiveDeployTargets(checker *DeployTargetChecker, current []*ent.ApplicationC
 	return live
 }
 
-// ReleaseColumn is one dot on the baseline: a release version, or a base
+// ReleaseColumn is one dot on the baseline: a release version, a base
 // release that was never released but has pre-release lines branching from
-// it.
+// it, or the start: nothing released before, for the lines that have no base
+// release.
 type ReleaseColumn struct {
 	// Core is the release version's major.minor.patch, without prefix or
-	// build metadata.
+	// build metadata. Empty for the start.
 	Core string
+	// Start is set on the start column, the oldest end of the baseline, from
+	// which the pre-release lines with no base release rise. It has no
+	// release version, does not count towards the window, and shows on the
+	// oldest page, or pinned when one of its builds is live.
+	Start bool
 	// Release is the release version drawn on the baseline: of those that
 	// differ only in build metadata, the newest by the Ordering Rule. Nil when
 	// the base release was never released.
@@ -212,8 +218,9 @@ type lineKey struct {
 // newest older than it, plus the base releases that were never released but
 // have pre-release lines and fall among them (see windowCores). Each
 // pre-release line hangs from its base release (see baseReleaseOf); lines
-// whose base release falls outside the window, or who have none, are not
-// drawn.
+// whose base release falls outside the window are not drawn. Lines with no
+// base release rise from a start column after the oldest release version,
+// shown on the oldest page, when the window leaves no older release out.
 //
 // Columns outside the window, newer or older, that hold a version live on a
 // deploy target are pinned: shown whatever the window, each after a collapsed
@@ -258,13 +265,15 @@ func BuildReleaseTree(versions []*ent.Version, rule OrderingRule, live LiveTarge
 	for c, col := range releases {
 		columns[c] = col
 	}
+	var start *ReleaseColumn // for lines with no base release
 	for _, key := range lineOrder {
-		base, ok := baseReleaseOf(key.release, releaseCores)
-		if !ok {
-			continue
-		}
-		col, ok := columns[base]
-		if !ok {
+		var col *ReleaseColumn
+		if base, ok := baseReleaseOf(key.release, releaseCores); !ok {
+			if start == nil {
+				start = &ReleaseColumn{Start: true, MetadataVariants: []*ent.Version{}}
+			}
+			col = start
+		} else if col, ok = columns[base]; !ok {
 			col = &ReleaseColumn{Core: base.String(), MetadataVariants: []*ent.Version{}}
 			columns[base] = col
 		}
@@ -294,11 +303,24 @@ func BuildReleaseTree(versions []*ent.Version, rule OrderingRule, live LiveTarge
 		}
 	}
 	slices.SortFunc(shown, func(a, b core) int { return compareCores(b, a) })
+	drawn := make([]*ReleaseColumn, len(shown))
 	for i, c := range shown {
-		col := columns[c]
+		drawn[i] = columns[c]
 		if i > 0 {
-			col.HiddenReleasesBefore = releasesBetween(releaseCores, shown[i-1], c)
+			drawn[i].HiddenReleasesBefore = releasesBetween(releaseCores, shown[i-1], c)
 		}
+	}
+	// The start goes last, with the oldest page, or pinned after a gap when it
+	// holds a live build.
+	onPage := tree.OlderReleases == 0 && startOnPage(releaseCores, view.Before)
+	if start != nil && (onPage || start.holdsLive(live)) {
+		start.Pinned = !onPage
+		if len(shown) > 0 {
+			start.HiddenReleasesBefore = releasesOlderThan(releaseCores, shown[len(shown)-1])
+		}
+		drawn = append(drawn, start)
+	}
+	for _, col := range drawn {
 		// The line with the most builds goes first; lineOrder already put the
 		// line with the newest build first among equals.
 		slices.SortStableFunc(col.Lines, func(a, b PreReleaseLine) int {
@@ -322,6 +344,27 @@ func (c *ReleaseColumn) holdsLive(live LiveTargets) bool {
 		return true
 	}
 	return slices.ContainsFunc(c.Lines, func(l PreReleaseLine) bool { return slices.ContainsFunc(l.Builds, live.isLive) })
+}
+
+// startOnPage reports whether the page ending before before reaches the start:
+// it does unless before is older than every release version, which is past
+// the oldest page.
+func startOnPage(releaseCores []core, before *semver.Version) bool {
+	if before == nil || len(releaseCores) == 0 {
+		return true
+	}
+	return compareCores(releaseCores[len(releaseCores)-1], coreOf(before)) < 0
+}
+
+// releasesOlderThan counts the existing release versions older than c.
+func releasesOlderThan(releaseCores []core, c core) int {
+	n := 0
+	for _, r := range releaseCores {
+		if compareCores(r, c) < 0 {
+			n++
+		}
+	}
+	return n
 }
 
 // isStale reports whether no build was created in the ReleaseTreeFoldAfter

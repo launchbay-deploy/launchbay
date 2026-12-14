@@ -135,13 +135,57 @@ func TestReleaseTreeHangsAPatchZeroPreReleaseFromTheNewestOlderRelease(t *testin
 	assert.Empty(t, linesOf(tree, "1.9.3"))
 }
 
-func TestReleaseTreeLeavesOutAPatchZeroPreReleaseWithNoOlderRelease(t *testing.T) {
+// startLines lists the lines of the tree's start column, or nil when it has
+// none.
+func startLines(tree ReleaseTree) []string {
+	for _, c := range tree.Columns {
+		if c.Start {
+			out := []string{}
+			for _, l := range c.Lines {
+				out = append(out, lineSummary(l))
+			}
+			return out
+		}
+	}
+	return nil
+}
+
+func TestReleaseTreeDrawsAPatchZeroPreReleaseWithNoOlderReleaseFromTheStart(t *testing.T) {
 	tree := BuildReleaseTree([]*ent.Version{
 		version("1.0.0-rc.1", 0),
 		version("1.0.0-rc.2", 1),
 	}, semverRule, nil, ReleaseTreeView{})
 
-	assert.Empty(t, tree.Columns)
+	require.Len(t, tree.Columns, 1)
+	start := tree.Columns[0]
+	assert.True(t, start.Start)
+	assert.False(t, start.Released())
+	assert.Empty(t, start.Core)
+	assert.Equal(t, []string{"rc→1.0.0: 1.0.0-rc.1, 1.0.0-rc.2"}, startLines(tree))
+}
+
+func TestReleaseTreePutsTheStartColumnOldestAndOutsideTheWindowCount(t *testing.T) {
+	tree := BuildReleaseTree([]*ent.Version{
+		version("1.0.0-rc.1", 0),
+		version("1.0.0", 1),
+		version("1.0.1", 2),
+		version("1.1.0-beta.1", 3),
+	}, semverRule, nil, ReleaseTreeView{})
+
+	assert.Equal(t, []string{"1.0.1", "1.0.0", ""}, columnCores(tree))
+	assert.True(t, tree.Columns[2].Start)
+	assert.Equal(t, []string{"rc→1.0.0: 1.0.0-rc.1"}, startLines(tree))
+	assert.Equal(t, []string{"beta→1.1.0: 1.1.0-beta.1"}, linesOf(tree, "1.0.1"))
+	assert.Equal(t, 0, tree.OlderReleases)
+}
+
+func TestReleaseTreeHasNoStartColumnWithoutBaselessLines(t *testing.T) {
+	tree := BuildReleaseTree([]*ent.Version{
+		version("1.0.0", 0),
+		version("1.0.1-rc.1", 1),
+	}, semverRule, nil, ReleaseTreeView{})
+
+	assert.Equal(t, []string{"1.0.0"}, columnCores(tree))
 }
 
 func TestReleaseTreeSameLineNameOnAnotherReleaseIsAnotherLine(t *testing.T) {

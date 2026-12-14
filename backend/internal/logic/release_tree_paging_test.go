@@ -141,6 +141,26 @@ func TestReleaseTreePinsLiveColumnsNewerThanThePagedWindow(t *testing.T) {
 	assert.Equal(t, 0, columnOf(t, tree, "1.0.10").HiddenReleasesBefore)
 }
 
+func TestReleaseTreeShowsTheStartColumnOnlyOnTheOldestPage(t *testing.T) {
+	versions := releases(10, version("1.0.0-rc.1", 10))
+
+	first := BuildReleaseTree(versions, semverRule, nil, ReleaseTreeView{})
+	assert.Nil(t, startLines(first))
+
+	last := BuildReleaseTree(versions, semverRule, nil, before("1.0.4"))
+	assert.Equal(t, []string{"1.0.3", "1.0.2", "1.0.1", "1.0.0", ""}, columnCores(last))
+	assert.Equal(t, 0, last.OlderReleases)
+	assert.Equal(t, []string{"rc→1.0.0: 1.0.0-rc.1"}, startLines(last))
+}
+
+func TestReleaseTreeFoldsAStaleStartLine(t *testing.T) {
+	tree := BuildReleaseTree([]*ent.Version{builtAgo("1.0.0-rc.1", 20*24*time.Hour)}, semverRule, nil, ReleaseTreeView{Now: now})
+
+	require.Len(t, tree.Columns, 1)
+	require.Len(t, tree.Columns[0].Lines, 1)
+	assert.True(t, tree.Columns[0].Lines[0].Folded)
+}
+
 func TestParseReleaseTreeBefore(t *testing.T) {
 	prefixed := OrderingRule{Semver: true, Prefix: "app-"}
 

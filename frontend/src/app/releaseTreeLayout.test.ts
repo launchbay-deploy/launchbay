@@ -24,9 +24,15 @@ function column(version: string, lines: [name: string, becomes: string, builds: 
     release: released ? build(version) : undefined,
     metadata_variants: [],
     lines: lines.map(([name, release_version, builds, folded = false]) => ({ name, release_version, builds: builds.map(build), folded })),
+    start: false,
     pinned: false,
     hidden_releases: 0,
   };
+}
+
+/** The start column, nothing released before, with its baseless lines. */
+function start(lines: [name: string, becomes: string, builds: string[], folded?: boolean][]): ReleaseTreeColumn {
+  return { ...column('', lines, false), start: true };
 }
 
 function pinned(c: ReleaseTreeColumn, hidden: number): ReleaseTreeColumn {
@@ -270,6 +276,37 @@ describe('layoutReleaseTree pinned columns', () => {
   });
 });
 
+describe('layoutReleaseTree start', () => {
+  it('places the start dot at the right end of the baseline, its lines rising from it', () => {
+    const layout = layoutReleaseTree(tree(column('1.0.1', []), column('1.0.0', []), start([['rc', '1.0.0', ['1.0.0-rc.1', '1.0.0-rc.2']]])));
+
+    const [newest, oldest, first] = layout.columns;
+    expect(first.start).toBe(true);
+    expect(newest.start).toBe(false);
+    expect(first.released).toBe(false);
+    expect(first.x).toBeGreaterThan(oldest.x);
+    expect(layout.baselineEnd).toBeGreaterThanOrEqual(first.x);
+    const [line] = layout.lines;
+    expect(line.path[line.path.length - 1]).toEqual({ x: first.x, y: layout.baselineY });
+    expect(line.releaseVersion).toBe('1.0.0');
+  });
+
+  it('draws an application with only release candidates from the start dot alone', () => {
+    const layout = layoutReleaseTree(tree(start([['rc', '1.0.0', ['1.0.0-rc.1']]])));
+
+    expect(layout.columns).toHaveLength(1);
+    expect(layout.columns[0].start).toBe(true);
+    expect(layout.lines[0].builds[0].x).toBe(layout.columns[0].x);
+  });
+
+  it('puts a collapsed gap before a pinned start', () => {
+    live = { '1.0.0-rc.1': [prodUS] };
+    const layout = layoutReleaseTree(tree(column('1.0.9', []), pinned(start([['rc', '1.0.0', ['1.0.0-rc.1']]]), 9)));
+
+    expect(layout.gaps).toEqual([expect.objectContaining({ hidden: 9 })]);
+    expect(layout.gaps[0].x2).toBeLessThan(layout.columns[1].x);
+  });
+});
 
 describe('layoutReleaseTree folded lines', () => {
   const busy = () =>

@@ -52,7 +52,9 @@ export function SelectedVersionPanel({
 
       <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
         <Fact term="Built">{selection.kind === 'never-released' ? '—' : formatDateTime(selection.createdAt, settings)}</Fact>
-        <Fact term="Base release">{selection.kind === 'pre-release' ? selection.baseRelease : '—'}</Fact>
+        <Fact term="Base release">
+          {selection.kind !== 'pre-release' ? '—' : (selection.baseRelease ?? <span className="font-sans text-dim-2">none, nothing released before</span>)}
+        </Fact>
         <Fact term="Becomes">{selection.kind === 'pre-release' ? selection.becomes : '—'}</Fact>
         <Fact term="Deployed to" mono={false}>
           {selection.liveOn.length === 0 ? (
@@ -118,7 +120,7 @@ function Fact({ term, mono = true, children }: { term: string; mono?: boolean; c
 }
 
 /** What each mark on the release tree means. */
-export function ReleaseTreeLegend({ shadingKey }: { shadingKey?: string }) {
+export function ReleaseTreeLegend({ shadingKey, start = false }: { shadingKey?: string; start?: boolean }) {
   return (
     <section aria-label="Legend" className="flex flex-[1_1_240px] flex-col gap-3 rounded-panel border border-line bg-panel px-5 py-[18px] text-ui text-dim">
       <h2 className="m-0 text-ui font-semibold text-ink">Reading the tree</h2>
@@ -126,6 +128,11 @@ export function ReleaseTreeLegend({ shadingKey }: { shadingKey?: string }) {
       <LegendItem mark={<span className="h-3 w-3 rounded-full bg-faintest" />}>Built, not deployed</LegendItem>
       <LegendItem mark={<span className="h-3 w-3 rounded-full bg-dim" />}>Same pre-release line as the selection, on any base release</LegendItem>
       <LegendItem mark={<span className="box-border h-3 w-3 rounded-full border-2 border-dashed border-faint-2" />}>Base release that was never released</LegendItem>
+      {start && (
+        <LegendItem mark={<span className="box-border h-3 w-3 rounded-full border-2 border-dashed border-faint-2" />}>
+          Unlabelled, at the right end: the start, nothing released before. Pre-release lines of a first release rise from it
+        </LegendItem>
+      )}
       <LegendItem mark={<span className="w-[18px] border-t-2 border-dashed border-faint-2" />}>
         Releases left out before a release outside the window that is still live
       </LegendItem>

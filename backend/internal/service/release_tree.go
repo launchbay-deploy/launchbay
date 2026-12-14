@@ -76,12 +76,15 @@ func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule, shadingKey 
 	}
 	for i, c := range tree.Columns {
 		column := dto.ReleaseTreeColumn{
-			Version:          rule.Prefix + c.Core,
 			Released:         c.Released(),
+			Start:            c.Start,
 			MetadataVariants: b.builds(c.MetadataVariants),
 			Lines:            make([]dto.ReleaseTreePreReleaseLine, len(c.Lines)),
 			Pinned:           c.Pinned,
 			HiddenReleases:   c.HiddenReleasesBefore,
+		}
+		if !c.Start {
+			column.Version = rule.Prefix + c.Core
 		}
 		if c.Release != nil {
 			release := b.build(c.Release)

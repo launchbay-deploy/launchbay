@@ -31,8 +31,12 @@ export interface PreReleaseSelection extends SelectionBase {
   createdAt: Date;
   /** The pre-release line's name; every line of that name lights up. */
   lineName: string;
-  /** The column the line branches from. */
-  baseRelease: string;
+  /**
+   * The base release: the column the line branches from. Undefined when it
+   * has none, nothing having been released before it: the line rises from
+   * the start.
+   */
+  baseRelease?: string;
   /** The release version it will become. */
   becomes: string;
 }
@@ -82,7 +86,7 @@ export function resolveSelection(tree: ReleaseTreeDetailResponseModel, version: 
           liveOn: build.live_on ?? [],
           shade: build.shading_value || undefined,
           lineName: line.name,
-          baseRelease: column.version,
+          baseRelease: column.start ? undefined : column.version,
           becomes: line.release_version,
         };
       }

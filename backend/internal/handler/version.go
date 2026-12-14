@@ -330,7 +330,7 @@ func (h *VersionHandler) RegisterRoutes(api huma.API) {
 		Method:      http.MethodGet,
 		Path:        "/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree",
 		Summary:     "Get the application's versions as a release tree",
-		Description: "The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver, and then any before is refused.",
+		Description: "The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver, and then any before is refused.",
 		Tags:        []string{"Versions"},
 		Security: []map[string][]string{
 			{"bearerAuth": {}},
