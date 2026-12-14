@@ -5,6 +5,7 @@ import { ValueChip } from '../components/UI/ValueChip';
 import { layoutReleaseTree, TREE_GEOMETRY } from './releaseTreeLayout';
 import { SHADE_GEOMETRY } from './releaseTreeShading';
 import { onSelectedLine, type TreeSelection } from './releaseTreeSelection';
+import { sortedTargets, targetName } from './releaseTreeTargets';
 import type { ColorOf } from './useValueColors';
 
 /**
@@ -335,13 +336,7 @@ export function ReleaseTree({
 /** A dot's description, naming the deploy targets it is live on. */
 function withTargets(title: string, targets: Record<string, string>[]): string {
   if (targets.length === 0) return title;
-  const names = targets.map((t) =>
-    Object.entries(t)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([, value]) => value)
-      .join(' '),
-  );
-  return `${title}\nLive on ${names.join(', ')}`;
+  return `${title}\nLive on ${sortedTargets(targets).map(targetName).join(', ')}`;
 }
 
 /** The solid stretches of the baseline: from start to end, less the gaps. */

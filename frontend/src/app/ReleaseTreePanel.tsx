@@ -6,6 +6,7 @@ import { formatDateTime } from '../utils/datetime';
 import { ValueChip } from '../components/UI/ValueChip';
 import { buttonClassName } from '../components/UI/Button';
 import { selectionChoices, type TreeSelection } from './releaseTreeSelection';
+import { sortedTargets } from './releaseTreeTargets';
 import type { ColorOf } from './useValueColors';
 
 /**
@@ -59,8 +60,8 @@ export function SelectedVersionPanel({
           ) : (
             <span className="flex flex-col items-start gap-1">
               {sortedTargets(selection.liveOn).map((target) => (
-                <span key={target.map(([d, v]) => `${d}=${v}`).join(',')} className="flex gap-[3px]">
-                  {target.map(([dimension, value]) => (
+                <span key={target.map(({ dimension, value }) => `${dimension}=${value}`).join(',')} className="flex gap-[3px]">
+                  {target.map(({ dimension, value }) => (
                     <ValueChip key={dimension} value={value} color={colorOf(dimension, value)} />
                   ))}
                 </span>
@@ -114,13 +115,6 @@ function Fact({ term, mono = true, children }: { term: string; mono?: boolean; c
       <dd className={`m-0 mt-1 text-ui text-ink ${mono ? 'font-mono' : ''}`}>{children}</dd>
     </div>
   );
-}
-
-/** Each target's values in dimension order, the targets sorted by those values. */
-function sortedTargets(targets: Record<string, string>[]): [string, string][][] {
-  return targets
-    .map((t) => Object.entries(t).sort(([a], [b]) => a.localeCompare(b)))
-    .sort((a, b) => a.map(([, v]) => v).join(' ').localeCompare(b.map(([, v]) => v).join(' ')));
 }
 
 /** What each mark on the release tree means. */

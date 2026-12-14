@@ -12,6 +12,7 @@
 
 import type { ReleaseTreeDetailResponseModel } from '../generated/src/models';
 import { shadeAreas, shadeRoom, type ShadeArea } from './releaseTreeShading';
+import { sortedTargets, type TargetValue } from './releaseTreeTargets';
 
 export type { ShadeArea, ShadeRect } from './releaseTreeShading';
 
@@ -122,8 +123,8 @@ export interface ChipRowLayout {
   x: number;
   y: number;
   width: number;
-  /** One per dimension value, sorted by dimension. */
-  chips: { dimension: string; value: string }[];
+  /** One per dimension value, by dimension name. */
+  chips: TargetValue[];
 }
 
 /**
@@ -456,11 +457,7 @@ class ChipPlacer {
 
   /** One row per target, the first with its top at y, the rest stacked above it. */
   place(dot: string, targets: Record<string, string>[], x: number, y: number): void {
-    const sorted = [...targets].sort((a, b) => targetLabel(a).localeCompare(targetLabel(b)));
-    sorted.forEach((target, i) => {
-      const values = Object.entries(target)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([dimension, value]) => ({ dimension, value }));
+    sortedTargets(targets).forEach((values, i) => {
       const width =
         values.reduce((sum, { value }) => sum + value.length * CHIP_CHAR + CHIP_PAD, 0) + Math.max(values.length - 1, 0) * CHIP_GAP;
       const top = y - i * CHIP_PITCH;
@@ -496,14 +493,6 @@ class ChipPlacer {
     }
     return x;
   }
-}
-
-/** A target's values in dimension order, for sorting targets. */
-function targetLabel(target: Record<string, string>): string {
-  return Object.entries(target)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, value]) => value)
-    .join(' ');
 }
 
 /** The x range of the part of segment a-b between top and bottom, if any. */
