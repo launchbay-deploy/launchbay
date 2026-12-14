@@ -45,6 +45,9 @@ function tree(...columns: ReleaseTreeColumn[]): ReleaseTreeDetailResponseModel {
 
 const { LANE, STEP } = TREE_GEOMETRY;
 
+/** Least distance from a link's straight part to a line or the centre of a build dot: its radius (6) and 10 more. */
+const LINK_CLEARANCE = 16;
+
 beforeEach(() => {
   live = {};
 });
@@ -253,15 +256,76 @@ describe('layoutReleaseTree deploy target band', () => {
     expect(many.baselineY).toBe(one.baselineY);
   });
 
-  it('puts a box over its dot, joined by a straight line down to it, above every line label', () => {
+  it('puts a box over a release dot with no lines, joined by a straight line down to it, above every line label', () => {
     live = { '1.4.0': [prodUS] };
-    const layout = layoutReleaseTree(tree(column('1.4.0', [['feat-c', '1.4.1', ['1.4.1-feat-c.1', '1.4.1-feat-c.2']]])));
+    const layout = layoutReleaseTree(tree(column('1.4.0', []), column('1.3.0', [['feat-c', '1.3.1', ['1.3.1-feat-c.1', '1.3.1-feat-c.2']]])));
 
     const [box] = layout.boxes;
     const dot = dotOf(layout, box.dot);
     expect(box.x + box.width / 2).toBeCloseTo(dot.x);
     expect(box.link).toEqual([{ x: dot.x, y: box.y + box.height }, dot]);
     for (const line of layout.lines) expect(box.y + box.height).toBeLessThan(line.label.y - 40);
+  });
+
+  it('brings the link into a release dot with a line rising from it in at 45 degrees, its straight part clear of the line', () => {
+    live = { '1.4.0': [prodUS] };
+    const layout = layoutReleaseTree(tree(column('1.4.0', [['feat-c', '1.4.1', ['1.4.1-feat-c.1', '1.4.1-feat-c.2']]])));
+
+    const [box] = layout.boxes;
+    const dot = dotOf(layout, box.dot);
+    const [line] = layout.lines;
+    expect(line.path[0].x).toBe(dot.x);
+    expect(box.link).toHaveLength(3);
+    const [from, turn, end] = box.link;
+    expect(from).toEqual({ x: box.x + box.width / 2, y: box.y + box.height });
+    expect(turn.x).toBe(from.x);
+    expect(from.x - dot.x).toBeGreaterThanOrEqual(LINK_CLEARANCE);
+    expect(end).toEqual(dot);
+    expect(end.x - turn.x).toBeCloseTo(-(end.y - turn.y));
+    // The straight part ends below the line's lowest build, so it passes
+    // beside every build dot, not through one.
+    expect(turn.y).toBeGreaterThan(line.builds[0].y);
+  });
+
+  it('brings the link into a release dot with several lines from beyond the rightmost, folded-lines stub included', () => {
+    live = { '1.4.0': [prodUS] };
+    const c = column('1.4.0', [
+      ['long', '1.4.1', ['1.4.1-long.1', '1.4.1-long.2', '1.4.1-long.3']],
+      ['mid', '1.4.1', ['1.4.1-mid.1', '1.4.1-mid.2']],
+      ['stale', '1.4.1', ['1.4.1-stale.1'], true],
+    ]);
+    const layout = layoutReleaseTree(tree(c));
+
+    const [box] = layout.boxes;
+    const dot = dotOf(layout, box.dot);
+    const rightmost = Math.max(...layout.lines.map((l) => l.path[0].x), ...layout.stubs.map((s) => s.path[0].x));
+    const [from, turn, end] = box.link;
+    expect(turn.x).toBe(from.x);
+    expect(from.x - rightmost).toBeGreaterThanOrEqual(LINK_CLEARANCE);
+    expect(end).toEqual(dot);
+    expect(dot.x - turn.x).toBeCloseTo(-(dot.y - turn.y));
+  });
+
+  it('runs a live pre-release build\'s link straight down when it tops its line, and in at 45 degrees beside the line when it does not', () => {
+    live = { '1.4.1-feat-c.1': [stagingEU], '1.3.1-fix-a.2': [prodUS] };
+    const layout = layoutReleaseTree(tree(
+      column('1.4.0', [['feat-c', '1.4.1', ['1.4.1-feat-c.1', '1.4.1-feat-c.2', '1.4.1-feat-c.3']]]),
+      column('1.3.0', [['fix-a', '1.3.1', ['1.3.1-fix-a.1', '1.3.1-fix-a.2']]]),
+    ));
+
+    const top = layout.boxes.find((b) => b.dot === 'id-1.3.1-fix-a.2')!;
+    expect(top.link).toEqual([{ x: dotOf(layout, top.dot).x, y: top.y + top.height }, dotOf(layout, top.dot)]);
+
+    const low = layout.boxes.find((b) => b.dot === 'id-1.4.1-feat-c.1')!;
+    const dot = dotOf(layout, low.dot);
+    const [from, turn, end] = low.link;
+    expect(turn.x).toBe(from.x);
+    expect(Math.abs(from.x - dot.x)).toBeGreaterThanOrEqual(LINK_CLEARANCE);
+    expect(end).toEqual(dot);
+    expect(Math.abs(dot.x - turn.x)).toBeCloseTo(dot.y - turn.y);
+    // Below every build above it on its line, so it passes beside them.
+    const above = layout.lines[0].builds.slice(1);
+    for (const b of above) expect(turn.y).toBeGreaterThan(b.y);
   });
 
   it('never overlaps boxes, and links each one from its bottom centre to its dot, angling in at 45 degrees', () => {

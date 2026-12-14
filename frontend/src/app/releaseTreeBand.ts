@@ -8,11 +8,13 @@
  * into the dot at 45 degrees, or straight down only when the box is right
  * over it.
  *
- * Boxes sit over their dots where they can. Taken left to right, a box that
- * would overlap the one before it moves right, unless the clash is small and
- * the one before can slide left by as much without touching the box before
- * that: then that one slides, so this box keeps its straight line rather than
- * getting a tiny jog.
+ * Boxes sit over where their links want to run down: over the dot, or beside
+ * it when a pre-release line rises from or runs above the dot, so the link
+ * does not run along the line (the layout decides; see LiveDot.linkX). Taken
+ * left to right, a box that would overlap the one before it moves right,
+ * unless the clash is small and the one before can slide left by as much
+ * without touching the box before that: then that one slides, so this box
+ * keeps its intended line rather than getting a tiny jog.
  *
  * The band has one height, room for MAX_ROWS rows, so the chart does not
  * change height with the number of targets: a version live on more than that
@@ -68,6 +70,11 @@ export interface LiveDot {
   version: string;
   x: number;
   y: number;
+  /**
+   * Where the link runs down to the dot, and so where its box wants to be:
+   * x, or beside it when a pre-release line is in the way. Defaults to x.
+   */
+  linkX?: number;
   liveOn: Record<string, string>[];
 }
 
@@ -108,7 +115,8 @@ function rowWidth(texts: string[]): number {
 
 /** The boxes of the band for these live dots, at most one per dot; start is the leftmost x a box may take. */
 export function layoutBand(dots: LiveDot[], start: number): TargetBoxLayout[] {
-  const sorted = dots.filter((d) => d.liveOn.length > 0).sort((a, b) => a.x - b.x || a.y - b.y);
+  const wanted = (dot: LiveDot) => dot.linkX ?? dot.x;
+  const sorted = dots.filter((d) => d.liveOn.length > 0).sort((a, b) => wanted(a) - wanted(b) || a.y - b.y);
   const contents = sorted.map((dot) => {
     const targets = sortedTargets(dot.liveOn);
     const shown = targets.length > MAX_ROWS ? targets.slice(0, MAX_ROWS - 1) : targets;
@@ -117,7 +125,7 @@ export function layoutBand(dots: LiveDot[], start: number): TargetBoxLayout[] {
     const inner = Math.max(...rows.map((r) => (r.more ? chipWidth(moreText(r.more)) : rowWidth(r.chips.map((c) => c.value)))));
     return { dot, rows, targets: targets.map(targetName), width: Math.ceil(inner) + 2 * (BOX_PAD + BOX_BORDER), height: boxHeight(rows.length) };
   });
-  const lefts = placeBoxes(start, contents.map(({ dot, width }) => ({ centre: dot.x, width })));
+  const lefts = placeBoxes(start, contents.map(({ dot, width }) => ({ centre: wanted(dot), width })));
   return contents.map(({ dot, rows, targets, width, height }, i) => {
     const x = lefts[i];
     const from = { x: x + width / 2, y: TOP + height };

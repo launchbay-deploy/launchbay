@@ -70,6 +70,11 @@ export const TREE_GEOMETRY = {
   PAGE_GAP: 12,
   /** From the top of an older-lines stub to the bottom of its label. */
   STUB_LABEL_GAP: 6,
+  /**
+   * How far right of a dot a deploy target link runs down when straight down
+   * is taken by a pre-release line: half a lane, midway to the next lane.
+   */
+  LINK_ASIDE: 18,
 } as const;
 
 export interface Point {
@@ -245,6 +250,7 @@ const {
   PAGE_ROOM,
   PAGE_GAP,
   STUB_LABEL_GAP,
+  LINK_ASIDE,
 } = TREE_GEOMETRY;
 
 const SIN = Math.sin((LABEL_ANGLE * Math.PI) / 180);
@@ -404,13 +410,21 @@ function layoutSpread(tree: ReleaseTreeDetailResponseModel, { expanded, minBasel
       stubs.push({ column: column.version, count: stub.count, expanded: stub.expanded, path, label });
     }
 
+    // A deploy target link runs straight down into its dot unless a
+    // pre-release line is in the way: then it runs down half a lane right of
+    // the lines and comes in at 45 degrees. Into a release dot with lines,
+    // that is right of the rightmost lane, past the fork; into a build below
+    // the top of its line, right of that line.
     if (columnLayout.live) {
-      liveDots.push({ key: column.release?.id ?? column.version, version: column.version, x: cx, y: baselineY, liveOn: columnLayout.liveOn });
+      const rightmost = lanes > 0 ? cx + ((lanes - 1) / 2) * LANE : undefined;
+      const linkX = rightmost === undefined ? cx : rightmost + LINK_ASIDE;
+      liveDots.push({ key: column.release?.id ?? column.version, version: column.version, x: cx, y: baselineY, linkX, liveOn: columnLayout.liveOn });
     }
     for (const line of columnLines) {
-      for (const b of line.builds) {
-        if (b.live) liveDots.push({ key: b.id, version: b.version, x: b.x, y: b.y, liveOn: b.liveOn });
-      }
+      line.builds.forEach((b, k) => {
+        const linkX = k === line.builds.length - 1 ? b.x : b.x + LINK_ASIDE;
+        if (b.live) liveDots.push({ key: b.id, version: b.version, x: b.x, y: b.y, linkX, liveOn: b.liveOn });
+      });
     }
 
     left += Math.max(MIN_COLUMN, span + 2 * AXIS_HALF + COLUMN_GAP);
