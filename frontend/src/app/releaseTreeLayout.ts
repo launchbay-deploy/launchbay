@@ -465,13 +465,30 @@ class ChipPlacer {
     this.segments.push([top, { x: top.x + along.x, y: top.y + along.y }]);
   }
 
-  /** One row per target, the first with its top at y, the rest stacked above it. */
+  /**
+   * One row per target, the first with its top at y, the rest stacked above it.
+   * A dot's rows share one left edge: they move right together until none of
+   * them touches anything.
+   */
   place(dot: string, targets: Record<string, string>[], x: number, y: number): void {
-    sortedTargets(targets).forEach((values, i) => {
-      const width =
-        values.reduce((sum, { value }) => sum + value.length * CHIP_CHAR + CHIP_PAD, 0) + Math.max(values.length - 1, 0) * CHIP_GAP;
-      const top = y - i * CHIP_PITCH;
-      const left = this.clearX(x, top, width);
+    const rows = sortedTargets(targets).map((values, i) => ({
+      values,
+      top: y - i * CHIP_PITCH,
+      width:
+        values.reduce((sum, { value }) => sum + value.length * CHIP_CHAR + CHIP_PAD, 0) + Math.max(values.length - 1, 0) * CHIP_GAP,
+    }));
+    let left = x;
+    for (let settled = false; !settled; ) {
+      settled = true;
+      for (const row of rows) {
+        const clear = this.clearX(left, row.top, row.width);
+        if (clear > left) {
+          left = clear;
+          settled = false;
+        }
+      }
+    }
+    rows.forEach(({ values, top, width }, i) => {
       this.placed.push({ left, top, right: left + width, bottom: top + CHIP_ROW });
       this.right = Math.max(this.right, left + width);
       this.rows.push({ key: `${dot}/${i}`, dot, x: left, y: top, width, chips: values });

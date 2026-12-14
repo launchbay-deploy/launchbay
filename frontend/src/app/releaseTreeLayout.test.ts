@@ -204,6 +204,15 @@ describe('layoutReleaseTree live targets', () => {
     expect(layout.chipRows).toHaveLength(1);
   });
 
+  it('lines up the rows of one dot under each other instead of stepping them sideways', () => {
+    live = { '1.0.0': [prodUS, prodEU, stagingEU] };
+    const layout = layoutReleaseTree(tree(column('1.0.0', [])));
+
+    const lefts = new Set(layout.chipRows.map((r) => r.x));
+    expect(layout.chipRows).toHaveLength(3);
+    expect(lefts.size).toBe(1);
+  });
+
   it('stacks one row per target upwards and keeps every chip off every line', () => {
     live = {
       '1.4.0': [prodUS, prodEU, stagingEU],
