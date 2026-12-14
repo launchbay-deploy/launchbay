@@ -3931,7 +3931,7 @@
             "type": "boolean"
           },
           "start": {
-            "description": "True for the start: the oldest end of the baseline, nothing released before, from which rise the pre-release lines that have no base release. It has no release version, is not counted among the six, and is shown on the oldest page, or pinned when one of its builds is live",
+            "description": "True for the start: the oldest end of the baseline, nothing released before, from which rise the pre-release lines that have no base release. It has no release version, is not counted among the window's release versions, and is shown on the oldest page, or pinned when one of its builds is live",
             "type": "boolean"
           },
           "version": {
@@ -3973,7 +3973,7 @@
             ]
           },
           "newer_before": {
-            "description": "The before that shows the next six newer release versions; absent when that is the first page, which takes no before",
+            "description": "The before that shows the next newer release versions, for the same releases; absent when that is the first page, which takes no before",
             "type": "string"
           },
           "newer_releases": {
@@ -3982,7 +3982,7 @@
             "type": "integer"
           },
           "older_before": {
-            "description": "The before that shows the next six older release versions; absent when there are none",
+            "description": "The before that shows the next older release versions; absent when there are none",
             "type": "string"
           },
           "older_releases": {
@@ -9470,7 +9470,7 @@
     },
     "/api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree": {
       "get": {
-        "description": "The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver, and then any before is refused.",
+        "description": "The newest release versions (six unless releases asks for another number), newest first, or with before the ones older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver, and then any before is refused.",
         "operationId": "get-release-tree",
         "parameters": [
           {
@@ -9504,13 +9504,27 @@
             }
           },
           {
-            "description": "Show the six newest release versions older than this release version (with the application's version prefix; build metadata is ignored) instead of the newest six. Take it from older_before or newer_before",
+            "description": "Show the newest release versions older than this release version (with the application's version prefix; build metadata is ignored) instead of the newest. Take it from older_before or newer_before",
             "explode": false,
             "in": "query",
             "name": "before",
             "schema": {
-              "description": "Show the six newest release versions older than this release version (with the application's version prefix; build metadata is ignored) instead of the newest six. Take it from older_before or newer_before",
+              "description": "Show the newest release versions older than this release version (with the application's version prefix; build metadata is ignored) instead of the newest. Take it from older_before or newer_before",
               "type": "string"
+            }
+          },
+          {
+            "description": "How many existing release versions the window holds (default: 6, max: 30). Never-released base releases, the start and pinned live columns are not counted. Keep it when paging",
+            "explode": false,
+            "in": "query",
+            "name": "releases",
+            "schema": {
+              "default": 6,
+              "description": "How many existing release versions the window holds (default: 6, max: 30). Never-released base releases, the start and pinned live columns are not counted. Keep it when paging",
+              "format": "int64",
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
             }
           }
         ],

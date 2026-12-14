@@ -31,12 +31,21 @@ func getReleaseTree(t *testing.T, router http.Handler, org *ent.Organization, ap
 
 func getReleaseTreeBefore(t *testing.T, router http.Handler, org *ent.Organization, appGroup *ent.ApplicationGroup, appID uuid.UUID, before string) (int, dto.ReleaseTreeDetailResponseModel) {
 	t.Helper()
+	query := neturl.Values{}
+	if before != "" {
+		query.Set("before", before)
+	}
+	return getReleaseTreeQuery(t, router, org, appGroup, appID, query)
+}
+
+func getReleaseTreeQuery(t *testing.T, router http.Handler, org *ent.Organization, appGroup *ent.ApplicationGroup, appID uuid.UUID, query neturl.Values) (int, dto.ReleaseTreeDetailResponseModel) {
+	t.Helper()
 
 	url := "/api/v1/organizations/" + org.PublicID.String() +
 		"/application-groups/" + appGroup.PublicID.String() +
 		"/applications/" + appID.String() + "/release-tree"
-	if before != "" {
-		url += "?" + neturl.Values{"before": {before}}.Encode()
+	if len(query) > 0 {
+		url += "?" + query.Encode()
 	}
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, url, nil))
@@ -215,6 +224,39 @@ func TestReleaseTreeEndpointPagesBackWithBefore(t *testing.T) {
 		code, _ := getReleaseTreeBefore(t, router, org, appGroup, app.PublicID, bad)
 		assert.Equal(t, http.StatusUnprocessableEntity, code, bad)
 	}
+}
+
+func TestReleaseTreeEndpointShowsTheAskedNumberOfReleases(t *testing.T) {
+	router, client, cleanup := setupVersionRouter(t)
+	defer cleanup()
+
+	org := CreateTestOrganization(t, client)
+	CreateTestUser(t, client, org)
+	app, appGroup := createApplicationFixture(t, client, org, true)
+	app = app.Update().SetVersionRequirements(semverType("v")).SaveX(t.Context())
+
+	now := time.Now()
+	for i := range 14 {
+		createVersionAt(t, client, app, "v1.0."+strconv.Itoa(i), now.Add(time.Duration(i-40)*time.Hour))
+	}
+
+	code, first := getReleaseTreeQuery(t, router, org, appGroup, app.PublicID, neturl.Values{"releases": {"9"}})
+	require.Equal(t, http.StatusOK, code)
+	assert.Equal(t, []string{"v1.0.13", "v1.0.12", "v1.0.11", "v1.0.10", "v1.0.9", "v1.0.8", "v1.0.7", "v1.0.6", "v1.0.5"}, columnVersions(first))
+	assert.Equal(t, 5, first.OlderReleases)
+	assert.Equal(t, "v1.0.5", first.OlderBefore)
+
+	code, second := getReleaseTreeQuery(t, router, org, appGroup, app.PublicID, neturl.Values{"releases": {"9"}, "before": {first.OlderBefore}})
+	require.Equal(t, http.StatusOK, code)
+	assert.Equal(t, []string{"v1.0.4", "v1.0.3", "v1.0.2", "v1.0.1", "v1.0.0"}, columnVersions(second))
+	assert.Equal(t, 9, second.NewerReleases)
+
+	for _, bad := range []string{"0", "31", "six"} {
+		code, _ := getReleaseTreeQuery(t, router, org, appGroup, app.PublicID, neturl.Values{"releases": {bad}})
+		assert.Equal(t, http.StatusUnprocessableEntity, code, bad)
+	}
+	code, _ = getReleaseTreeQuery(t, router, org, appGroup, app.PublicID, neturl.Values{"releases": {"30"}})
+	assert.Equal(t, http.StatusOK, code)
 }
 
 func TestReleaseTreeEndpointFoldsLinesWithNoRecentBuild(t *testing.T) {

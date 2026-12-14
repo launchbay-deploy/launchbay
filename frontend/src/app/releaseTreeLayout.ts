@@ -47,6 +47,13 @@ export const TREE_GEOMETRY = {
   LABEL_LINE: 14,
   /** Width of the collapsed gap before a pinned column. */
   GAP: 110,
+  /**
+   * The most room added between neighbouring columns to spread a tree that
+   * has no older releases over the width of its card, so a tree of a few
+   * columns does not scatter. A tree with older releases left out spreads as
+   * far as it takes: the next of them did not fit.
+   */
+  MAX_SPREAD: 134,
   /** Length of the dashed stretch of baseline at an end with a paging control. */
   PAGE_DASH: 40,
   /** Width of one character of a paging control (12px IBM Plex Sans), and its padding. */
@@ -206,6 +213,13 @@ export interface LayoutOptions {
    * same tree so it does not jump when paging.
    */
   minBaseline?: number;
+  /**
+   * The width to fill: when the tree is narrower, the room between its
+   * columns grows evenly until it is as wide, never wider; up to MAX_SPREAD
+   * each when it has no older releases. Columns keep their own width; everything drawn for a column moves
+   * with it.
+   */
+  targetWidth?: number;
 }
 
 const {
@@ -223,6 +237,7 @@ const {
   LABEL_CHAR,
   LABEL_LINE,
   GAP,
+  MAX_SPREAD,
   PAGE_DASH,
   PAGE_CHAR,
   PAGE_PAD,
@@ -255,7 +270,28 @@ function pageWidth(text: string): number {
   return text.length * PAGE_CHAR + PAGE_PAD;
 }
 
-export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expanded, minBaseline = 0 }: LayoutOptions = {}): TreeLayout {
+export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { targetWidth, ...options }: LayoutOptions = {}): TreeLayout {
+  let layout = layoutSpread(tree, options, 0);
+  const between = (tree.columns ?? []).length - 1;
+  if (targetWidth === undefined || between < 1) return layout;
+  // Spreading by s moves the last column, and so whatever sets the width, by
+  // at most between * s: the first guess cannot overshoot, and the loop only
+  // makes up for what did not move all the way (a box held back, say).
+  const most = tree.older_releases > 0 ? Infinity : MAX_SPREAD;
+  let spread = 0;
+  for (let tries = 0; tries < 4 && layout.width < targetWidth; tries++) {
+    const next = Math.min(most, spread + (targetWidth - layout.width) / between);
+    if (next <= spread) break;
+    const candidate = layoutSpread(tree, options, next);
+    if (candidate.width > targetWidth) break;
+    spread = next;
+    layout = candidate;
+  }
+  return layout;
+}
+
+/** The layout with spread pixels added between each pair of neighbouring columns. */
+function layoutSpread(tree: ReleaseTreeDetailResponseModel, { expanded, minBaseline = 0 }: LayoutOptions, spread: number): TreeLayout {
   const columns = tree.columns ?? [];
 
   // Each column's lines as drawn: folded ones only when the column is
@@ -302,6 +338,7 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
   let left: number = newer ? newer.x2 : PAD;
   let right: number = PAD;
   columns.forEach((column, i) => {
+    if (i > 0) left += spread;
     if (column.hidden_releases > 0) {
       gaps.push({ x1: left, x2: left + GAP, hidden: column.hidden_releases });
       left += GAP;
@@ -393,7 +430,9 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
     older = { x1, x2, text, label: { x: x2, y: 0 }, count, before: tree.older_before };
     end = Math.max(end, older.x2);
   }
-  const width = Math.ceil(end + PAD);
+  // Spread is fractional, so its sums carry rounding error: shed it before
+  // rounding up, or a tree spread to exactly fit would come out a pixel over.
+  const width = Math.ceil(end + PAD - 1e-6);
   const shading = shadeAreas(
     tree.shading_key,
     columnLayouts,

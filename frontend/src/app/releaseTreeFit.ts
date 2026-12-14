@@ -1,8 +1,10 @@
 /**
  * Fitting the release tree to the width of its card, so the default view
- * never scrolls sideways.
+ * fills it and never scrolls sideways.
  *
- * The endpoint returns a window of six release versions. When they do not fit,
+ * The tree asks the endpoint for a window of more release versions than the
+ * card could hold (releasesToRequest), and spreads what is kept over the
+ * card's width when it lays it out (LayoutOptions.targetWidth). When they do not fit,
  * the oldest of them are left out here, in the frontend, and counted with the
  * older releases: "N older releases →" then pages to before=<the oldest
  * release version kept>, so the ones left out come next. That is the same
@@ -23,7 +25,37 @@
  */
 
 import type { ReleaseTreeDetailResponseModel } from '../generated/src/models';
-import { layoutReleaseTree, type LayoutOptions } from './releaseTreeLayout';
+import { layoutReleaseTree, TREE_GEOMETRY, type LayoutOptions } from './releaseTreeLayout';
+
+/** The window the endpoint gives when not asked for another, and the most it gives. */
+const DEFAULT_RELEASES = 6;
+const MAX_RELEASES = 30;
+/** Release versions asked for beyond what the narrowest columns could fit. */
+const RELEASES_MARGIN = 3;
+/** Windows are asked for in steps of this many, so resizing seldom reloads. */
+const RELEASES_STEP = 4;
+
+/**
+ * How many release versions to ask the endpoint for to fill a card this wide:
+ * as many as columns of the narrowest width could fit, a few more, rounded up
+ * to a step; at least the default six and at most the endpoint's thirty.
+ * fitReleaseTree then leaves out what does not fit.
+ */
+export function releasesToRequest(cardWidth: number): number {
+  const { PAD, MIN_COLUMN } = TREE_GEOMETRY;
+  const fits = Math.max(0, Math.floor((cardWidth - 2 * PAD) / MIN_COLUMN));
+  const step = Math.ceil((fits + RELEASES_MARGIN) / RELEASES_STEP) * RELEASES_STEP;
+  return Math.min(MAX_RELEASES, Math.max(DEFAULT_RELEASES, step));
+}
+
+/**
+ * The window to ask for now that the card is this wide, having asked for
+ * current: more when the card has grown past current's step, otherwise
+ * current, so narrowing or resizing within a step does not reload the tree.
+ */
+export function releasesFor(current: number, cardWidth: number): number {
+  return Math.max(current, releasesToRequest(cardWidth));
+}
 
 export function fitReleaseTree(
   tree: ReleaseTreeDetailResponseModel,

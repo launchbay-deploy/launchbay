@@ -53,9 +53,9 @@ type VersionLookupResponseModel struct {
 type ReleaseTreeDetailResponseModel struct {
 	Columns       []ReleaseTreeColumn `json:"columns" doc:"Baseline columns, newest release first"`
 	OlderReleases int                 `json:"older_releases" doc:"How many release versions are older than the window"`
-	OlderBefore   string              `json:"older_before,omitempty" doc:"The before that shows the next six older release versions; absent when there are none"`
+	OlderBefore   string              `json:"older_before,omitempty" doc:"The before that shows the next older release versions; absent when there are none"`
 	NewerReleases int                 `json:"newer_releases" doc:"How many release versions are newer than the window; 0 on the first page"`
-	NewerBefore   string              `json:"newer_before,omitempty" doc:"The before that shows the next six newer release versions; absent when that is the first page, which takes no before"`
+	NewerBefore   string              `json:"newer_before,omitempty" doc:"The before that shows the next newer release versions, for the same releases; absent when that is the first page, which takes no before"`
 	ShadingKey    string              `json:"shading_key,omitempty" doc:"The application's shading key: versions sharing a value for this version metadata key are shaded together. Absent for no shading"`
 }
 
@@ -64,7 +64,7 @@ type ReleaseTreeDetailResponseModel struct {
 type ReleaseTreeColumn struct {
 	Version          string                      `json:"version" doc:"The release version drawn on the baseline; for a base release that was never released, the version it would have, with the application's version prefix. Empty for the start"`
 	Released         bool                        `json:"released" doc:"False for a base release that was never released but has pre-release lines branching from it, and for the start"`
-	Start            bool                        `json:"start" doc:"True for the start: the oldest end of the baseline, nothing released before, from which rise the pre-release lines that have no base release. It has no release version, is not counted among the six, and is shown on the oldest page, or pinned when one of its builds is live"`
+	Start            bool                        `json:"start" doc:"True for the start: the oldest end of the baseline, nothing released before, from which rise the pre-release lines that have no base release. It has no release version, is not counted among the window's release versions, and is shown on the oldest page, or pinned when one of its builds is live"`
 	Release          *ReleaseTreeBuild           `json:"release,omitempty" doc:"The release version, absent when never released. Of release versions that differ only in build metadata, the newest by the ordering rule"`
 	MetadataVariants []ReleaseTreeBuild          `json:"metadata_variants" doc:"Other release versions that differ from this one only in build metadata, newest first"`
 	Lines            []ReleaseTreePreReleaseLine `json:"lines" doc:"Pre-release lines whose base release this is, the line with the most builds first"`

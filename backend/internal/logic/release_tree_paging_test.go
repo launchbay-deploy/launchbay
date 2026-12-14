@@ -242,3 +242,69 @@ func TestReleaseTreeFoldsByCreationNotByOrderingRule(t *testing.T) {
 
 	assert.Equal(t, map[string]bool{"feat": false}, foldedLines(tree, "1.0.0"))
 }
+
+// The window holds view.Releases release versions instead of six when set.
+
+func TestReleaseTreeWindowHoldsTheAskedNumberOfReleases(t *testing.T) {
+	tree := BuildReleaseTree(releases(20), semverRule, nil, ReleaseTreeView{Releases: 9})
+
+	assert.Equal(t, []string{"1.0.19", "1.0.18", "1.0.17", "1.0.16", "1.0.15", "1.0.14", "1.0.13", "1.0.12", "1.0.11"}, columnCores(tree))
+	assert.Equal(t, 11, tree.OlderReleases)
+	assert.Equal(t, "1.0.11", tree.OlderBefore)
+}
+
+func TestReleaseTreePagesByTheAskedNumberOfReleases(t *testing.T) {
+	second := BuildReleaseTree(releases(20), semverRule, nil, ReleaseTreeView{Before: semver.MustParse("1.0.11"), Releases: 9})
+	assert.Equal(t, []string{"1.0.10", "1.0.9", "1.0.8", "1.0.7", "1.0.6", "1.0.5", "1.0.4", "1.0.3", "1.0.2"}, columnCores(second))
+	assert.Equal(t, 2, second.OlderReleases)
+	assert.Equal(t, "1.0.2", second.OlderBefore)
+	assert.Equal(t, 9, second.NewerReleases)
+	assert.Empty(t, second.NewerBefore, "nine newer releases are the first page")
+
+	last := BuildReleaseTree(releases(20), semverRule, nil, ReleaseTreeView{Before: semver.MustParse("1.0.2"), Releases: 9})
+	assert.Equal(t, []string{"1.0.1", "1.0.0"}, columnCores(last))
+	assert.Equal(t, 0, last.OlderReleases)
+	assert.Empty(t, last.OlderBefore)
+	assert.Equal(t, 18, last.NewerReleases)
+	assert.Equal(t, "1.0.11", last.NewerBefore)
+}
+
+func TestReleaseTreeWindowOfOneRelease(t *testing.T) {
+	tree := BuildReleaseTree(releases(3), semverRule, nil, ReleaseTreeView{Releases: 1})
+	assert.Equal(t, []string{"1.0.2"}, columnCores(tree))
+	assert.Equal(t, 2, tree.OlderReleases)
+	assert.Equal(t, "1.0.2", tree.OlderBefore)
+
+	next := BuildReleaseTree(releases(3), semverRule, nil, ReleaseTreeView{Before: semver.MustParse("1.0.1"), Releases: 1})
+	assert.Equal(t, []string{"1.0.0"}, columnCores(next))
+	assert.Equal(t, 2, next.NewerReleases)
+	assert.Equal(t, "1.0.2", next.NewerBefore)
+}
+
+func TestReleaseTreeWindowWiderThanTheReleasesShowsThemAllAndTheStart(t *testing.T) {
+	tree := BuildReleaseTree(releases(5, version("1.0.0-rc.1", 5)), semverRule, nil, ReleaseTreeView{Releases: 30})
+
+	assert.Equal(t, []string{"1.0.4", "1.0.3", "1.0.2", "1.0.1", "1.0.0", ""}, columnCores(tree), "the start last")
+	assert.Equal(t, 0, tree.OlderReleases)
+	assert.Empty(t, tree.OlderBefore)
+	assert.NotNil(t, startLines(tree))
+}
+
+func TestReleaseTreeNeverReleasedBaseReleasesFollowTheAskedWindow(t *testing.T) {
+	// Even releases 1.0.0 .. 1.0.30; four of them reach down to 1.0.24, and
+	// the missing 1.0.23 below it waits for the next page.
+	first := BuildReleaseTree(evenReleasesWithMissingBaseReleases(), semverRule, nil, ReleaseTreeView{Releases: 4})
+	assert.Equal(t, []string{"1.0.31", "1.0.30", "1.0.29", "1.0.28", "1.0.27", "1.0.26", "1.0.25", "1.0.24"}, columnCores(first))
+	assert.Equal(t, "1.0.24", first.OlderBefore)
+	assert.Equal(t, 12, first.OlderReleases)
+}
+
+func TestReleaseTreePinsLiveColumnsOutsideTheAskedWindow(t *testing.T) {
+	versions := releases(20)
+	live := LiveTargets{versions[2].ID: {liveProdUS}} // 1.0.2
+
+	tree := BuildReleaseTree(versions, semverRule, live, ReleaseTreeView{Releases: 10})
+
+	assert.Equal(t, []string{"1.0.19", "1.0.18", "1.0.17", "1.0.16", "1.0.15", "1.0.14", "1.0.13", "1.0.12", "1.0.11", "1.0.10", "1.0.2"}, columnCores(tree))
+	assert.Equal(t, map[string]int{"1.0.2": 7}, pinnedCores(tree))
+}

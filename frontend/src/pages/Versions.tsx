@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, FormEvent } from 'react';
+import { useState, useEffect, useMemo, useRef, FormEvent } from 'react';
 import { useParams, useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { applicationsApi, versionsApi } from '../api/config';
 import type { VersionListResponseModel, ApplicationDetailResponseModel, ReleaseTreeDetailResponseModel } from '../generated/src/models';
@@ -15,7 +15,7 @@ import { versionTypeIsSemver } from '../app/versionTags';
 import { ReleaseTree } from '../app/ReleaseTree';
 import { ReleaseTreeLegend, SelectedVersionPanel } from '../app/ReleaseTreePanel';
 import { resolveSelection } from '../app/releaseTreeSelection';
-import { fitReleaseTree } from '../app/releaseTreeFit';
+import { fitReleaseTree, releasesFor, releasesToRequest } from '../app/releaseTreeFit';
 import { useElementWidth } from '../app/useElementWidth';
 import { useApplication } from '../app/ApplicationContext';
 
@@ -59,6 +59,15 @@ export default function Versions() {
   const [application, setApplication] = useState<ApplicationDetailResponseModel | null>(null);
   const [versions, setVersions] = useState<VersionListResponseModel[]>([]);
   const [releaseTree, setReleaseTree] = useState<ReleaseTreeDetailResponseModel | null>(null);
+  // How many release versions the tree's window asks for: enough to fill the
+  // card (see releasesToRequest). The card is not there until the tree has
+  // loaded, so the first request sizes it by the viewport, which the card is
+  // never wider than; after that it only grows, as the card does.
+  const [treeReleases, setTreeReleases] = useState(() => releasesToRequest(window.innerWidth));
+  // The window the shown tree was loaded with, and which load is the latest,
+  // so a slower earlier response never replaces a later one.
+  const loadedReleases = useRef(0);
+  const treeLoad = useRef(0);
   // Whether the user opened (true) or folded (false) each column's folded
   // pre-release lines, by column version. Only for this visit.
   const [lineChoices, setLineChoices] = useState<Record<string, boolean>>({});
@@ -88,14 +97,23 @@ export default function Versions() {
   };
 
   // The tree as drawn: the endpoint's window, less its oldest columns when
-  // they do not fit the card's width (see fitReleaseTree). It is fitted with
-  // every column's folded lines folded, the default view; opening them may
-  // make the card scroll.
+  // they do not fit the card's width (see fitReleaseTree), spread over the
+  // rest of it. It is fitted with every column's folded lines folded, the
+  // default view; opening them may make the card scroll.
   const [treeCard, treeCardWidth] = useElementWidth<HTMLElement>();
   // The lowest baseline the tree had on any page of this application, so
   // paging keeps the chart's height.
   const [treeBaseline, setTreeBaseline] = useState(0);
   useEffect(() => setTreeBaseline(0), [applicationId]);
+  useEffect(() => {
+    if (treeCardWidth !== undefined) setTreeReleases((current) => releasesFor(current, treeCardWidth));
+  }, [treeCardWidth]);
+  // A wider window, once the card has grown past what was asked for, loads
+  // in place: the tree on screen stays until it arrives.
+  useEffect(() => {
+    if (!releaseTree || treeReleases <= loadedReleases.current) return;
+    loadReleaseTree().catch((error: Error) => alert('Failed to load data: ' + error.message));
+  }, [treeReleases]);
   const shownTree = useMemo(
     () => (releaseTree && treeCardWidth !== undefined ? fitReleaseTree(releaseTree, treeCardWidth) : releaseTree),
     [releaseTree, treeCardWidth],
@@ -140,6 +158,15 @@ export default function Versions() {
   }
   const toggleLines = (column: string): void => setLineChoices({ ...lineChoices, [column]: !expanded.has(column) });
 
+  const loadReleaseTree = async (): Promise<void> => {
+    const load = ++treeLoad.current;
+    const releases = treeReleases;
+    const tree = await versionsApi.getReleaseTree({ orgId, appGroupId, applicationId, before, releases });
+    if (load !== treeLoad.current) return;
+    loadedReleases.current = releases;
+    setReleaseTree(tree);
+  };
+
   const loadData = async (): Promise<void> => {
     setLoading(true);
     try {
@@ -148,7 +175,7 @@ export default function Versions() {
       setApplication(app);
 
       if (viewMode === 'list' && wantsTree && versionTypeIsSemver(app)) {
-        setReleaseTree(await versionsApi.getReleaseTree({ orgId, appGroupId, applicationId, before }));
+        await loadReleaseTree();
       } else if (viewMode === 'list') {
         const versionResponse = await versionsApi.listVersions({ orgId, appGroupId, applicationId });
         setVersions(versionResponse.data || []);
@@ -353,6 +380,7 @@ export default function Versions() {
           <ReleaseTree
             tree={shownTree}
             cardRef={treeCard}
+            fillWidth={treeCardWidth}
             minBaseline={treeBaseline}
             onBaseline={(y) => setTreeBaseline((lowest) => Math.max(lowest, y))}
             colorOf={colorOf}
