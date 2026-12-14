@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"launchbay/ent"
 	"launchbay/internal/dto"
 	"launchbay/internal/errors"
 	"launchbay/internal/middleware"
@@ -285,11 +286,13 @@ func (h *VersionHandler) GetReleaseTree(ctx context.Context, input *GetReleaseTr
 	}
 
 	tree, err := h.service.GetReleaseTree(ctx, input.OrgID, input.AppGroupID, input.AppID, input.Before)
-	if errors.IsValidationError(err) {
+	switch {
+	case errors.IsValidationError(err):
 		return nil, huma.Error422UnprocessableEntity(err.Error())
-	}
-	if err != nil {
+	case ent.IsNotFound(err):
 		return nil, huma.Error404NotFound("application not found")
+	case err != nil:
+		return nil, huma.Error500InternalServerError("failed to build the release tree", err)
 	}
 
 	return &GetReleaseTreeOutput{Body: *tree}, nil
