@@ -1883,7 +1883,7 @@ func deploymentRefusals(app *ent.Application, ver, current *ent.Version, targets
 	if current != nil {
 		facts := versionFacts(current)
 		d.Current = &facts
-		d.Downgrade = logic.NewVersionComparator(app.SemverVersioning).IsNewer(current, ver)
+		d.Downgrade = logic.NewVersionComparator(orderingRuleOf(app)).IsNewer(current, ver)
 	}
 	return validation.EvaluateDeploymentRequirements(
 		util.ConvertMapToDeploymentRequirements(app.DeploymentRequirements),

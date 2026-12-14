@@ -41,6 +41,28 @@ func TestApplicationLatestVersionUsesSemverOrderNotCreationOrder(t *testing.T) {
 		"a hotfix published later must not become the latest version")
 }
 
+func TestApplicationLatestVersionStripsTheConfiguredPrefix(t *testing.T) {
+	router, client, cleanup := setupApplicationRouter(t)
+	defer cleanup()
+
+	org := CreateTestOrganization(t, client)
+	CreateTestUser(t, client, org)
+	app, appGroup := createApplicationFixture(t, client, org, true)
+	app = app.Update().SetVersionRequirements(semverType("app-")).SaveX(t.Context())
+
+	// As strings "app-1.9.1" sorts above "app-1.10.0", and "zzz" above both.
+	// With the prefix removed they order by semver, and a version without the
+	// prefix does not parse, so it can never be the latest.
+	createVersionAt(t, client, app, "app-1.10.0", time.Now().Add(-48*time.Hour))
+	createVersionAt(t, client, app, "app-1.9.1", time.Now().Add(-2*time.Hour))
+	createVersionAt(t, client, app, "zzz", time.Now().Add(-1*time.Hour))
+
+	detail := getApplicationDetail(t, router, org, appGroup, app)
+
+	require.NotNil(t, detail.LatestVersion)
+	assert.Equal(t, "app-1.10.0", detail.LatestVersion.Version)
+}
+
 func TestApplicationLatestVersionUsesCreationOrderWithoutSemver(t *testing.T) {
 	router, client, cleanup := setupApplicationRouter(t)
 	defer cleanup()

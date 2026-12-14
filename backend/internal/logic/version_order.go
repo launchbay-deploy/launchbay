@@ -4,10 +4,40 @@ import (
 	"cmp"
 	"launchbay/ent"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
 )
+
+// OrderingRule is how an application decides which of two versions is newer:
+// semver order when Semver is set, creation order otherwise. Prefix is the
+// version prefix from the application's version requirements; under semver it
+// is removed before a version is parsed.
+type OrderingRule struct {
+	Semver bool
+	Prefix string
+}
+
+// ParseVersion parses version as semver the way the Ordering Rule does, or
+// returns nil when it does not parse. With a configured prefix the version
+// must start with it and what follows is parsed; without one a leading "v" is
+// tolerated. Under creation order nothing parses. Every reading of a version
+// as semver for ordering goes through here.
+func (r OrderingRule) ParseVersion(version string) *semver.Version {
+	if !r.Semver {
+		return nil
+	}
+	rest, ok := strings.CutPrefix(version, r.Prefix)
+	if !ok || rest == "" {
+		return nil
+	}
+	parsed, err := semver.NewVersion(rest)
+	if err != nil {
+		return nil
+	}
+	return parsed
+}
 
 // versionKey is everything the Ordering Rule needs to know about one version,
 // computed once so that sorting never re-parses a version string.
@@ -17,14 +47,8 @@ type versionKey struct {
 	createdAt time.Time
 }
 
-func keyOf(v *ent.Version, useSemver bool) versionKey {
-	k := versionKey{raw: v.Version, createdAt: v.CreatedAt}
-	if useSemver {
-		if parsed, err := semver.NewVersion(v.Version); err == nil {
-			k.semver = parsed
-		}
-	}
-	return k
+func keyOf(v *ent.Version, rule OrderingRule) versionKey {
+	return versionKey{semver: rule.ParseVersion(v.Version), raw: v.Version, createdAt: v.CreatedAt}
 }
 
 // compareKeys applies the Ordering Rule: positive when a is newer than b,
@@ -53,24 +77,24 @@ func compareKeys(a, b versionKey, useSemver bool) int {
 // Ordering Rule gives them, newest first. Build it once per request and ask it
 // every ordering question the request has.
 type OrderedVersions struct {
-	useSemver bool
-	versions  []*ent.Version
-	keys      []versionKey
+	rule     OrderingRule
+	versions []*ent.Version
+	keys     []versionKey
 }
 
 // OrderVersions parses each version once and sorts the list newest first.
 // The input is left untouched.
-func OrderVersions(versions []*ent.Version, useSemver bool) *OrderedVersions {
+func OrderVersions(versions []*ent.Version, rule OrderingRule) *OrderedVersions {
 	type entry struct {
 		version *ent.Version
 		key     versionKey
 	}
 	entries := make([]entry, len(versions))
 	for i, v := range versions {
-		entries[i] = entry{version: v, key: keyOf(v, useSemver)}
+		entries[i] = entry{version: v, key: keyOf(v, rule)}
 	}
 	slices.SortStableFunc(entries, func(a, b entry) int {
-		if c := compareKeys(b.key, a.key, useSemver); c != 0 {
+		if c := compareKeys(b.key, a.key, rule.Semver); c != 0 {
 			return c
 		}
 		// Neither is newer than the other; show the later-created one first.
@@ -78,9 +102,9 @@ func OrderVersions(versions []*ent.Version, useSemver bool) *OrderedVersions {
 	})
 
 	ordered := &OrderedVersions{
-		useSemver: useSemver,
-		versions:  make([]*ent.Version, len(entries)),
-		keys:      make([]versionKey, len(entries)),
+		rule:     rule,
+		versions: make([]*ent.Version, len(entries)),
+		keys:     make([]versionKey, len(entries)),
 	}
 	for i, e := range entries {
 		ordered.versions[i] = e.version
@@ -106,12 +130,12 @@ func (o *OrderedVersions) Latest() *ent.Version {
 // newest first. Equal versions are not newer. v need not be in the list: a
 // target may be running a draft, and drafts are not published versions.
 func (o *OrderedVersions) NewerThan(v *ent.Version) []*ent.Version {
-	key := keyOf(v, o.useSemver)
+	key := keyOf(v, o.rule)
 	// The list is sorted newest first, so the versions newer than v are a
 	// prefix of it. Find where that prefix ends: the first key that is not
 	// newer than v's. The search compares in list order, newest first.
 	end, _ := slices.BinarySearchFunc(o.keys, key, func(k, target versionKey) int {
-		return compareKeys(target, k, o.useSemver)
+		return compareKeys(target, k, o.rule.Semver)
 	})
 	return o.versions[:end]
 }

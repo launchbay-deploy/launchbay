@@ -48,6 +48,20 @@ func TestNoDowngradeRefusesADeployOfAnOlderVersionBySemver(t *testing.T) {
 	assert.Equal(t, "Deployment rule 'No downgrades in prod' refuses 1.0.10: a downgrade from 1.0.11, the current version", readProblem(t, w).Detail)
 }
 
+func TestNoDowngradeStripsTheConfiguredPrefixBeforeOrdering(t *testing.T) {
+	f := setupRequirementsFixture(t)
+	app := f.mustCreateApp(t, semverType("app-"), noDowngradeIn("prod", ""))
+	// As strings "app-1.9.0" sorts above "app-1.10.0"; by semver it is older.
+	v1100 := f.addVersion(t, app.ID, "app-1.10.0")
+	v190 := f.addVersion(t, app.ID, "app-1.9.0")
+	f.live(t, app.ID, v1100, "prod")
+
+	w := f.deploy(t, app.ID, v190, "prod")
+
+	require.Equal(t, http.StatusBadRequest, w.Code, w.Body.String())
+	assert.Equal(t, "Deployment rule 'No downgrades in prod' refuses app-1.9.0: a downgrade from app-1.10.0, the current version", readProblem(t, w).Detail)
+}
+
 func TestNoDowngradeFollowsCreationOrderOnAnApplicationThatIsNotSemver(t *testing.T) {
 	f := setupRequirementsFixture(t)
 	app := f.mustCreateApp(t, nil, noDowngradeIn("prod", ""))

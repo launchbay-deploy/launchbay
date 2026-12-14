@@ -94,7 +94,7 @@ An application's newest version by the application's own ordering rule: semver o
 _Avoid_: highest version, newest version (when it means most recently created)
 
 **Ordering Rule**:
-How an application decides which of two versions is newer. Semver when the application uses semver versioning, with unparsable versions sorting below every parsable one and among themselves by string. Creation time otherwise. Equal versions are ordered by creation time, but neither is newer than the other.
+How an application decides which of two versions is newer. Semver when the application uses semver versioning, parsing each version once the application's version prefix is removed (a version without the prefix does not parse), with unparsable versions sorting below every parsable one and among themselves by string. Creation time otherwise. Equal versions are ordered by creation time, but neither is newer than the other.
 _Avoid_: comparison mode, sort mode
 
 **Available Upgrade**:
