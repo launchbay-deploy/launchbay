@@ -43,9 +43,9 @@ import type { ColorOf } from './useValueColors';
  * left unshaded.
  *
  * The tree is fitted to the card before it gets here (see fitReleaseTree),
- * measured through cardRef. The chart keeps its natural width: the card only
- * scrolls sideways when even the newest column does not fit, or when opened
- * folded lines widen it.
+ * measured through cardRef, and its columns are spread apart to fill the
+ * card's width (fillWidth). The card only scrolls sideways when even the
+ * newest column does not fit, or when opened folded lines widen it.
  *
  * Line labels are clipped to one length (clipLineLabel) and the chart keeps
  * room above the lines for a label of that length, and for the tallest line
@@ -60,6 +60,7 @@ export function ReleaseTree({
   onToggleLines,
   onPage,
   cardRef,
+  fillWidth,
   minBaseline,
   onBaseline,
 }: {
@@ -74,13 +75,15 @@ export function ReleaseTree({
   onPage: (before: string | undefined) => void;
   /** The card, for measuring the width the tree has. */
   cardRef?: Ref<HTMLElement>;
+  /** The card's width, which the columns are spread apart to fill. */
+  fillWidth?: number;
   /** The least baseline: the lowest an earlier page had, so paging keeps the height. */
   minBaseline?: number;
   /** Told the baseline the tree is drawn with. */
   onBaseline?: (baselineY: number) => void;
 }) {
   const { settings } = useUserSettings();
-  const layout = layoutReleaseTree(tree, { expanded, minBaseline });
+  const layout = layoutReleaseTree(tree, { expanded, minBaseline, targetWidth: fillWidth });
   useEffect(() => onBaseline?.(layout.baselineY), [layout.baselineY]);
   const { LABEL_ANGLE, LABEL_LINE, AXIS_HALF } = TREE_GEOMETRY;
   const baseline = baselineSegments(layout.baselineStart, layout.baselineEnd, layout.gaps);

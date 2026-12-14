@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReleaseTreeColumn, ReleaseTreeDetailResponseModel } from '../generated/src/models';
-import { fitReleaseTree } from './releaseTreeFit';
+import { fitReleaseTree, releasesFor, releasesToRequest } from './releaseTreeFit';
 import { layoutReleaseTree } from './releaseTreeLayout';
 
 /**
@@ -159,5 +159,56 @@ describe('fitReleaseTree', () => {
     const t = tree([start()]);
 
     expect(fitReleaseTree(t, 0)).toBe(t);
+  });
+});
+
+describe('releasesToRequest', () => {
+  it('asks for the default six on a narrow card', () => {
+    expect(releasesToRequest(0)).toBe(6);
+    expect(releasesToRequest(200)).toBe(6);
+  });
+
+  it('asks for as many release versions as the narrowest columns could fit, and three more, in steps of four', () => {
+    // 1000px holds (1000 - 48) / 134 = 7 columns: 10 asked for, rounded up to 12.
+    expect(releasesToRequest(1000)).toBe(12);
+    expect(releasesToRequest(1050)).toBe(12);
+    // 1600px holds 11: 14, rounded up to 16.
+    expect(releasesToRequest(1600)).toBe(16);
+    expect(releasesToRequest(2400)).toBe(20);
+  });
+
+  it('asks for no more than the endpoint gives', () => {
+    expect(releasesToRequest(10_000)).toBe(30);
+  });
+});
+
+describe('releasesFor', () => {
+  it('asks for more when the card widens past its step', () => {
+    expect(releasesFor(12, 1600)).toBe(16);
+  });
+
+  it('keeps what it has when the card narrows or moves within its step, so resizing does not reload', () => {
+    expect(releasesFor(16, 1000)).toBe(16);
+    expect(releasesFor(12, 1050)).toBe(12);
+  });
+});
+
+describe('fitReleaseTree with the spread layout', () => {
+  const many = tree(
+    Array.from({ length: 16 }, (_, i) =>
+      column(`1.${16 - i}.0`, i % 3 === 0 ? [['feat-a', `1.${16 - i}.1`, [`1.${16 - i}.1-feat-a.1`, `1.${16 - i}.1-feat-a.2`]]] : []),
+    ),
+    9,
+    '1.1.0',
+  );
+
+  it('never draws wider than the card, and fills it while columns are left out', () => {
+    for (let width = 500; width <= 2600; width += 37) {
+      const fitted = fitReleaseTree(many, width);
+      const layout = layoutReleaseTree(fitted, { targetWidth: width });
+
+      expect(layout.width).toBeLessThanOrEqual(width);
+      expect(layout.width).toBeGreaterThanOrEqual(width - 1);
+    }
   });
 });

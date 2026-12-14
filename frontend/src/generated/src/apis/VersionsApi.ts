@@ -59,6 +59,7 @@ export interface GetReleaseTreeRequest {
     appGroupId: string;
     applicationId: string;
     before?: string;
+    releases?: number;
 }
 
 export interface GetVersionRequest {
@@ -141,12 +142,13 @@ export interface VersionsApiInterface {
     deleteVersion(requestParameters: DeleteVersionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
 
     /**
-     * The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver, and then any before is refused.
+     * The newest release versions (six unless releases asks for another number), newest first, or with before the ones older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver, and then any before is refused.
      * @summary Get the application\'s versions as a release tree
      * @param {string} orgId Organization ID
      * @param {string} appGroupId Application Group ID
      * @param {string} applicationId Application ID
-     * @param {string} [before] Show the six newest release versions older than this release version (with the application\&#39;s version prefix; build metadata is ignored) instead of the newest six. Take it from older_before or newer_before
+     * @param {string} [before] Show the newest release versions older than this release version (with the application\&#39;s version prefix; build metadata is ignored) instead of the newest. Take it from older_before or newer_before
+     * @param {number} [releases] How many existing release versions the window holds (default: 6, max: 30). Never-released base releases, the start and pinned live columns are not counted. Keep it when paging
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof VersionsApiInterface
@@ -154,7 +156,7 @@ export interface VersionsApiInterface {
     getReleaseTreeRaw(requestParameters: GetReleaseTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReleaseTreeDetailResponseModel>>;
 
     /**
-     * The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver, and then any before is refused.
+     * The newest release versions (six unless releases asks for another number), newest first, or with before the ones older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver, and then any before is refused.
      * Get the application\'s versions as a release tree
      */
     getReleaseTree(requestParameters: GetReleaseTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReleaseTreeDetailResponseModel>;
@@ -405,7 +407,7 @@ export class VersionsApi extends runtime.BaseAPI implements VersionsApiInterface
     }
 
     /**
-     * The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver, and then any before is refused.
+     * The newest release versions (six unless releases asks for another number), newest first, or with before the ones older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver, and then any before is refused.
      * Get the application\'s versions as a release tree
      */
     async getReleaseTreeRaw(requestParameters: GetReleaseTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReleaseTreeDetailResponseModel>> {
@@ -434,6 +436,10 @@ export class VersionsApi extends runtime.BaseAPI implements VersionsApiInterface
 
         if (requestParameters['before'] != null) {
             queryParameters['before'] = requestParameters['before'];
+        }
+
+        if (requestParameters['releases'] != null) {
+            queryParameters['releases'] = requestParameters['releases'];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -467,7 +473,7 @@ export class VersionsApi extends runtime.BaseAPI implements VersionsApiInterface
     }
 
     /**
-     * The newest six release versions, newest first, or with before the six older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver, and then any before is refused.
+     * The newest release versions (six unless releases asks for another number), newest first, or with before the ones older than it, with the pre-release lines that branch from each. Pre-release lines with no base release rise from a start column at the oldest end, shown on the oldest page. Columns outside that window holding a live version are shown too. Lines with no build in 14 days and none live are marked folded. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver, and then any before is refused.
      * Get the application\'s versions as a release tree
      */
     async getReleaseTree(requestParameters: GetReleaseTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReleaseTreeDetailResponseModel> {

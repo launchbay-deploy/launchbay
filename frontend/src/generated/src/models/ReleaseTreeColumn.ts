@@ -71,7 +71,7 @@ export interface ReleaseTreeColumn {
      */
     released: boolean;
     /**
-     * True for the start: the oldest end of the baseline, nothing released before, from which rise the pre-release lines that have no base release. It has no release version, is not counted among the six, and is shown on the oldest page, or pinned when one of its builds is live
+     * True for the start: the oldest end of the baseline, nothing released before, from which rise the pre-release lines that have no base release. It has no release version, is not counted among the window's release versions, and is shown on the oldest page, or pinned when one of its builds is live
      * @type {boolean}
      * @memberof ReleaseTreeColumn
      */

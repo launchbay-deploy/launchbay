@@ -40,7 +40,7 @@ export interface ReleaseTreeDetailResponseModel {
      */
     columns: Array<ReleaseTreeColumn> | null;
     /**
-     * The before that shows the next six newer release versions; absent when that is the first page, which takes no before
+     * The before that shows the next newer release versions, for the same releases; absent when that is the first page, which takes no before
      * @type {string}
      * @memberof ReleaseTreeDetailResponseModel
      */
@@ -52,7 +52,7 @@ export interface ReleaseTreeDetailResponseModel {
      */
     newer_releases: number;
     /**
-     * The before that shows the next six older release versions; absent when there are none
+     * The before that shows the next older release versions; absent when there are none
      * @type {string}
      * @memberof ReleaseTreeDetailResponseModel
      */

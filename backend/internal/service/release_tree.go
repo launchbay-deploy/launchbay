@@ -17,9 +17,10 @@ import (
 //
 // before, when not empty, pages the window back to the release versions older
 // than it; it must be a release version under the application's Ordering
-// Rule, or it is refused with a validation error. Lines fold
-// relative to the current time.
-func (s *versionService) GetReleaseTree(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, before string) (*dto.ReleaseTreeDetailResponseModel, error) {
+// Rule, or it is refused with a validation error. releases is how many
+// release versions the window holds, up to logic.ReleaseTreeMaxWindow; 0
+// means logic.ReleaseTreeWindow. Lines fold relative to the current time.
+func (s *versionService) GetReleaseTree(ctx context.Context, orgPublicID uuid.UUID, appGroupPublicID uuid.UUID, appPublicID uuid.UUID, before string, releases int) (*dto.ReleaseTreeDetailResponseModel, error) {
 	org, err := s.orgRepo.GetByPublicID(ctx, orgPublicID)
 	if err != nil {
 		return nil, err
@@ -47,7 +48,10 @@ func (s *versionService) GetReleaseTree(ctx context.Context, orgPublicID uuid.UU
 	}
 
 	rule := orderingRuleOf(app)
-	view := logic.ReleaseTreeView{Now: time.Now()}
+	if releases < 0 || releases > logic.ReleaseTreeMaxWindow {
+		return nil, errors.NewValidationErrorf("releases must be between 1 and %d", logic.ReleaseTreeMaxWindow)
+	}
+	view := logic.ReleaseTreeView{Now: time.Now(), Releases: releases}
 	if before != "" {
 		view.Before, err = logic.ParseReleaseTreeBefore(rule, before)
 		if err != nil {

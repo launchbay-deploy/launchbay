@@ -477,3 +477,100 @@ describe('layoutReleaseTree paging', () => {
     expect(layout.gaps[0].x1).toBeGreaterThan(layout.columns[0].x);
   });
 });
+
+describe('layoutReleaseTree spread to a target width', () => {
+  const columns = () => [
+    column('1.0.5', [['feat-a', '1.0.6', ['1.0.6-feat-a.1', '1.0.6-feat-a.2']], ['fix-b', '1.0.6', ['1.0.6-fix-b.1']]]),
+    column('1.0.4', []),
+    column('1.0.3', [['feat-c', '1.0.4', ['1.0.4-feat-c.1']]]),
+    column('1.0.2', []),
+  ];
+
+  it('widens the gaps between columns evenly until the tree fills the target width', () => {
+    const natural = layoutReleaseTree(tree(...columns()));
+    const target = natural.width + 150;
+    const spread = layoutReleaseTree(tree(...columns()), { targetWidth: target });
+
+    expect(spread.width).toBeLessThanOrEqual(target);
+    expect(spread.width).toBeGreaterThanOrEqual(target - 1);
+    const moved = spread.columns.map((c, i) => c.x - natural.columns[i].x);
+    expect(moved[0]).toBe(0);
+    expect(moved[1]).toBeCloseTo(50);
+    expect(moved[2]).toBeCloseTo(100);
+    expect(moved[3]).toBeCloseTo(150);
+    expect(spread.columns.map((c) => c.version)).toEqual(['1.0.5', '1.0.4', '1.0.3', '1.0.2']);
+  });
+
+  it('moves each column with its lines, labels and dots, without widening the column', () => {
+    const natural = layoutReleaseTree(tree(...columns()));
+    const spread = layoutReleaseTree(tree(...columns()), { targetWidth: natural.width + 90 });
+
+    for (const [i, line] of spread.lines.entries()) {
+      const was = natural.lines[i];
+      const shift = spread.columns.find((c) => c.version === line.baseVersion)!.x - natural.columns.find((c) => c.version === line.baseVersion)!.x;
+      expect(line.builds.map((b) => b.x - shift)).toEqual(was.builds.map((b) => b.x));
+      expect(line.label.x - shift).toBeCloseTo(was.label.x);
+    }
+  });
+
+  it('moves the deploy target boxes and shading with their columns', () => {
+    live = { '1.0.2': [prodUS] };
+    const shaded = (t: ReleaseTreeDetailResponseModel): ReleaseTreeDetailResponseModel => ({
+      ...t,
+      shading_key: 'branch',
+      columns: (t.columns ?? []).map((c) => ({ ...c, release: c.release && { ...c.release, shading_value: 'main' } })),
+    });
+    const natural = layoutReleaseTree(shaded(tree(...columns())));
+    const spread = layoutReleaseTree(shaded(tree(...columns())), { targetWidth: natural.width + 120 });
+
+    const box = spread.boxes[0];
+    const wasBox = natural.boxes[0];
+    expect(box.x - wasBox.x).toBeCloseTo(120);
+    const right = (l: typeof spread) => Math.max(...l.shading.flatMap((a) => a.rects.map((r) => r.right)));
+    expect(right(spread) - right(natural)).toBeCloseTo(120);
+  });
+
+  it('keeps the older releases control after the last column and the collapsed gap before a pinned one', () => {
+    live = { '1.0.0': [prodUS] };
+    const t = { ...tree(column('1.0.9', []), column('1.0.8', []), pinned(column('1.0.0', []), 7)), older_releases: 8, older_before: '1.0.8' };
+    const natural = layoutReleaseTree(t);
+    const spread = layoutReleaseTree(t, { targetWidth: natural.width + 100 });
+
+    const [gap] = spread.gaps;
+    expect(gap.x2 - gap.x1).toBe(natural.gaps[0].x2 - natural.gaps[0].x1);
+    expect(gap.x1).toBeGreaterThan(spread.columns[1].x);
+    expect(gap.x2).toBeLessThan(spread.columns[2].x);
+    expect(spread.older!.x1).toBeGreaterThan(spread.columns[2].x);
+    expect(spread.baselineEnd).toBe(spread.older!.x1);
+    expect(spread.width).toBeLessThanOrEqual(natural.width + 100);
+    expect(spread.width).toBeGreaterThanOrEqual(natural.width + 99);
+  });
+
+  it('leaves a tree that is already as wide as the target, or wider, alone', () => {
+    const natural = layoutReleaseTree(tree(...columns()));
+
+    expect(layoutReleaseTree(tree(...columns()), { targetWidth: natural.width })).toEqual(natural);
+    expect(layoutReleaseTree(tree(...columns()), { targetWidth: natural.width - 50 })).toEqual(natural);
+  });
+
+  it('leaves a single column where it is', () => {
+    const natural = layoutReleaseTree(tree(column('1.0.0', [])));
+
+    expect(layoutReleaseTree(tree(column('1.0.0', [])), { targetWidth: 2000 })).toEqual(natural);
+  });
+
+  it('spreads a tree with older releases as far as it takes, the next of them not fitting', () => {
+    const t = { ...tree(column('1.0.9', []), column('1.0.8', [])), older_releases: 8, older_before: '1.0.8' };
+    const spread = layoutReleaseTree(t, { targetWidth: 1500 });
+
+    expect(spread.width).toBe(1500);
+  });
+
+  it('spreads a tree with no older releases no further apart than MAX_SPREAD, so a short tree does not scatter', () => {
+    const natural = layoutReleaseTree(tree(column('1.0.1', []), column('1.0.0', [])));
+    const spread = layoutReleaseTree(tree(column('1.0.1', []), column('1.0.0', [])), { targetWidth: 3000 });
+
+    expect(spread.columns[1].x - natural.columns[1].x).toBeCloseTo(TREE_GEOMETRY.MAX_SPREAD);
+    expect(spread.width).toBeLessThan(3000);
+  });
+});

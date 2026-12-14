@@ -23,7 +23,7 @@ type releaseTreeService struct {
 	err error
 }
 
-func (s releaseTreeService) GetReleaseTree(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, string) (*dto.ReleaseTreeDetailResponseModel, error) {
+func (s releaseTreeService) GetReleaseTree(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, string, int) (*dto.ReleaseTreeDetailResponseModel, error) {
 	return nil, s.err
 }
 
