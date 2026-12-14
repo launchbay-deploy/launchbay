@@ -264,6 +264,33 @@ func (h *VersionHandler) Delete(ctx context.Context, input *DeleteVersionInput) 
 	return &DeleteVersionOutput{Status: http.StatusNoContent}, nil
 }
 
+// GetReleaseTreeInput defines the input for GetReleaseTree
+type GetReleaseTreeInput struct {
+	OrgID      uuid.UUID `path:"org_id" doc:"Organization ID"`
+	AppGroupID uuid.UUID `path:"app_group_id" doc:"Application Group ID"`
+	AppID      uuid.UUID `path:"application_id" doc:"Application ID"`
+}
+
+// GetReleaseTreeOutput defines the output for GetReleaseTree
+type GetReleaseTreeOutput struct {
+	Body dto.ReleaseTreeDetailResponseModel
+}
+
+// GetReleaseTree handles GET /organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree
+func (h *VersionHandler) GetReleaseTree(ctx context.Context, input *GetReleaseTreeInput) (*GetReleaseTreeOutput, error) {
+	_, err := middleware.RequireAuth(ctx)
+	if err != nil {
+		return nil, middleware.ConvertToHumaError(err)
+	}
+
+	tree, err := h.service.GetReleaseTree(ctx, input.OrgID, input.AppGroupID, input.AppID)
+	if err != nil {
+		return nil, huma.Error404NotFound("application not found")
+	}
+
+	return &GetReleaseTreeOutput{Body: *tree}, nil
+}
+
 // RegisterRoutes registers all version routes with the API
 func (h *VersionHandler) RegisterRoutes(api huma.API) {
 	// Simplified lookup endpoint (no org/app-group/app required)
@@ -290,6 +317,19 @@ func (h *VersionHandler) RegisterRoutes(api huma.API) {
 			{"apiKeyAuth": {}},
 		},
 	}, h.GetAll)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-release-tree",
+		Method:      http.MethodGet,
+		Path:        "/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree",
+		Summary:     "Get the application's versions as a release tree",
+		Description: "The newest release versions, newest first, with the pre-release lines that branch from each. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver.",
+		Tags:        []string{"Versions"},
+		Security: []map[string][]string{
+			{"bearerAuth": {}},
+			{"apiKeyAuth": {}},
+		},
+	}, h.GetReleaseTree)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "get-version",

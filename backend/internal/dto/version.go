@@ -45,3 +45,34 @@ type VersionLookupResponseModel struct {
 	AppGroupID     uuid.UUID `json:"app_group_id"`
 	ApplicationID  uuid.UUID `json:"application_id"`
 }
+
+// ReleaseTreeDetailResponseModel is an application's versions laid out as a
+// release tree: a baseline of release versions, newest first, with the
+// pre-release lines that branch from each. Empty unless the application's
+// version type is semver.
+type ReleaseTreeDetailResponseModel struct {
+	Columns []ReleaseTreeColumn `json:"columns" doc:"Baseline columns, newest release first"`
+}
+
+// ReleaseTreeColumn is one dot on the release tree's baseline.
+type ReleaseTreeColumn struct {
+	Version          string                      `json:"version" doc:"The release version drawn on the baseline; for a base release that was never released, the version it would have, with the application's version prefix"`
+	Released         bool                        `json:"released" doc:"False for a base release that was never released but has pre-release lines branching from it"`
+	Release          *ReleaseTreeBuild           `json:"release,omitempty" doc:"The release version, absent when never released. Of release versions that differ only in build metadata, the newest by the ordering rule"`
+	MetadataVariants []ReleaseTreeBuild          `json:"metadata_variants" doc:"Other release versions that differ from this one only in build metadata, newest first"`
+	Lines            []ReleaseTreePreReleaseLine `json:"lines" doc:"Pre-release lines whose base release this is, the line with the most builds first"`
+}
+
+// ReleaseTreePreReleaseLine is one pre-release line of the release tree.
+type ReleaseTreePreReleaseLine struct {
+	Name           string             `json:"name" doc:"The pre-release part with trailing all-numeric identifiers dropped"`
+	ReleaseVersion string             `json:"release_version" doc:"The release version the line's builds will become, with the application's version prefix"`
+	Builds         []ReleaseTreeBuild `json:"builds" doc:"The line's pre-release versions, oldest first by the ordering rule"`
+}
+
+// ReleaseTreeBuild is one version placed on the release tree.
+type ReleaseTreeBuild struct {
+	ID        uuid.UUID `json:"id"`
+	Version   string    `json:"version"`
+	CreatedAt time.Time `json:"created_at"`
+}

@@ -17,6 +17,7 @@ import * as runtime from '../runtime';
 import type {
   CreateVersionRequestModel,
   ErrorModel,
+  ReleaseTreeDetailResponseModel,
   UpdateVersionRequestModel,
   VersionDetailResponseModel,
   VersionLookupResponseModel,
@@ -27,6 +28,8 @@ import {
     CreateVersionRequestModelToJSON,
     ErrorModelFromJSON,
     ErrorModelToJSON,
+    ReleaseTreeDetailResponseModelFromJSON,
+    ReleaseTreeDetailResponseModelToJSON,
     UpdateVersionRequestModelFromJSON,
     UpdateVersionRequestModelToJSON,
     VersionDetailResponseModelFromJSON,
@@ -49,6 +52,12 @@ export interface DeleteVersionRequest {
     appGroupId: string;
     applicationId: string;
     versionId: string;
+}
+
+export interface GetReleaseTreeRequest {
+    orgId: string;
+    appGroupId: string;
+    applicationId: string;
 }
 
 export interface GetVersionRequest {
@@ -129,6 +138,24 @@ export interface VersionsApiInterface {
      * Delete a version
      */
     deleteVersion(requestParameters: DeleteVersionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
+
+    /**
+     * The newest release versions, newest first, with the pre-release lines that branch from each. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver.
+     * @summary Get the application\'s versions as a release tree
+     * @param {string} orgId Organization ID
+     * @param {string} appGroupId Application Group ID
+     * @param {string} applicationId Application ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof VersionsApiInterface
+     */
+    getReleaseTreeRaw(requestParameters: GetReleaseTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReleaseTreeDetailResponseModel>>;
+
+    /**
+     * The newest release versions, newest first, with the pre-release lines that branch from each. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver.
+     * Get the application\'s versions as a release tree
+     */
+    getReleaseTree(requestParameters: GetReleaseTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReleaseTreeDetailResponseModel>;
 
     /**
      * 
@@ -373,6 +400,73 @@ export class VersionsApi extends runtime.BaseAPI implements VersionsApiInterface
      */
     async deleteVersion(requestParameters: DeleteVersionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.deleteVersionRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * The newest release versions, newest first, with the pre-release lines that branch from each. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver.
+     * Get the application\'s versions as a release tree
+     */
+    async getReleaseTreeRaw(requestParameters: GetReleaseTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReleaseTreeDetailResponseModel>> {
+        if (requestParameters['orgId'] == null) {
+            throw new runtime.RequiredError(
+                'orgId',
+                'Required parameter "orgId" was null or undefined when calling getReleaseTree().'
+            );
+        }
+
+        if (requestParameters['appGroupId'] == null) {
+            throw new runtime.RequiredError(
+                'appGroupId',
+                'Required parameter "appGroupId" was null or undefined when calling getReleaseTree().'
+            );
+        }
+
+        if (requestParameters['applicationId'] == null) {
+            throw new runtime.RequiredError(
+                'applicationId',
+                'Required parameter "applicationId" was null or undefined when calling getReleaseTree().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-API-Key"] = await this.configuration.apiKey("X-API-Key"); // apiKeyAuth authentication
+        }
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree`;
+        urlPath = urlPath.replace(`{${"org_id"}}`, encodeURIComponent(String(requestParameters['orgId'])));
+        urlPath = urlPath.replace(`{${"app_group_id"}}`, encodeURIComponent(String(requestParameters['appGroupId'])));
+        urlPath = urlPath.replace(`{${"application_id"}}`, encodeURIComponent(String(requestParameters['applicationId'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ReleaseTreeDetailResponseModelFromJSON(jsonValue));
+    }
+
+    /**
+     * The newest release versions, newest first, with the pre-release lines that branch from each. Versions that do not parse as semver are left out; the tree is empty unless the application\'s version type is semver.
+     * Get the application\'s versions as a release tree
+     */
+    async getReleaseTree(requestParameters: GetReleaseTreeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReleaseTreeDetailResponseModel> {
+        const response = await this.getReleaseTreeRaw(requestParameters, initOverrides);
+        return await response.value();
     }
 
     /**
