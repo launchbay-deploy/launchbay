@@ -16,6 +16,8 @@
  * - a pinned column (outside the window but holding a live version) always
  *   stays, its collapsed gap growing by the release versions left out in
  *   front of it;
+ * - the width measured is the whole layout's, deploy target boxes included,
+ *   so a box pushed right past the last column counts too;
  * - the newest release version of the window always stays, even when the
  *   card cannot fit it: then, and only then, the card scrolls.
  */
