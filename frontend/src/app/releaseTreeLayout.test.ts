@@ -128,9 +128,32 @@ describe('layoutReleaseTree', () => {
     expect(tall.height - tall.baselineY).toBe(short.height - short.baselineY);
   });
 
+  it('clips a long label in the middle, keeping the full version alongside', () => {
+    const version = '1.4.1-feat-checkout-with-a-very-long-branch-name.12';
+    const layout = layoutReleaseTree(tree(column('1.4.0', [['feat-checkout-with-a-very-long-branch-name', '1.4.1', [version]]])));
+
+    expect(layout.lines[0].label).toMatchObject({ text: '1.4.1-feat-checkout-with-a-…12', version });
+  });
+
+  it('keeps the same height whatever the length of the labels', () => {
+    const short = layoutReleaseTree(tree(column('1.4.0', [['a', '1.4.1', ['1.4.1-a.1']]])));
+    const long = layoutReleaseTree(tree(column('1.4.0', [['feat-checkout-flow', '1.4.1', ['1.4.1-feat-checkout-flow.1']]])));
+
+    expect(long.baselineY).toBe(short.baselineY);
+    expect(long.height).toBe(short.height);
+  });
+
+  it('keeps the baseline at least as low as asked, to hold the height of an earlier page', () => {
+    const short = layoutReleaseTree(tree(column('1.4.0', [['a', '1.4.1', ['1.4.1-a.1']]])));
+    const held = layoutReleaseTree(tree(column('1.4.0', [['a', '1.4.1', ['1.4.1-a.1']]])), { minBaseline: short.baselineY + 100 });
+
+    expect(held.baselineY).toBe(short.baselineY + 100);
+    expect(held.lines[0].builds[0].y).toBe(held.baselineY - TREE_GEOMETRY.FIRST_BUILD);
+  });
+
   it('widens to fit labels that lean out past the last column', () => {
     const plain = layoutReleaseTree(tree(column('1.4.0', [['a', '1.4.1', ['1.4.1-a.1']]])));
-    const wordy = layoutReleaseTree(tree(column('1.4.0', [['a-very-long-line-name-for-a-feature', '1.4.1', ['1.4.1-a-very-long-line-name-for-a-feature.1']]])));
+    const wordy = layoutReleaseTree(tree(column('1.4.0', [['feat-checkout', '1.4.1', ['1.4.1-feat-checkout.1']]])));
 
     expect(wordy.width).toBeGreaterThan(plain.width);
   });
@@ -369,21 +392,32 @@ describe('layoutReleaseTree folded lines', () => {
 });
 
 describe('layoutReleaseTree paging', () => {
-  it('puts the older releases control at the right end of the baseline', () => {
-    const t = { ...tree(column('1.0.13', []), column('1.0.8', [['a', '1.0.9', ['1.0.9-a.1']]])), older_releases: 8, older_before: '1.0.8' };
+  it('puts the older releases control under the right end of the baseline', () => {
+    const columns = [column('1.0.13', []), column('1.0.8', [['a', '1.0.9', ['1.0.9-a.1']]])];
+    const t = { ...tree(...columns), older_releases: 8, older_before: '1.0.8' };
     const layout = layoutReleaseTree(t);
 
     expect(layout.older).toMatchObject({ count: 8, before: '1.0.8', text: '8 older releases →' });
     const older = layout.older!;
     const last = layout.columns[1].x;
-    // A dashed stretch of baseline leads from the last column to the control.
+    // A dashed stretch of baseline leads from the last column, the control
+    // under its end, right-aligned with it, below the version captions.
     expect(older.x1).toBeGreaterThan(last);
     expect(older.x2).toBeGreaterThan(older.x1);
     expect(layout.baselineEnd).toBe(older.x1);
-    expect(older.label.x).toBeGreaterThan(last + TREE_GEOMETRY.AXIS_HALF);
-    expect(older.label.y).toBeGreaterThan(layout.baselineY);
-    expect(layout.width).toBeGreaterThan(older.label.x + 100);
+    expect(older.label.x).toBe(older.x2);
+    expect(older.label.y).toBeGreaterThanOrEqual(layout.baselineY + TREE_GEOMETRY.PAGE_DROP);
+    expect(layout.height).toBeGreaterThan(older.label.y + 28);
+    expect(layout.width).toBeGreaterThanOrEqual(older.x2);
     expect(layout.newer).toBeUndefined();
+  });
+
+  it('takes no more width for the older releases control than its dashed stretch', () => {
+    const columns = [column('1.0.13', []), column('1.0.8', [['a', '1.0.9', ['1.0.9-a.1']]])];
+    const without = layoutReleaseTree(tree(...columns));
+    const withOlder = layoutReleaseTree({ ...tree(...columns), older_releases: 8, older_before: '1.0.8' });
+
+    expect(withOlder.width).toBeLessThanOrEqual(without.width + TREE_GEOMETRY.PAGE_DASH);
   });
 
   it('says release, not releases, for one', () => {
@@ -391,14 +425,15 @@ describe('layoutReleaseTree paging', () => {
     expect(layout.older?.text).toBe('1 older release →');
   });
 
-  it('puts the newer releases control at the left end and moves the columns over for it', () => {
+  it('puts the newer releases control under the left end and moves the columns over for its dashed stretch', () => {
     const first = layoutReleaseTree(tree(column('1.0.7', [])));
     const paged = layoutReleaseTree({ ...tree(column('1.0.7', [])), newer_releases: 6 });
 
     expect(paged.newer).toMatchObject({ text: '← newer releases', before: undefined });
     const newer = paged.newer!;
     expect(newer.label.x).toBe(TREE_GEOMETRY.PAD);
-    expect(newer.x2).toBeLessThan(paged.columns[0].x - TREE_GEOMETRY.AXIS_HALF);
+    expect(newer.label.y).toBeGreaterThanOrEqual(paged.baselineY + TREE_GEOMETRY.PAGE_DROP);
+    expect(newer.x2).toBeLessThanOrEqual(paged.columns[0].x - TREE_GEOMETRY.AXIS_HALF);
     expect(paged.baselineStart).toBe(newer.x2);
     expect(paged.columns[0].x).toBeGreaterThan(first.columns[0].x);
     expect(first.baselineStart).toBe(TREE_GEOMETRY.PAD);
