@@ -65,6 +65,19 @@ describe('fitReleaseTree', () => {
     expect(layoutReleaseTree(fitted).width).toBeLessThanOrEqual(widthKeeping(six, 4, 6, '1.3.0'));
   });
 
+  it('counts the deploy target boxes that reach right of the oldest column', () => {
+    const oldest = column('1.1.0');
+    oldest.release = { ...build('1.1.0'), live_on: [{ environment: 'a-very-long-environment-name', region: 'a-very-long-region-name' }] };
+    const live = tree([...(six.columns ?? []).slice(0, 5), oldest], 4, '1.1.0');
+    const available = widthKeeping(six, 6, 4, '1.1.0');
+    expect(layoutReleaseTree(live).width).toBeGreaterThan(available);
+
+    const fitted = fitReleaseTree(live, available);
+
+    expect(versions(fitted)).toEqual(['1.6.0', '1.5.0', '1.4.0', '1.3.0', '1.2.0']);
+    expect(layoutReleaseTree(fitted).width).toBeLessThanOrEqual(available);
+  });
+
   it('counts the dropped columns as older releases, the next page starting right after the oldest kept', () => {
     const fitted = fitReleaseTree(six, widthKeeping(six, 4, 6, '1.3.0'));
 

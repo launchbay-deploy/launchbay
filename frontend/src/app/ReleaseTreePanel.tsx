@@ -124,7 +124,17 @@ export function ReleaseTreeLegend({ shadingKey, start = false }: { shadingKey?: 
   return (
     <section aria-label="Legend" className="flex flex-[1_1_240px] flex-col gap-3 rounded-panel border border-line bg-panel px-5 py-[18px] text-ui text-dim">
       <h2 className="m-0 text-ui font-semibold text-ink">Reading the tree</h2>
-      <LegendItem mark={<span className="h-3 w-3 rounded-full bg-accent" />}>Live on a deploy target, named beside it by its dimension values</LegendItem>
+      <LegendItem
+        mark={
+          <svg width="18" height="20" viewBox="0 0 18 20">
+            <rect x="2.5" y="0.5" width="13" height="6" rx="2" fill="var(--color-panel)" stroke="var(--color-faintest-2)" />
+            <line x1="9" y1="7" x2="9" y2="12" stroke="var(--color-accent)" strokeOpacity={0.75} strokeWidth={1.5} />
+            <circle cx="9" cy="14" r="5" fill="var(--color-accent)" />
+          </svg>
+        }
+      >
+        Live on a deploy target, linked to its box along the top
+      </LegendItem>
       <LegendItem mark={<span className="h-3 w-3 rounded-full bg-faintest" />}>Built, not deployed</LegendItem>
       <LegendItem mark={<span className="h-3 w-3 rounded-full bg-dim" />}>Same pre-release line as the selection, on any base release</LegendItem>
       <LegendItem mark={<span className="box-border h-3 w-3 rounded-full border-2 border-dashed border-faint-2" />}>Base release that was never released</LegendItem>

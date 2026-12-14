@@ -43,7 +43,7 @@ function tree(...columns: ReleaseTreeColumn[]): ReleaseTreeDetailResponseModel {
   return { columns, older_releases: 0, newer_releases: 0 };
 }
 
-const { LANE, STEP, CHIP_ROW } = TREE_GEOMETRY;
+const { LANE, STEP } = TREE_GEOMETRY;
 
 beforeEach(() => {
   live = {};
@@ -176,44 +176,28 @@ describe('layoutReleaseTree', () => {
   });
 });
 
-interface Rect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-/** Whether the segment from a to b passes through the rectangle, checked by walking it a pixel at a time. */
-function crosses(a: Point, b: Point, r: Rect): boolean {
-  const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
-  for (let i = 0; i <= steps; i++) {
-    const x = a.x + ((b.x - a.x) * i) / steps;
-    const y = a.y + ((b.y - a.y) * i) / steps;
-    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return true;
-  }
-  return false;
-}
-
-function rowRect(row: { x: number; y: number; width: number }): Rect {
-  return { left: row.x, top: row.y, right: row.x + row.width, bottom: row.y + CHIP_ROW };
-}
-
-function overlaps(a: Rect, b: Rect): boolean {
-  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-}
-
 const prodUS = { environment: 'prod', region: 'us' };
 const prodEU = { environment: 'prod', region: 'eu' };
 const stagingEU = { region: 'eu', environment: 'staging' };
 
-describe('layoutReleaseTree live targets', () => {
-  it('marks live dots and lists their targets as chips sorted by dimension', () => {
+/** Where a box's link must end: the centre of its dot. */
+function dotOf(layout: ReturnType<typeof layoutReleaseTree>, key: string): Point {
+  const column = layout.columns.find((c) => (c.releaseId ?? c.version) === key);
+  if (column) return { x: column.x, y: layout.baselineY };
+  const b = layout.lines.flatMap((l) => l.builds).find((b) => b.id === key);
+  if (!b) throw new Error(`no dot ${key}`);
+  return { x: b.x, y: b.y };
+}
+
+describe('layoutReleaseTree deploy target band', () => {
+  it('marks live dots and gives each one box in the band, a row of chips per target sorted by dimension', () => {
     live = { '1.4.0': [prodUS], '1.4.1-feat-c.1': [stagingEU] };
     const layout = layoutReleaseTree(tree(column('1.4.0', [['feat-c', '1.4.1', ['1.4.1-feat-c.1', '1.4.1-feat-c.2']]])));
 
     expect(layout.columns[0].live).toBe(true);
     expect(layout.lines[0].builds.map((b) => b.live)).toEqual([true, false]);
-    const rows = layout.chipRows.map((r) => r.chips.map((c) => `${c.dimension}=${c.value}`));
+    expect(layout.boxes.map((b) => b.dot).sort()).toEqual(['id-1.4.0', 'id-1.4.1-feat-c.1']);
+    const rows = layout.boxes.flatMap((b) => b.rows.map((r) => r.chips.map((c) => `${c.dimension}=${c.value}`)));
     expect(rows).toContainEqual(['environment=prod', 'region=us']);
     expect(rows).toContainEqual(['environment=staging', 'region=eu']);
   });
@@ -224,19 +208,63 @@ describe('layoutReleaseTree live targets', () => {
     const layout = layoutReleaseTree(tree(c));
 
     expect(layout.columns[0].live).toBe(true);
-    expect(layout.chipRows).toHaveLength(1);
+    expect(layout.boxes).toHaveLength(1);
   });
 
-  it('lines up the rows of one dot under each other instead of stepping them sideways', () => {
-    live = { '1.0.0': [prodUS, prodEU, stagingEU] };
+  it('has no band, and no box, when nothing is live', () => {
+    const layout = layoutReleaseTree(tree(column('1.4.0', [['feat-c', '1.4.1', ['1.4.1-feat-c.1']]])));
+    live = { '1.4.0': [prodUS] };
+    const withBand = layoutReleaseTree(tree(column('1.4.0', [['feat-c', '1.4.1', ['1.4.1-feat-c.1']]])));
+
+    expect(layout.boxes).toEqual([]);
+    expect(withBand.baselineY).toBeGreaterThan(layout.baselineY);
+  });
+
+  it('stacks one row per target in a single box, sorted by their values', () => {
+    live = { '1.0.0': [stagingEU, prodUS, prodEU] };
     const layout = layoutReleaseTree(tree(column('1.0.0', [])));
 
-    const lefts = new Set(layout.chipRows.map((r) => r.x));
-    expect(layout.chipRows).toHaveLength(3);
-    expect(lefts.size).toBe(1);
+    expect(layout.boxes).toHaveLength(1);
+    const [box] = layout.boxes;
+    expect(box.rows.map((r) => r.chips.map((c) => c.value).join(' '))).toEqual(['prod eu', 'prod us', 'staging eu']);
+    const one = (live = { '1.0.0': [prodUS] }, layoutReleaseTree(tree(column('1.0.0', []))).boxes[0]);
+    expect(box.height).toBeGreaterThan(one.height);
   });
 
-  it('stacks one row per target upwards and keeps every chip off every line', () => {
+  it('shows the first targets and a "+K more" row when a version is live on more than fit, naming all in the box', () => {
+    const targets = ['a', 'b', 'c', 'd', 'e'].map((environment) => ({ environment }));
+    live = { '1.0.0': targets };
+    const layout = layoutReleaseTree(tree(column('1.0.0', [])));
+
+    const [box] = layout.boxes;
+    expect(box.rows).toHaveLength(3);
+    expect(box.rows.map((r) => r.chips.map((c) => c.value).join(' '))).toEqual(['a', 'b', '']);
+    expect(box.rows[2].more).toBe(3);
+    expect(box.targets).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('keeps the chart the same height whether a live version has one target or many', () => {
+    live = { '1.0.0': [prodUS] };
+    const one = layoutReleaseTree(tree(column('1.0.0', [['a', '1.0.1', ['1.0.1-a.1']]])));
+    live = { '1.0.0': ['a', 'b', 'c', 'd', 'e'].map((environment) => ({ environment })) };
+    const many = layoutReleaseTree(tree(column('1.0.0', [['a', '1.0.1', ['1.0.1-a.1']]])));
+
+    expect(many.height).toBe(one.height);
+    expect(many.baselineY).toBe(one.baselineY);
+  });
+
+  it('puts a box over its dot, joined by a straight line down to it, above every line label', () => {
+    live = { '1.4.0': [prodUS] };
+    const layout = layoutReleaseTree(tree(column('1.4.0', [['feat-c', '1.4.1', ['1.4.1-feat-c.1', '1.4.1-feat-c.2']]])));
+
+    const [box] = layout.boxes;
+    const dot = dotOf(layout, box.dot);
+    expect(box.x + box.width / 2).toBeCloseTo(dot.x);
+    expect(box.link).toEqual([{ x: dot.x, y: box.y + box.height }, dot]);
+    for (const line of layout.lines) expect(box.y + box.height).toBeLessThan(line.label.y - 40);
+  });
+
+  it('never overlaps boxes, and links each one from its bottom centre to its dot, angling in at 45 degrees', () => {
     live = {
       '1.4.0': [prodUS, prodEU, stagingEU],
       '1.4.1-long.1': [prodUS],
@@ -254,37 +282,31 @@ describe('layoutReleaseTree live targets', () => {
       column('1.3.0', [['a', '1.3.1', ['1.3.1-a.1']], ['b', '1.3.1', ['1.3.1-b.1']]]),
     ));
 
-    expect(layout.chipRows).toHaveLength(3 + 1 + 2 + 1 + 1 + 1);
-    const rects = layout.chipRows.map(rowRect);
-    for (const rect of rects) {
-      for (const line of layout.lines) {
-        for (let i = 1; i < line.path.length; i++) {
-          expect(crosses(line.path[i - 1], line.path[i], rect)).toBe(false);
-        }
+    expect(layout.boxes).toHaveLength(6);
+    const sorted = [...layout.boxes].sort((a, b) => a.x - b.x);
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i].x).toBeGreaterThanOrEqual(sorted[i - 1].x + sorted[i - 1].width + 6);
+    for (const box of layout.boxes) {
+      expect(box.y).toBe(layout.boxes[0].y);
+      const [from, ...rest] = box.link;
+      expect(from).toEqual({ x: box.x + box.width / 2, y: box.y + box.height });
+      expect(rest[rest.length - 1]).toEqual(dotOf(layout, box.dot));
+      if (box.link.length === 3) {
+        const [, turn, dot] = box.link;
+        expect(turn.x).toBe(from.x);
+        expect(Math.abs(dot.x - turn.x)).toBeCloseTo(dot.y - turn.y);
       }
-      expect(rect.bottom).toBeLessThan(layout.baselineY);
-      expect(rect.right).toBeLessThan(layout.width);
+      expect(box.x + box.width).toBeLessThanOrEqual(layout.width - TREE_GEOMETRY.PAD);
     }
-    rects.forEach((a, i) => rects.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
-
-    // A release dot with lines rising from it: its chips sit right of the column's rightmost line.
-    const release = layout.chipRows.filter((r) => r.dot === 'id-1.4.0');
-    const rightmost = Math.max(...layout.lines.filter((l) => l.baseVersion === '1.4.0').map((l) => l.builds[0].x));
-    expect(release).toHaveLength(3);
-    for (const row of release) expect(row.x).toBeGreaterThan(rightmost);
-    // Stacked upwards, one row each.
-    const ys = release.map((r) => r.y);
-    expect(ys[1]).toBeLessThan(ys[0]);
-    expect(ys[2]).toBeLessThan(ys[1]);
   });
 
-  it('keeps the next column clear of wide chips', () => {
-    live = { '1.4.0': [{ environment: 'a-very-long-environment-name', region: 'a-very-long-region-name' }] };
-    const layout = layoutReleaseTree(tree(column('1.4.0', []), column('1.3.0', [['a', '1.3.1', ['1.3.1-a.1']]])));
+  it('widens to fit boxes shifted right past the last column', () => {
+    const wide = { environment: 'a-very-long-environment-name', region: 'a-very-long-region-name' };
+    live = { '1.0.0': [wide], '1.0.1-a.1': [wide], '1.0.1-a.2': [wide] };
+    const layout = layoutReleaseTree(tree(column('1.0.0', [['a', '1.0.1', ['1.0.1-a.1', '1.0.1-a.2']]])));
 
-    const [row] = layout.chipRows;
-    const next = layout.columns[1].x - TREE_GEOMETRY.AXIS_HALF;
-    expect(row.x + row.width).toBeLessThan(next);
+    const right = Math.max(...layout.boxes.map((b) => b.x + b.width));
+    expect(right).toBeGreaterThan(layout.columns[0].x + 200);
+    expect(layout.width).toBeGreaterThanOrEqual(right + TREE_GEOMETRY.PAD);
   });
 });
 

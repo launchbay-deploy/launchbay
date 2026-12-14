@@ -3,8 +3,10 @@ import type { ReleaseTreeDetailResponseModel } from '../generated/src/models';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDate, formatDateTime } from '../utils/datetime';
 import { ValueChip } from '../components/UI/ValueChip';
+import { Tag } from '../components/UI/Tag';
 import { layoutReleaseTree, TREE_GEOMETRY } from './releaseTreeLayout';
 import { SHADE_GEOMETRY } from './releaseTreeShading';
+import { BAND_GEOMETRY, moreText } from './releaseTreeBand';
 import { onSelectedLine, type TreeSelection } from './releaseTreeSelection';
 import { sortedTargets, targetName } from './releaseTreeTargets';
 import type { ColorOf } from './useValueColors';
@@ -14,11 +16,12 @@ import type { ColorOf } from './useValueColors';
  * newest on the left, with each pre-release line rising from its base release
  * and angling into its dot. Geometry comes from layoutReleaseTree; this only
  * draws it. Lines and the baseline are SVG; dots and text are positioned HTML,
- * so they can become controls and carry value chips beside them.
+ * so they can become controls.
  *
- * A version live on a deploy target has an accent dot, with each target beside
- * it as a row of value chips, drawn the way the rest of the UI draws a deploy
- * target. A column older than the window is still shown when it holds a live
+ * A version live on a deploy target has an accent dot, joined by a faded accent
+ * line to its box in the band along the top, which lists each target as a row
+ * of value chips, drawn the way the rest of the UI draws a deploy target (see
+ * releaseTreeBand). Clicking a box selects its version. A column older than the window is still shown when it holds a live
  * version, after a collapsed gap saying how many releases it leaves out.
  *
  * Pre-release lines with no build in 14 days and none live are folded into a
@@ -79,7 +82,7 @@ export function ReleaseTree({
   const { settings } = useUserSettings();
   const layout = layoutReleaseTree(tree, { expanded, minBaseline });
   useEffect(() => onBaseline?.(layout.baselineY), [layout.baselineY]);
-  const { LABEL_ANGLE, LABEL_LINE, AXIS_HALF, CHIP_ROW, CHIP_GAP } = TREE_GEOMETRY;
+  const { LABEL_ANGLE, LABEL_LINE, AXIS_HALF } = TREE_GEOMETRY;
   const baseline = baselineSegments(layout.baselineStart, layout.baselineEnd, layout.gaps);
 
   if (layout.columns.length === 0) {
@@ -146,6 +149,17 @@ export function ReleaseTree({
               stroke="var(--color-faint-2)"
               strokeWidth={2}
               strokeDasharray="3 4"
+              strokeLinejoin="round"
+            />
+          ))}
+          {layout.boxes.map((box) => (
+            <polyline
+              key={box.dot}
+              points={box.link.map((p) => `${p.x},${p.y}`).join(' ')}
+              fill="none"
+              stroke="var(--color-accent)"
+              strokeOpacity={0.75}
+              strokeWidth={1.5}
               strokeLinejoin="round"
             />
           ))}
@@ -346,16 +360,34 @@ export function ReleaseTree({
           </div>
         ))}
 
-        {layout.chipRows.map((row) => (
-          <div
-            key={row.key}
-            className="pointer-events-none absolute flex whitespace-nowrap"
-            style={{ left: row.x, top: row.y, height: CHIP_ROW, gap: CHIP_GAP }}
+        {layout.boxes.map((box) => (
+          <button
+            key={box.dot}
+            type="button"
+            onClick={() => onSelect(box.version)}
+            title={`${box.version} is live on ${box.targets.join(', ')}`}
+            aria-label={`Select ${box.version}, live on ${box.targets.join(', ')}`}
+            className="absolute box-border flex cursor-pointer flex-col items-start border border-faintest-2 bg-panel focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            style={{
+              left: box.x,
+              top: box.y,
+              width: box.width,
+              height: box.height,
+              padding: BAND_GEOMETRY.BOX_PAD,
+              gap: BAND_GEOMETRY.ROW_GAP,
+              borderRadius: BAND_GEOMETRY.BOX_RADIUS,
+            }}
           >
-            {row.chips.map((chip) => (
-              <ValueChip key={chip.dimension} value={chip.value} color={colorOf(chip.dimension, chip.value)} />
+            {box.rows.map((row) => (
+              <span key={row.key} className="flex whitespace-nowrap" style={{ height: BAND_GEOMETRY.ROW, gap: BAND_GEOMETRY.CHIP_GAP }}>
+                {row.more ? (
+                  <Tag>{moreText(row.more)}</Tag>
+                ) : (
+                  row.chips.map((chip) => <ValueChip key={chip.dimension} value={chip.value} color={colorOf(chip.dimension, chip.value)} />)
+                )}
+              </span>
             ))}
-          </div>
+          </button>
         ))}
       </div>
     </section>
