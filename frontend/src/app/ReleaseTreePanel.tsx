@@ -128,7 +128,7 @@ export function ReleaseTreeLegend({ shadingKey, start = false }: { shadingKey?: 
         mark={
           <svg width="18" height="20" viewBox="0 0 18 20">
             <rect x="2.5" y="0.5" width="13" height="6" rx="2" fill="var(--color-panel)" stroke="var(--color-faintest-2)" />
-            <line x1="9" y1="7" x2="9" y2="12" stroke="var(--color-accent)" strokeOpacity={0.75} strokeWidth={1.5} />
+            <line x1="9" y1="7" x2="9" y2="12" stroke="var(--color-accent)" strokeOpacity={0.4} strokeWidth={1.5} />
             <circle cx="9" cy="14" r="5" fill="var(--color-accent)" />
           </svg>
         }
