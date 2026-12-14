@@ -127,6 +127,10 @@ src/models/ReassignStrandedReference.ts
 src/models/ReassignStrandedRule.ts
 src/models/ReassignStrandedTargetVariable.ts
 src/models/RefreshTokenRequestModel.ts
+src/models/ReleaseTreeBuild.ts
+src/models/ReleaseTreeColumn.ts
+src/models/ReleaseTreeDetailResponseModel.ts
+src/models/ReleaseTreePreReleaseLine.ts
 src/models/ReplaceTargetVariablesRequestModel.ts
 src/models/RequestArtifactUploadRequestModel.ts
 src/models/RequestArtifactUploadResponseModel.ts

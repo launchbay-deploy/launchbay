@@ -3840,6 +3840,128 @@
         ],
         "type": "object"
       },
+      "ReleaseTreeBuild": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "ReleaseTreeColumn": {
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "description": "Pre-release lines whose base release this is, the line with the most builds first",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseTreePreReleaseLine"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "metadata_variants": {
+            "description": "Other release versions that differ from this one only in build metadata, newest first",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseTreeBuild"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "release": {
+            "$ref": "#/components/schemas/ReleaseTreeBuild",
+            "description": "The release version, absent when never released. Of release versions that differ only in build metadata, the newest by the ordering rule"
+          },
+          "released": {
+            "description": "False for a base release that was never released but has pre-release lines branching from it",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The release version drawn on the baseline; for a base release that was never released, the version it would have, with the application's version prefix",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "released",
+          "metadata_variants",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "ReleaseTreeDetailResponseModel": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ReleaseTreeDetailResponseModel.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "columns": {
+            "description": "Baseline columns, newest release first",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseTreeColumn"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "columns"
+        ],
+        "type": "object"
+      },
+      "ReleaseTreePreReleaseLine": {
+        "additionalProperties": false,
+        "properties": {
+          "builds": {
+            "description": "The line's pre-release versions, oldest first by the ordering rule",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseTreeBuild"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The pre-release part with trailing all-numeric identifiers dropped",
+            "type": "string"
+          },
+          "release_version": {
+            "description": "The release version the line's builds will become, with the application's version prefix",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "release_version",
+          "builds"
+        ],
+        "type": "object"
+      },
       "ReplaceTargetVariablesRequestModel": {
         "additionalProperties": false,
         "properties": {
@@ -9262,6 +9384,78 @@
         "summary": "Preview reassigning an application's dimension group",
         "tags": [
           "Applications"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/release-tree": {
+      "get": {
+        "description": "The newest release versions, newest first, with the pre-release lines that branch from each. Versions that do not parse as semver are left out; the tree is empty unless the application's version type is semver.",
+        "operationId": "get-release-tree",
+        "parameters": [
+          {
+            "description": "Organization ID",
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "description": "Organization ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Application Group ID",
+            "in": "path",
+            "name": "app_group_id",
+            "required": true,
+            "schema": {
+              "description": "Application Group ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Application ID",
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "description": "Application ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseTreeDetailResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Get the application's versions as a release tree",
+        "tags": [
+          "Versions"
         ]
       }
     },

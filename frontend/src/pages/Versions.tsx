@@ -1,7 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react';
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { applicationsApi, versionsApi } from '../api/config';
-import type { VersionListResponseModel, ApplicationDetailResponseModel } from '../generated/src/models';
+import type { VersionListResponseModel, ApplicationDetailResponseModel, ReleaseTreeDetailResponseModel } from '../generated/src/models';
 import { Button } from '../components/UI/Button';
 import { Card } from '../components/UI/Card';
 import { Input } from '../components/UI/Input';
@@ -11,6 +11,8 @@ import { formatDateTime } from '../utils/datetime';
 import { useOrganization } from '../org/OrganizationContext';
 import { variableNameProblem } from '../app/variableNames';
 import { metadataEditorRows, metadataEditorText } from '../app/versionMetadata';
+import { versionTypeIsSemver } from '../app/versionTags';
+import { ReleaseTree } from '../app/ReleaseTree';
 
 interface VersionFormData {
   version: string;
@@ -39,8 +41,15 @@ export default function Versions() {
   };
   const viewMode = getViewMode();
 
+  // List or Tree, kept in the URL so a link opens the same view. List is the
+  // default, and Tree is only offered when the version type is semver: for
+  // any other application ?view=tree is ignored and the list shows as always.
+  const [search, setSearch] = useSearchParams();
+  const wantsTree = search.get('view') === 'tree';
+
   const [application, setApplication] = useState<ApplicationDetailResponseModel | null>(null);
   const [versions, setVersions] = useState<VersionListResponseModel[]>([]);
+  const [releaseTree, setReleaseTree] = useState<ReleaseTreeDetailResponseModel | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [versionForm, setVersionForm] = useState<VersionFormData>({ version: '', metadata: {} });
   const [metadataString, setMetadataString] = useState<string>('{}');
@@ -50,7 +59,17 @@ export default function Versions() {
 
   useEffect(() => {
     loadData();
-  }, [orgId, appGroupId, applicationId, viewMode, versionId]);
+  }, [orgId, appGroupId, applicationId, viewMode, versionId, wantsTree]);
+
+  const treeOffered = versionTypeIsSemver(application ?? undefined);
+  const showTree = viewMode === 'list' && wantsTree && treeOffered;
+
+  const chooseView = (view: 'list' | 'tree'): void => {
+    const next = new URLSearchParams(search);
+    if (view === 'tree') next.set('view', 'tree');
+    else next.delete('view');
+    setSearch(next);
+  };
 
   const loadData = async (): Promise<void> => {
     setLoading(true);
@@ -59,7 +78,9 @@ export default function Versions() {
       const app = await applicationsApi.getApplication({ orgId, appGroupId, applicationId });
       setApplication(app);
 
-      if (viewMode === 'list') {
+      if (viewMode === 'list' && wantsTree && versionTypeIsSemver(app)) {
+        setReleaseTree(await versionsApi.getReleaseTree({ orgId, appGroupId, applicationId }));
+      } else if (viewMode === 'list') {
         const versionResponse = await versionsApi.listVersions({ orgId, appGroupId, applicationId });
         setVersions(versionResponse.data || []);
       } else if (viewMode === 'edit' && versionId) {
@@ -186,6 +207,24 @@ export default function Versions() {
               </svg>
             </button>
           )}
+          {viewMode === 'list' && treeOffered && (
+            <div role="group" aria-label="View" className="flex rounded-ui-lg border border-line bg-panel p-0.5">
+              {(['list', 'tree'] as const).map((view) => {
+                const active = view === 'tree' ? showTree : !showTree;
+                return (
+                  <button
+                    key={view}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => chooseView(view)}
+                    className={`rounded-ui px-3 py-1 text-ui transition-colors ${active ? 'bg-ink text-panel' : 'text-dim hover:text-ink'}`}
+                  >
+                    {view === 'list' ? 'List' : 'Tree'}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
         {viewMode === 'list' && (
           <Button onClick={() => navigate(`${basePath}/new`)}>
@@ -240,7 +279,9 @@ export default function Versions() {
         </Card>
       )}
 
-      {viewMode === 'list' && (
+      {showTree && releaseTree && <ReleaseTree tree={releaseTree} />}
+
+      {viewMode === 'list' && !showTree && (
         <Card noPadding>
           <Table>
             <Thead>
