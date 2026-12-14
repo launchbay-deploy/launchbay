@@ -55,14 +55,18 @@ func (s *versionService) GetReleaseTree(ctx context.Context, orgPublicID uuid.UU
 		}
 	}
 	tree := logic.BuildReleaseTree(versions, rule, logic.LiveDeployTargets(checker, current), view)
-	return releaseTreeDTO(tree, rule), nil
+	return releaseTreeDTO(tree, rule, deref(app.ShadingKey)), nil
 }
 
-func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule) *dto.ReleaseTreeDetailResponseModel {
+// releaseTreeDTO is the tree as the endpoint returns it. Each version carries
+// its value for shadingKey, when there is one, for the tree to shade by.
+func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule, shadingKey string) *dto.ReleaseTreeDetailResponseModel {
+	b := releaseTreeBuilder{tree: tree, shadingKey: shadingKey}
 	response := &dto.ReleaseTreeDetailResponseModel{
 		Columns:       make([]dto.ReleaseTreeColumn, len(tree.Columns)),
 		OlderReleases: tree.OlderReleases,
 		NewerReleases: tree.NewerReleases,
+		ShadingKey:    shadingKey,
 	}
 	if tree.OlderBefore != "" {
 		response.OlderBefore = rule.Prefix + tree.OlderBefore
@@ -74,13 +78,13 @@ func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule) *dto.Releas
 		column := dto.ReleaseTreeColumn{
 			Version:          rule.Prefix + c.Core,
 			Released:         c.Released(),
-			MetadataVariants: releaseTreeBuilds(tree, c.MetadataVariants),
+			MetadataVariants: b.builds(c.MetadataVariants),
 			Lines:            make([]dto.ReleaseTreePreReleaseLine, len(c.Lines)),
 			Pinned:           c.Pinned,
 			HiddenReleases:   c.HiddenReleasesBefore,
 		}
 		if c.Release != nil {
-			release := releaseTreeBuild(tree, c.Release)
+			release := b.build(c.Release)
 			column.Version = release.Version
 			column.Release = &release
 		}
@@ -88,7 +92,7 @@ func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule) *dto.Releas
 			column.Lines[j] = dto.ReleaseTreePreReleaseLine{
 				Name:           l.Name,
 				ReleaseVersion: rule.Prefix + l.ReleaseCore,
-				Builds:         releaseTreeBuilds(tree, l.Builds),
+				Builds:         b.builds(l.Builds),
 				Folded:         l.Folded,
 			}
 		}
@@ -97,18 +101,26 @@ func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule) *dto.Releas
 	return response
 }
 
-func releaseTreeBuilds(tree logic.ReleaseTree, versions []*ent.Version) []dto.ReleaseTreeBuild {
+// releaseTreeBuilder turns the tree's versions into the builds the endpoint
+// returns.
+type releaseTreeBuilder struct {
+	tree       logic.ReleaseTree
+	shadingKey string
+}
+
+func (b releaseTreeBuilder) builds(versions []*ent.Version) []dto.ReleaseTreeBuild {
 	out := make([]dto.ReleaseTreeBuild, len(versions))
 	for i, v := range versions {
-		out[i] = releaseTreeBuild(tree, v)
+		out[i] = b.build(v)
 	}
 	return out
 }
 
-func releaseTreeBuild(tree logic.ReleaseTree, v *ent.Version) dto.ReleaseTreeBuild {
-	liveOn := tree.LiveOn(v)
+func (b releaseTreeBuilder) build(v *ent.Version) dto.ReleaseTreeBuild {
+	liveOn := b.tree.LiveOn(v)
 	if liveOn == nil {
 		liveOn = []map[string]string{}
 	}
-	return dto.ReleaseTreeBuild{ID: v.PublicID, Version: v.Version, CreatedAt: v.CreatedAt, LiveOn: liveOn}
+	shade, _ := logic.ShadingValue(v.Metadata, b.shadingKey)
+	return dto.ReleaseTreeBuild{ID: v.PublicID, Version: v.Version, CreatedAt: v.CreatedAt, LiveOn: liveOn, ShadingValue: shade}
 }

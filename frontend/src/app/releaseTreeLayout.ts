@@ -11,6 +11,9 @@
  */
 
 import type { ReleaseTreeDetailResponseModel } from '../generated/src/models';
+import { shadeAreas, shadeRoom, type ShadeArea } from './releaseTreeShading';
+
+export type { ShadeArea, ShadeRect } from './releaseTreeShading';
 
 export const TREE_GEOMETRY = {
   /** Horizontal distance between neighbouring pre-release lines of a column. */
@@ -93,6 +96,8 @@ export interface ColumnLayout {
   live: boolean;
   /** Shown, though older than the window, because it holds a live version. */
   pinned: boolean;
+  /** The release version's shading key value; undefined when it has none. */
+  shade?: string;
 }
 
 export interface BuildLayout {
@@ -104,6 +109,8 @@ export interface BuildLayout {
   /** The deploy targets this build is live on. */
   liveOn: Record<string, string>[];
   live: boolean;
+  /** The build's shading key value; undefined when it has none. */
+  shade?: string;
 }
 
 /** One deploy target a live dot is on, drawn as a row of value chips. */
@@ -186,6 +193,8 @@ export interface TreeLayout {
   chipRows: ChipRowLayout[];
   gaps: GapLayout[];
   stubs: StubLayout[];
+  /** Shaded areas behind versions sharing a shading key value, drawn first. */
+  shading: ShadeArea[];
   /** Where the solid baseline starts and ends, between the paging controls. */
   baselineStart: number;
   baselineEnd: number;
@@ -311,6 +320,7 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
       liveOn: releaseLiveOn,
       live: releaseLiveOn.length > 0,
       pinned: column.pinned,
+      shade: column.release?.shading_value || undefined,
     };
     columnLayouts.push(columnLayout);
     const columnLines: LineLayout[] = [];
@@ -337,6 +347,7 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
           y: baselineY - FIRST_BUILD - k * STEP,
           liveOn: b.live_on ?? [],
           live: (b.live_on ?? []).length > 0,
+          shade: b.shading_value || undefined,
         })),
         path,
         label,
@@ -387,16 +398,24 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel, { expand
     end = Math.max(end, older.x2, older.label.x + pageWidth(text));
   }
   const width = Math.ceil(end + PAD);
+  const shading = shadeAreas(
+    tree.shading_key,
+    columnLayouts,
+    lineLayouts,
+    columns.map((c) => c.hidden_releases === 0),
+    baselineY,
+  );
 
   return {
     width,
-    height: baselineY + AXIS_ROOM,
+    height: baselineY + Math.max(AXIS_ROOM, shadeRoom(shading)),
     baselineY,
     columns: columnLayouts,
     lines: lineLayouts,
     chipRows: chips.rows,
     gaps,
     stubs,
+    shading,
     baselineStart: newer ? newer.x2 : PAD,
     baselineEnd: older ? older.x1 : width - PAD,
     newer,

@@ -63,6 +63,12 @@ export interface ReleaseTreeDetailResponseModel {
      * @memberof ReleaseTreeDetailResponseModel
      */
     older_releases: number;
+    /**
+     * The application's shading key: versions sharing a value for this version metadata key are shaded together. Absent for no shading
+     * @type {string}
+     * @memberof ReleaseTreeDetailResponseModel
+     */
+    shading_key?: string;
 }
 
 /**
@@ -91,6 +97,7 @@ export function ReleaseTreeDetailResponseModelFromJSONTyped(json: any, ignoreDis
         'newer_releases': json['newer_releases'],
         'older_before': json['older_before'] == null ? undefined : json['older_before'],
         'older_releases': json['older_releases'],
+        'shading_key': json['shading_key'] == null ? undefined : json['shading_key'],
     };
 }
 
@@ -110,6 +117,7 @@ export function ReleaseTreeDetailResponseModelToJSONTyped(value?: Omit<ReleaseTr
         'newer_releases': value['newer_releases'],
         'older_before': value['older_before'],
         'older_releases': value['older_releases'],
+        'shading_key': value['shading_key'],
     };
 }
 

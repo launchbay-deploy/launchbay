@@ -199,7 +199,7 @@ func (s *applicationService) Create(ctx context.Context, orgPublicID uuid.UUID, 
 		}
 		deploymentRequirements = util.ConvertDeploymentRequirementsToMap(req.DeploymentRequirements)
 	}
-	if err := checkRequirementsSave(nil, dimGroup, req.VersionRequirements, req.DeploymentRequirements); err != nil {
+	if err := checkRequirementsSave(nil, dimGroup, req.VersionRequirements, req.DeploymentRequirements, req.ShadingKey); err != nil {
 		return nil, "", err
 	}
 
@@ -208,7 +208,7 @@ func (s *applicationService) Create(ctx context.Context, orgPublicID uuid.UUID, 
 		return nil, "", err
 	}
 
-	app, err := s.repo.Create(ctx, name, appGroup.ID, dimGroup.ID, versionRequirements, deploymentRequirements, req.AllowForcedDeploys, ExampleStepSequence(), dryRun)
+	app, err := s.repo.Create(ctx, name, appGroup.ID, dimGroup.ID, versionRequirements, deploymentRequirements, req.AllowForcedDeploys, deref(req.ShadingKey), ExampleStepSequence(), dryRun)
 	if err != nil {
 		return nil, "", err
 	}
@@ -249,7 +249,7 @@ func (s *applicationService) Update(ctx context.Context, publicID uuid.UUID, org
 		versionRequirements = util.ConvertVersionRequirementsToMap(req.VersionRequirements)
 	}
 
-	if req.DeploymentRequirements != nil || req.VersionRequirements != nil {
+	if req.DeploymentRequirements != nil || req.VersionRequirements != nil || req.ShadingKey != nil {
 		existing, err := s.repo.GetByPublicID(ctx, publicID, appGroup.ID)
 		if err != nil {
 			return nil, "", err
@@ -260,12 +260,12 @@ func (s *applicationService) Update(ctx context.Context, publicID uuid.UUID, org
 			}
 			deploymentRequirements = util.ConvertDeploymentRequirementsToMap(req.DeploymentRequirements)
 		}
-		if err := checkRequirementsSave(existing, existing.Edges.Dimensiongroup, req.VersionRequirements, req.DeploymentRequirements); err != nil {
+		if err := checkRequirementsSave(existing, existing.Edges.Dimensiongroup, req.VersionRequirements, req.DeploymentRequirements, req.ShadingKey); err != nil {
 			return nil, "", err
 		}
 	}
 
-	app, err := s.repo.Update(ctx, publicID, name, versionRequirements, deploymentRequirements, req.AllowForcedDeploys, appGroup.ID, ifMatch, dryRun)
+	app, err := s.repo.Update(ctx, publicID, name, versionRequirements, deploymentRequirements, req.AllowForcedDeploys, req.ShadingKey, appGroup.ID, ifMatch, dryRun)
 	if err != nil {
 		return nil, "", err
 	}
@@ -386,6 +386,7 @@ func (s *applicationService) toDetailDTO(ctx context.Context, app *ent.Applicati
 		VersionRequirements:     util.ConvertMapToVersionRequirements(app.VersionRequirements),
 		DeploymentRequirements:  util.ConvertMapToDeploymentRequirements(app.DeploymentRequirements),
 		AllowForcedDeploys:      app.AllowForcedDeploys,
+		ShadingKey:              deref(app.ShadingKey),
 		StepSequenceDefinition:  app.StepSequenceDefinition,
 		CurrentDeployedVersions: []dto.CurrentDeployedVersion{},
 		AvailableUpgrades:       []dto.AvailableUpgrade{},
@@ -642,13 +643,16 @@ func (e *RequirementsRefusal) Error() string {
 }
 
 // checkRequirementsSave refuses saving the given version and deployment
-// requirements (nil for one the request leaves alone) on existing, which is
-// nil for a new application.
+// requirements and shading key (nil for one the request leaves alone) on
+// existing, which is nil for a new application.
 //
 // Deployment requirements must be evaluable for the version scheme the
 // application ends up with. When only the version requirements change, the
 // one thing that can break is release-only losing its semver version type.
-func checkRequirementsSave(existing *ent.Application, dimGroup *ent.DimensionGroup, versionRequirements *dto.VersionRequirements, deploymentRequirements *dto.DeploymentRequirements) error {
+// The shading key must name a key the version requirements the application
+// ends up with declare.
+func checkRequirementsSave(existing *ent.Application, dimGroup *ent.DimensionGroup, versionRequirements *dto.VersionRequirements, deploymentRequirements *dto.DeploymentRequirements, shadingKey *string) error {
+	changesVersionRequirements := versionRequirements != nil
 	var dimensions map[string][]string
 	if dimGroup != nil && dimGroup.Config != nil {
 		config, err := dimensionConfigFor(dimGroup)
@@ -672,6 +676,12 @@ func checkRequirementsSave(existing *ent.Application, dimGroup *ent.DimensionGro
 		problems = validation.CheckDeploymentRequirements(deploymentRequirements, scheme, storedDeployment, dimensions)
 	} else if versionRequirements != nil {
 		problems = validation.CheckVersionTypeChange(storedDeployment, scheme)
+	}
+	switch {
+	case shadingKey != nil:
+		problems = append(problems, validation.CheckShadingKey(*shadingKey, versionRequirements, validation.ShadingKeySet)...)
+	case changesVersionRequirements && existing != nil && existing.ShadingKey != nil:
+		problems = append(problems, validation.CheckShadingKey(*existing.ShadingKey, versionRequirements, validation.VersionRequirementsChanged)...)
 	}
 	if len(problems) > 0 {
 		return &RequirementsRefusal{Problems: problems}
@@ -760,4 +770,12 @@ func refusalDTOs(refusals []validation.Refusal) []dto.DeploymentRefusal {
 		}
 	}
 	return out
+}
+
+// deref is s, or "" when it is nil.
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

@@ -56,6 +56,7 @@ type ReleaseTreeDetailResponseModel struct {
 	OlderBefore   string              `json:"older_before,omitempty" doc:"The before that shows the next six older release versions; absent when there are none"`
 	NewerReleases int                 `json:"newer_releases" doc:"How many release versions are newer than the window; 0 on the first page"`
 	NewerBefore   string              `json:"newer_before,omitempty" doc:"The before that shows the next six newer release versions; absent when that is the first page, which takes no before"`
+	ShadingKey    string              `json:"shading_key,omitempty" doc:"The application's shading key: versions sharing a value for this version metadata key are shaded together. Absent for no shading"`
 }
 
 // ReleaseTreeColumn is one dot on the release tree's baseline.
@@ -79,8 +80,9 @@ type ReleaseTreePreReleaseLine struct {
 
 // ReleaseTreeBuild is one version placed on the release tree.
 type ReleaseTreeBuild struct {
-	ID        uuid.UUID           `json:"id"`
-	Version   string              `json:"version"`
-	CreatedAt time.Time           `json:"created_at"`
-	LiveOn    []map[string]string `json:"live_on" doc:"The deploy targets this version is the current version of, each as its dimension values. Only valid combinations count: a deploy in flight, a retired open value or a combination the dimension group no longer permits is not shown"`
+	ID           uuid.UUID           `json:"id"`
+	Version      string              `json:"version"`
+	CreatedAt    time.Time           `json:"created_at"`
+	LiveOn       []map[string]string `json:"live_on" doc:"The deploy targets this version is the current version of, each as its dimension values. Only valid combinations count: a deploy in flight, a retired open value or a combination the dimension group no longer permits is not shown"`
+	ShadingValue string              `json:"shading_value,omitempty" doc:"This version's value for the shading key, a string as it is and any other value as JSON. Absent when there is no shading key or the version has no value for it, which leaves it unshaded"`
 }

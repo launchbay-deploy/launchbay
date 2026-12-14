@@ -65,6 +65,12 @@ export interface CreateApplicationRequestModel {
      */
     name: string;
     /**
+     * The version metadata key the release tree shades versions by: one of the keys version_requirements declares, optional ones included. Omit or send an empty string for no shading.
+     * @type {string}
+     * @memberof CreateApplicationRequestModel
+     */
+    shading_key?: string;
+    /**
      * Requirements for version creation (version type and metadata requirements)
      * @type {VersionRequirements}
      * @memberof CreateApplicationRequestModel
@@ -96,6 +102,7 @@ export function CreateApplicationRequestModelFromJSONTyped(json: any, ignoreDisc
         'deployment_requirements': json['deployment_requirements'] == null ? undefined : DeploymentRequirementsFromJSON(json['deployment_requirements']),
         'dimension_group_id': json['dimension_group_id'],
         'name': json['name'],
+        'shading_key': json['shading_key'] == null ? undefined : json['shading_key'],
         'version_requirements': json['version_requirements'] == null ? undefined : VersionRequirementsFromJSON(json['version_requirements']),
     };
 }
@@ -115,6 +122,7 @@ export function CreateApplicationRequestModelToJSONTyped(value?: Omit<CreateAppl
         'deployment_requirements': DeploymentRequirementsToJSON(value['deployment_requirements']),
         'dimension_group_id': value['dimension_group_id'],
         'name': value['name'],
+        'shading_key': value['shading_key'],
         'version_requirements': VersionRequirementsToJSON(value['version_requirements']),
     };
 }

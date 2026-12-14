@@ -20,6 +20,8 @@ interface SelectionBase {
   dot: string;
   /** The deploy targets it is live on, each as its dimension values. */
   liveOn: Record<string, string>[];
+  /** Its value for the shading key; undefined when it has none. */
+  shade?: string;
 }
 
 /** A pre-release version, on its pre-release line. */
@@ -64,6 +66,7 @@ export function resolveSelection(tree: ReleaseTreeDetailResponseModel, version: 
           createdAt: release.created_at,
           dot: column.release.id,
           liveOn: release.live_on ?? [],
+          shade: release.shading_value || undefined,
         };
       }
     }
@@ -77,6 +80,7 @@ export function resolveSelection(tree: ReleaseTreeDetailResponseModel, version: 
           createdAt: build.created_at,
           dot: build.id,
           liveOn: build.live_on ?? [],
+          shade: build.shading_value || undefined,
           lineName: line.name,
           baseRelease: column.version,
           becomes: line.release_version,

@@ -59,6 +59,12 @@ export interface UpdateApplicationRequestModel {
      */
     name?: string;
     /**
+     * The version metadata key the release tree shades versions by: one of the keys the version requirements declare, optional ones included. An empty string turns shading off; omit to keep the current setting. Version requirements that stop declaring the shading key are refused unless this changes it in the same request.
+     * @type {string}
+     * @memberof UpdateApplicationRequestModel
+     */
+    shading_key?: string;
+    /**
      * Requirements for version creation (version type and metadata requirements)
      * @type {VersionRequirements}
      * @memberof UpdateApplicationRequestModel
@@ -87,6 +93,7 @@ export function UpdateApplicationRequestModelFromJSONTyped(json: any, ignoreDisc
         'allow_forced_deploys': json['allow_forced_deploys'] == null ? undefined : json['allow_forced_deploys'],
         'deployment_requirements': json['deployment_requirements'] == null ? undefined : DeploymentRequirementsFromJSON(json['deployment_requirements']),
         'name': json['name'] == null ? undefined : json['name'],
+        'shading_key': json['shading_key'] == null ? undefined : json['shading_key'],
         'version_requirements': json['version_requirements'] == null ? undefined : VersionRequirementsFromJSON(json['version_requirements']),
     };
 }
@@ -105,6 +112,7 @@ export function UpdateApplicationRequestModelToJSONTyped(value?: Omit<UpdateAppl
         'allow_forced_deploys': value['allow_forced_deploys'],
         'deployment_requirements': DeploymentRequirementsToJSON(value['deployment_requirements']),
         'name': value['name'],
+        'shading_key': value['shading_key'],
         'version_requirements': VersionRequirementsToJSON(value['version_requirements']),
     };
 }

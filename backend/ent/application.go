@@ -33,6 +33,8 @@ type Application struct {
 	StepSequenceDefinition map[string]interface{} `json:"step_sequence_definition,omitempty"`
 	// JSON structure defining requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation.
 	VersionRequirements map[string]interface{} `json:"version_requirements,omitempty"`
+	// The Shading Key: the version metadata key whose value the release tree shades versions by. One of the keys the version requirements declare; nil for no shading.
+	ShadingKey *string `json:"shading_key,omitempty"`
 	// Whether a deploy may be forced past the deployment requirements, with a reason; off by default
 	AllowForcedDeploys bool `json:"allow_forced_deploys,omitempty"`
 	// JSON structure defining requirements for deploying versions to dimension combinations
@@ -156,7 +158,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case application.FieldID, application.FieldDimensionGroupID:
 			values[i] = new(sql.NullInt64)
-		case application.FieldName, application.FieldNameKey:
+		case application.FieldName, application.FieldNameKey, application.FieldShadingKey:
 			values[i] = new(sql.NullString)
 		case application.FieldPublicID:
 			values[i] = new(uuid.UUID)
@@ -222,6 +224,13 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.VersionRequirements); err != nil {
 					return fmt.Errorf("unmarshal field version_requirements: %w", err)
 				}
+			}
+		case application.FieldShadingKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field shading_key", values[i])
+			} else if value.Valid {
+				_m.ShadingKey = new(string)
+				*_m.ShadingKey = value.String
 			}
 		case application.FieldAllowForcedDeploys:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -345,6 +354,11 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("version_requirements=")
 	builder.WriteString(fmt.Sprintf("%v", _m.VersionRequirements))
+	builder.WriteString(", ")
+	if v := _m.ShadingKey; v != nil {
+		builder.WriteString("shading_key=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("allow_forced_deploys=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AllowForcedDeploys))

@@ -109,6 +109,26 @@ func (_u *ApplicationUpdate) ClearVersionRequirements() *ApplicationUpdate {
 	return _u
 }
 
+// SetShadingKey sets the "shading_key" field.
+func (_u *ApplicationUpdate) SetShadingKey(v string) *ApplicationUpdate {
+	_u.mutation.SetShadingKey(v)
+	return _u
+}
+
+// SetNillableShadingKey sets the "shading_key" field if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableShadingKey(v *string) *ApplicationUpdate {
+	if v != nil {
+		_u.SetShadingKey(*v)
+	}
+	return _u
+}
+
+// ClearShadingKey clears the value of the "shading_key" field.
+func (_u *ApplicationUpdate) ClearShadingKey() *ApplicationUpdate {
+	_u.mutation.ClearShadingKey()
+	return _u
+}
+
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
 func (_u *ApplicationUpdate) SetAllowForcedDeploys(v bool) *ApplicationUpdate {
 	_u.mutation.SetAllowForcedDeploys(v)
@@ -483,6 +503,12 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.VersionRequirementsCleared() {
 		_spec.ClearField(application.FieldVersionRequirements, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ShadingKey(); ok {
+		_spec.SetField(application.FieldShadingKey, field.TypeString, value)
+	}
+	if _u.mutation.ShadingKeyCleared() {
+		_spec.ClearField(application.FieldShadingKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.AllowForcedDeploys(); ok {
 		_spec.SetField(application.FieldAllowForcedDeploys, field.TypeBool, value)
@@ -924,6 +950,26 @@ func (_u *ApplicationUpdateOne) ClearVersionRequirements() *ApplicationUpdateOne
 	return _u
 }
 
+// SetShadingKey sets the "shading_key" field.
+func (_u *ApplicationUpdateOne) SetShadingKey(v string) *ApplicationUpdateOne {
+	_u.mutation.SetShadingKey(v)
+	return _u
+}
+
+// SetNillableShadingKey sets the "shading_key" field if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableShadingKey(v *string) *ApplicationUpdateOne {
+	if v != nil {
+		_u.SetShadingKey(*v)
+	}
+	return _u
+}
+
+// ClearShadingKey clears the value of the "shading_key" field.
+func (_u *ApplicationUpdateOne) ClearShadingKey() *ApplicationUpdateOne {
+	_u.mutation.ClearShadingKey()
+	return _u
+}
+
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
 func (_u *ApplicationUpdateOne) SetAllowForcedDeploys(v bool) *ApplicationUpdateOne {
 	_u.mutation.SetAllowForcedDeploys(v)
@@ -1328,6 +1374,12 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	}
 	if _u.mutation.VersionRequirementsCleared() {
 		_spec.ClearField(application.FieldVersionRequirements, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ShadingKey(); ok {
+		_spec.SetField(application.FieldShadingKey, field.TypeString, value)
+	}
+	if _u.mutation.ShadingKeyCleared() {
+		_spec.ClearField(application.FieldShadingKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.AllowForcedDeploys(); ok {
 		_spec.SetField(application.FieldAllowForcedDeploys, field.TypeBool, value)

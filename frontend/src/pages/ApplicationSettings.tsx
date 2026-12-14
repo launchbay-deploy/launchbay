@@ -10,6 +10,7 @@ import type {
 import { Button } from '../components/UI/Button';
 import { Input } from '../components/UI/Input';
 import { Checkbox } from '../components/UI/Checkbox';
+import { Select } from '../components/UI/Select';
 import { responseDetail, responseLocatedProblems, responseStatus } from '../api/responseStatus';
 import { ConflictBanner } from '../components/ConflictBanner';
 import { problemsByRule, unfinishedMatches } from '../app/deploymentRules';
@@ -20,6 +21,7 @@ import InvalidDeploysCleanup from '../components/InvalidDeploysCleanup';
 import { useOrganization } from '../org/OrganizationContext';
 import { useApplicationGroups } from '../contexts/ApplicationGroupsContext';
 import { useApplication } from '../app/ApplicationContext';
+import { keepShadingKey, shadingKeyOptions } from '../app/shadingKey';
 
 export default function ApplicationSettings() {
   const { orgId, slug: orgSlug } = useOrganization();
@@ -52,6 +54,8 @@ export default function ApplicationSettings() {
   const [versionRequirements, setVersionRequirements] = useState<VersionRequirements | undefined>(undefined);
   const [deploymentRequirements, setDeploymentRequirements] = useState<DeploymentRequirements | undefined>(undefined);
   const [allowForcedDeploys, setAllowForcedDeploys] = useState<boolean>(false);
+  // The Shading Key, '' for none.
+  const [shadingKey, setShadingKey] = useState<string>('');
   // The application's dimension group, whose dimensions and values the
   // deployment rules pick from.
   const [dimensionGroupConfig, setDimensionGroupConfig] = useState<DimensionConfig | undefined>(undefined);
@@ -100,6 +104,7 @@ export default function ApplicationSettings() {
       setVersionRequirements(app.version_requirements);
       setDeploymentRequirements(app.deployment_requirements);
       setAllowForcedDeploys(app.allow_forced_deploys);
+      setShadingKey(app.shading_key ?? '');
     } catch (error: any) {
       alert('Failed to load application: ' + error.message);
     } finally {
@@ -115,6 +120,9 @@ export default function ApplicationSettings() {
 
   const handleVersionRequirementsChange = (value: VersionRequirements) => {
     setVersionRequirements(value);
+    // Removing or renaming the shading key's metadata requirement turns
+    // shading off, saved together with the requirements.
+    setShadingKey((key) => keepShadingKey(key, value));
     setHasChanges(true);
     setSaveStatus('idle');
   };
@@ -142,6 +150,7 @@ export default function ApplicationSettings() {
           version_requirements: versionRequirements,
           deployment_requirements: deploymentRequirements,
           allow_forced_deploys: allowForcedDeploys,
+          shading_key: shadingKey,
         }
       });
 
@@ -149,6 +158,7 @@ export default function ApplicationSettings() {
       setEtag(response.raw.headers.get('ETag'));
       setApplication(updated);
       setName(updated.name);
+      setShadingKey(updated.shading_key ?? '');
       setHasChanges(false);
       setSaveStatus('success');
       setSaveMessage('Application settings saved successfully!');
@@ -306,6 +316,32 @@ export default function ApplicationSettings() {
           value={versionRequirements}
           onChange={handleVersionRequirementsChange}
         />
+      </div>
+
+      {/* Shading Key */}
+      <div className="mb-8 max-w-xl">
+        <h2 className="text-ui-lg font-semibold text-ink mb-3">Shading Key</h2>
+        <Select
+          label="Shade the release tree by"
+          value={shadingKey}
+          onChange={(e) => {
+            setShadingKey(e.target.value);
+            setHasChanges(true);
+            setSaveStatus('idle');
+          }}
+        >
+          <option value="">None</option>
+          {shadingKeyOptions(versionRequirements).map((key) => (
+            <option key={key} value={key}>
+              {key}
+            </option>
+          ))}
+        </Select>
+        <p className="mt-1 text-ui-sm text-muted">
+          One of the version metadata keys declared above. On the Versions tab's release tree, versions that share a
+          value for it, such as a hash of the database migrations, are shaded together; versions without a value are
+          left unshaded. It does not affect what may be deployed.
+        </p>
       </div>
 
       {/* Deployment Requirements */}

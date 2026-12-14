@@ -9,8 +9,11 @@ import { onSelectedLine, resolveSelection, selectionChoices } from './releaseTre
 
 const at = new Date('2026-12-01T00:00:00Z');
 
+/** Shading key values, by version. */
+const shades: Record<string, string> = { '1.4.0': '9b2d4a', '1.4.1-feat-c.5': 'c41f07' };
+
 function build(version: string) {
-  return { id: `id-${version}`, version, created_at: at, live_on: [] };
+  return { id: `id-${version}`, version, created_at: at, live_on: [], shading_value: shades[version] };
 }
 
 function column(
@@ -44,6 +47,13 @@ const sample = tree(
 );
 
 describe('resolveSelection', () => {
+  it("carries the selected version's shading key value, when it has one", () => {
+    expect(resolveSelection(sample, '1.4.0')).toMatchObject({ shade: '9b2d4a' });
+    expect(resolveSelection(sample, '1.4.1-feat-c.5')).toMatchObject({ shade: 'c41f07' });
+    expect(resolveSelection(sample, '1.4.1-feat-c.4')?.shade).toBeUndefined();
+    expect(resolveSelection(sample, '1.4.1')?.shade).toBeUndefined();
+  });
+
   it('selects nothing when the URL names no version', () => {
     expect(resolveSelection(sample, null)).toBeUndefined();
   });

@@ -3,6 +3,7 @@ import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDate, formatDateTime } from '../utils/datetime';
 import { ValueChip } from '../components/UI/ValueChip';
 import { layoutReleaseTree, TREE_GEOMETRY } from './releaseTreeLayout';
+import { SHADE_GEOMETRY } from './releaseTreeShading';
 import { onSelectedLine, type TreeSelection } from './releaseTreeSelection';
 import type { ColorOf } from './useValueColors';
 
@@ -31,6 +32,10 @@ import type { ColorOf } from './useValueColors';
  * version to select (a label selects its line's newest build); the selected
  * dot gets a ring, and every pre-release line of the selected build's line
  * name is drawn darker and its label bolder, on every base release.
+ *
+ * With a shading key, versions sharing a value for it sit on one softly
+ * tinted area, labelled with the key and value; versions without a value are
+ * left unshaded.
  *
  * The chart keeps its natural width and the card scrolls sideways on narrow
  * screens rather than squashing it.
@@ -79,8 +84,26 @@ export function ReleaseTree({
   return (
     <section aria-label="Release tree" className="overflow-x-auto rounded-panel border border-line bg-panel">
       <div className="relative" style={{ width: layout.width, height: layout.height }}>
+        {layout.shading.flatMap((area) =>
+          area.rects.map((r, i) => (
+            <div
+              key={`${area.key}/${i}`}
+              aria-hidden="true"
+              className="absolute"
+              style={{
+                left: r.left,
+                top: r.top,
+                width: r.right - r.left,
+                height: r.bottom - r.top,
+                background: `var(--color-shade-${area.tint + 1})`,
+                borderRadius: SHADE_GEOMETRY.RADIUS,
+              }}
+            />
+          )),
+        )}
+
         <div className="absolute text-ui-xs uppercase tracking-[0.08em] text-dim-2" style={{ left: TREE_GEOMETRY.PAD, top: 14 }}>
-          Release versions · newest on the left
+          Release versions · newest on the left{tree.shading_key ? ` · shaded by ${tree.shading_key}` : ''}
         </div>
 
         <svg aria-hidden="true" className="absolute inset-0" width={layout.width} height={layout.height}>
@@ -274,6 +297,24 @@ export function ReleaseTree({
             />
           )),
         )}
+
+        {layout.shading.map((area) => (
+          <div
+            key={area.key}
+            className="absolute truncate whitespace-nowrap rounded-chip px-0.5 font-mono text-[11px]"
+            title={`Versions with ${tree.shading_key} ${area.value}`}
+            style={{
+              left: area.label.x,
+              top: area.label.y,
+              maxWidth: area.underRelease ? area.rects[0].right - area.label.x - 4 : 220,
+              lineHeight: `${SHADE_GEOMETRY.LABEL_LINE}px`,
+              color: `var(--color-shade-ink-${area.tint + 1})`,
+              background: `var(--color-shade-${area.tint + 1})`,
+            }}
+          >
+            <span className="opacity-80">{tree.shading_key}</span> <strong className="font-semibold">{area.value}</strong>
+          </div>
+        ))}
 
         {layout.chipRows.map((row) => (
           <div

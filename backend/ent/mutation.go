@@ -1187,6 +1187,7 @@ type ApplicationMutation struct {
 	name_key                 *string
 	step_sequence_definition *map[string]interface{}
 	version_requirements     *map[string]interface{}
+	shading_key              *string
 	allow_forced_deploys     *bool
 	deployment_requirements  *map[string]interface{}
 	target_variables         *[]targetvar.TargetVariable
@@ -1576,6 +1577,55 @@ func (m *ApplicationMutation) VersionRequirementsCleared() bool {
 func (m *ApplicationMutation) ResetVersionRequirements() {
 	m.version_requirements = nil
 	delete(m.clearedFields, application.FieldVersionRequirements)
+}
+
+// SetShadingKey sets the "shading_key" field.
+func (m *ApplicationMutation) SetShadingKey(s string) {
+	m.shading_key = &s
+}
+
+// ShadingKey returns the value of the "shading_key" field in the mutation.
+func (m *ApplicationMutation) ShadingKey() (r string, exists bool) {
+	v := m.shading_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShadingKey returns the old "shading_key" field's value of the Application entity.
+// If the Application object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApplicationMutation) OldShadingKey(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShadingKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShadingKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShadingKey: %w", err)
+	}
+	return oldValue.ShadingKey, nil
+}
+
+// ClearShadingKey clears the value of the "shading_key" field.
+func (m *ApplicationMutation) ClearShadingKey() {
+	m.shading_key = nil
+	m.clearedFields[application.FieldShadingKey] = struct{}{}
+}
+
+// ShadingKeyCleared returns if the "shading_key" field was cleared in this mutation.
+func (m *ApplicationMutation) ShadingKeyCleared() bool {
+	_, ok := m.clearedFields[application.FieldShadingKey]
+	return ok
+}
+
+// ResetShadingKey resets all changes to the "shading_key" field.
+func (m *ApplicationMutation) ResetShadingKey() {
+	m.shading_key = nil
+	delete(m.clearedFields, application.FieldShadingKey)
 }
 
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
@@ -2165,7 +2215,7 @@ func (m *ApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.public_id != nil {
 		fields = append(fields, application.FieldPublicID)
 	}
@@ -2183,6 +2233,9 @@ func (m *ApplicationMutation) Fields() []string {
 	}
 	if m.version_requirements != nil {
 		fields = append(fields, application.FieldVersionRequirements)
+	}
+	if m.shading_key != nil {
+		fields = append(fields, application.FieldShadingKey)
 	}
 	if m.allow_forced_deploys != nil {
 		fields = append(fields, application.FieldAllowForcedDeploys)
@@ -2213,6 +2266,8 @@ func (m *ApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.StepSequenceDefinition()
 	case application.FieldVersionRequirements:
 		return m.VersionRequirements()
+	case application.FieldShadingKey:
+		return m.ShadingKey()
 	case application.FieldAllowForcedDeploys:
 		return m.AllowForcedDeploys()
 	case application.FieldDeploymentRequirements:
@@ -2240,6 +2295,8 @@ func (m *ApplicationMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldStepSequenceDefinition(ctx)
 	case application.FieldVersionRequirements:
 		return m.OldVersionRequirements(ctx)
+	case application.FieldShadingKey:
+		return m.OldShadingKey(ctx)
 	case application.FieldAllowForcedDeploys:
 		return m.OldAllowForcedDeploys(ctx)
 	case application.FieldDeploymentRequirements:
@@ -2296,6 +2353,13 @@ func (m *ApplicationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVersionRequirements(v)
+		return nil
+	case application.FieldShadingKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShadingKey(v)
 		return nil
 	case application.FieldAllowForcedDeploys:
 		v, ok := value.(bool)
@@ -2360,6 +2424,9 @@ func (m *ApplicationMutation) ClearedFields() []string {
 	if m.FieldCleared(application.FieldVersionRequirements) {
 		fields = append(fields, application.FieldVersionRequirements)
 	}
+	if m.FieldCleared(application.FieldShadingKey) {
+		fields = append(fields, application.FieldShadingKey)
+	}
 	if m.FieldCleared(application.FieldDeploymentRequirements) {
 		fields = append(fields, application.FieldDeploymentRequirements)
 	}
@@ -2388,6 +2455,9 @@ func (m *ApplicationMutation) ClearField(name string) error {
 		return nil
 	case application.FieldVersionRequirements:
 		m.ClearVersionRequirements()
+		return nil
+	case application.FieldShadingKey:
+		m.ClearShadingKey()
 		return nil
 	case application.FieldDeploymentRequirements:
 		m.ClearDeploymentRequirements()
@@ -2420,6 +2490,9 @@ func (m *ApplicationMutation) ResetField(name string) error {
 		return nil
 	case application.FieldVersionRequirements:
 		m.ResetVersionRequirements()
+		return nil
+	case application.FieldShadingKey:
+		m.ResetShadingKey()
 		return nil
 	case application.FieldAllowForcedDeploys:
 		m.ResetAllowForcedDeploys()

@@ -81,6 +81,20 @@ func (_c *ApplicationCreate) SetVersionRequirements(v map[string]interface{}) *A
 	return _c
 }
 
+// SetShadingKey sets the "shading_key" field.
+func (_c *ApplicationCreate) SetShadingKey(v string) *ApplicationCreate {
+	_c.mutation.SetShadingKey(v)
+	return _c
+}
+
+// SetNillableShadingKey sets the "shading_key" field if the given value is not nil.
+func (_c *ApplicationCreate) SetNillableShadingKey(v *string) *ApplicationCreate {
+	if v != nil {
+		_c.SetShadingKey(*v)
+	}
+	return _c
+}
+
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
 func (_c *ApplicationCreate) SetAllowForcedDeploys(v bool) *ApplicationCreate {
 	_c.mutation.SetAllowForcedDeploys(v)
@@ -352,6 +366,10 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.VersionRequirements(); ok {
 		_spec.SetField(application.FieldVersionRequirements, field.TypeJSON, value)
 		_node.VersionRequirements = value
+	}
+	if value, ok := _c.mutation.ShadingKey(); ok {
+		_spec.SetField(application.FieldShadingKey, field.TypeString, value)
+		_node.ShadingKey = &value
 	}
 	if value, ok := _c.mutation.AllowForcedDeploys(); ok {
 		_spec.SetField(application.FieldAllowForcedDeploys, field.TypeBool, value)

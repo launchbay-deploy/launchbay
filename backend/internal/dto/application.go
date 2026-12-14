@@ -70,6 +70,7 @@ type ApplicationDetailResponseModel struct {
 	VersionRequirements     *VersionRequirements       `json:"version_requirements,omitempty" doc:"Requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation."`
 	DeploymentRequirements  *DeploymentRequirements    `json:"deployment_requirements,omitempty" doc:"Requirements for deploying versions to dimension combinations"`
 	AllowForcedDeploys      bool                       `json:"allow_forced_deploys" doc:"Whether a deploy may be forced past the deployment requirements, with a reason"`
+	ShadingKey              string                     `json:"shading_key,omitempty" doc:"The version metadata key the release tree shades versions by, one of the keys the version requirements declare; absent for no shading"`
 	StepSequenceDefinition  map[string]interface{}     `json:"step_sequence_definition,omitempty"`
 	CurrentDeployedVersions []CurrentDeployedVersion   `json:"current_deployed_versions,omitempty" doc:"Currently deployed versions for each dimension combination"`
 	AvailableUpgrades       []AvailableUpgrade         `json:"available_upgrades,omitempty" doc:"Newer versions available for deployment to specific dimension combinations"`
@@ -85,6 +86,7 @@ type CreateApplicationRequestModel struct {
 	VersionRequirements    *VersionRequirements    `json:"version_requirements,omitempty" doc:"Requirements for version creation (version type and metadata requirements)"`
 	DeploymentRequirements *DeploymentRequirements `json:"deployment_requirements,omitempty" doc:"Requirements for deploying versions to dimension combinations"`
 	AllowForcedDeploys     *bool                   `json:"allow_forced_deploys,omitempty" doc:"Whether a deploy may be forced past the deployment requirements, with a reason. Off by default; omit to keep the current setting."`
+	ShadingKey             *string                 `json:"shading_key,omitempty" doc:"The version metadata key the release tree shades versions by: one of the keys version_requirements declares, optional ones included. Omit or send an empty string for no shading." example:"db"`
 }
 
 // UpdateApplicationRequestModel represents the request to update an application
@@ -93,6 +95,7 @@ type UpdateApplicationRequestModel struct {
 	VersionRequirements    *VersionRequirements    `json:"version_requirements,omitempty" doc:"Requirements for version creation (version type and metadata requirements)"`
 	DeploymentRequirements *DeploymentRequirements `json:"deployment_requirements,omitempty" doc:"Requirements for deploying versions to dimension combinations"`
 	AllowForcedDeploys     *bool                   `json:"allow_forced_deploys,omitempty" doc:"Whether a deploy may be forced past the deployment requirements, with a reason. Off by default; omit to keep the current setting."`
+	ShadingKey             *string                 `json:"shading_key,omitempty" doc:"The version metadata key the release tree shades versions by: one of the keys the version requirements declare, optional ones included. An empty string turns shading off; omit to keep the current setting. Version requirements that stop declaring the shading key are refused unless this changes it in the same request." example:"db"`
 }
 
 // StepSequenceDefinition represents the complete step sequence structure

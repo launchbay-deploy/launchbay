@@ -38,6 +38,12 @@ export interface ReleaseTreeBuild {
      */
     live_on: Array<{ [key: string]: string; }> | null;
     /**
+     * This version's value for the shading key, a string as it is and any other value as JSON. Absent when there is no shading key or the version has no value for it, which leaves it unshaded
+     * @type {string}
+     * @memberof ReleaseTreeBuild
+     */
+    shading_value?: string;
+    /**
      * 
      * @type {string}
      * @memberof ReleaseTreeBuild
@@ -69,6 +75,7 @@ export function ReleaseTreeBuildFromJSONTyped(json: any, ignoreDiscriminator: bo
         'created_at': (new Date(json['created_at'])),
         'id': json['id'],
         'live_on': json['live_on'] == null ? null : json['live_on'],
+        'shading_value': json['shading_value'] == null ? undefined : json['shading_value'],
         'version': json['version'],
     };
 }
@@ -87,6 +94,7 @@ export function ReleaseTreeBuildToJSONTyped(value?: ReleaseTreeBuild | null, ign
         'created_at': ((value['created_at']).toISOString()),
         'id': value['id'],
         'live_on': value['live_on'],
+        'shading_value': value['shading_value'],
         'version': value['version'],
     };
 }
