@@ -13,6 +13,8 @@ import { variableNameProblem } from '../app/variableNames';
 import { metadataEditorRows, metadataEditorText } from '../app/versionMetadata';
 import { versionTypeIsSemver } from '../app/versionTags';
 import { ReleaseTree } from '../app/ReleaseTree';
+import { ReleaseTreeLegend, SelectedVersionPanel } from '../app/ReleaseTreePanel';
+import { resolveSelection } from '../app/releaseTreeSelection';
 import { useApplication } from '../app/ApplicationContext';
 
 interface VersionFormData {
@@ -69,8 +71,22 @@ export default function Versions() {
   const chooseView = (view: 'list' | 'tree'): void => {
     const next = new URLSearchParams(search);
     if (view === 'tree') next.set('view', 'tree');
-    else next.delete('view');
+    else {
+      next.delete('view');
+      next.delete('version');
+    }
     setSearch(next);
+  };
+
+  // The version selected on the tree, also in the URL (&version=<full
+  // version>) so a link opens the tree with it selected. Nothing is selected
+  // until a dot or line label is. Selecting replaces the history entry, so
+  // Back leaves the tree rather than stepping through every selection.
+  const selection = releaseTree ? resolveSelection(releaseTree, search.get('version')) : undefined;
+  const selectVersion = (version: string): void => {
+    const next = new URLSearchParams(search);
+    next.set('version', version);
+    setSearch(next, { replace: true });
   };
 
   const loadData = async (): Promise<void> => {
@@ -281,7 +297,32 @@ export default function Versions() {
         </Card>
       )}
 
-      {showTree && releaseTree && <ReleaseTree tree={releaseTree} colorOf={colorOf} />}
+      {showTree && releaseTree && (
+        <div className="flex flex-col gap-5">
+          <ReleaseTree tree={releaseTree} colorOf={colorOf} selection={selection} onSelect={selectVersion} />
+          {(releaseTree.columns ?? []).length > 0 && (
+            <div className="flex flex-wrap gap-5">
+              {selection ? (
+                <SelectedVersionPanel
+                  tree={releaseTree}
+                  selection={selection}
+                  colorOf={colorOf}
+                  deployPath={`/orgs/${orgSlug}/application-groups/${appGroupId}/applications/${applicationId}/new-deploy`}
+                  onSelect={selectVersion}
+                />
+              ) : (
+                <section
+                  aria-label="Selected version"
+                  className="flex min-w-0 flex-[999_1_560px] items-center rounded-panel border border-dashed border-line px-5 py-[18px] text-ui text-dim-2"
+                >
+                  Select a dot or a line label to see that version here.
+                </section>
+              )}
+              <ReleaseTreeLegend />
+            </div>
+          )}
+        </div>
+      )}
 
       {viewMode === 'list' && !showTree && (
         <Card noPadding>
