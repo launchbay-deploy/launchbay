@@ -3,6 +3,7 @@ import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDate, formatDateTime } from '../utils/datetime';
 import { ValueChip } from '../components/UI/ValueChip';
 import { layoutReleaseTree, TREE_GEOMETRY } from './releaseTreeLayout';
+import { onSelectedLine, type TreeSelection } from './releaseTreeSelection';
 import type { ColorOf } from './useValueColors';
 
 /**
@@ -17,10 +18,25 @@ import type { ColorOf } from './useValueColors';
  * target. A column older than the window is still shown when it holds a live
  * version, after a collapsed gap saying how many releases it leaves out.
  *
+ * Dots and line labels are buttons. Selecting one calls onSelect with the
+ * version to select (a label selects its line's newest build); the selected
+ * dot gets a ring, and every pre-release line of the selected build's line
+ * name is drawn darker and its label bolder, on every base release.
+ *
  * The chart keeps its natural width and the card scrolls sideways on narrow
  * screens rather than squashing it.
  */
-export function ReleaseTree({ tree, colorOf }: { tree: ReleaseTreeDetailResponseModel; colorOf: ColorOf }) {
+export function ReleaseTree({
+  tree,
+  colorOf,
+  selection,
+  onSelect,
+}: {
+  tree: ReleaseTreeDetailResponseModel;
+  colorOf: ColorOf;
+  selection?: TreeSelection;
+  onSelect: (version: string) => void;
+}) {
   const { settings } = useUserSettings();
   const layout = layoutReleaseTree(tree);
   const { PAD, LABEL_ANGLE, LABEL_LINE, AXIS_HALF, CHIP_ROW, CHIP_GAP } = TREE_GEOMETRY;
@@ -42,16 +58,19 @@ export function ReleaseTree({ tree, colorOf }: { tree: ReleaseTreeDetailResponse
         </div>
 
         <svg aria-hidden="true" className="absolute inset-0" width={layout.width} height={layout.height}>
-          {layout.lines.map((line) => (
-            <polyline
-              key={line.key}
-              points={line.path.map((p) => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke="var(--color-faintest-2)"
-              strokeWidth={2}
-              strokeLinejoin="round"
-            />
-          ))}
+          {layout.lines.map((line) => {
+            const lit = onSelectedLine(selection, line.name);
+            return (
+              <polyline
+                key={line.key}
+                points={line.path.map((p) => `${p.x},${p.y}`).join(' ')}
+                fill="none"
+                stroke={lit ? 'var(--color-dim)' : 'var(--color-faintest-2)'}
+                strokeWidth={lit ? 2.5 : 2}
+                strokeLinejoin="round"
+              />
+            );
+          })}
           {baseline.map(([x1, x2]) => (
             <line key={x1} x1={x1} x2={x2} y1={layout.baselineY} y2={layout.baselineY} stroke="var(--color-ink)" strokeWidth={2} />
           ))}
@@ -81,10 +100,16 @@ export function ReleaseTree({ tree, colorOf }: { tree: ReleaseTreeDetailResponse
         ))}
 
         {layout.lines.map((line) => (
-          <div
+          <button
             key={line.key}
+            type="button"
+            onClick={() => onSelect(line.label.text)}
+            aria-pressed={selection?.version === line.label.text}
             title={`Pre-release line ${line.name || '(unnamed)'} of ${line.releaseVersion}, newest build ${line.label.text}`}
-            className="absolute whitespace-nowrap px-0.5 font-mono text-[11px] text-dim-2"
+            aria-label={`Select ${line.label.text}, the newest build on pre-release line ${line.name || '(unnamed)'} of ${line.releaseVersion}`}
+            className={`absolute cursor-pointer whitespace-nowrap rounded-chip px-0.5 font-mono text-[11px] hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              onSelectedLine(selection, line.name) ? 'font-semibold text-ink' : 'text-dim-2'
+            }`}
             style={{
               left: line.label.x,
               top: line.label.y,
@@ -94,7 +119,7 @@ export function ReleaseTree({ tree, colorOf }: { tree: ReleaseTreeDetailResponse
             }}
           >
             {line.label.text}
-          </div>
+          </button>
         ))}
 
         {layout.columns.map((column) => (
@@ -119,6 +144,7 @@ export function ReleaseTree({ tree, colorOf }: { tree: ReleaseTreeDetailResponse
                 ...(column.metadataVariants.length ? [`Also released as ${column.metadataVariants.join(', ')}`] : []),
               ].join('\n')
             : `${column.version}, never released: pre-release lines branch from it`;
+          const dot = column.releaseId ?? column.version;
           return (
             <Dot
               key={column.version}
@@ -128,6 +154,8 @@ export function ReleaseTree({ tree, colorOf }: { tree: ReleaseTreeDetailResponse
               title={withTargets(title, column.liveOn)}
               hollow={!column.released}
               live={column.live}
+              selected={selection?.dot === dot}
+              onSelect={() => onSelect(column.version)}
             />
           );
         })}
@@ -141,6 +169,9 @@ export function ReleaseTree({ tree, colorOf }: { tree: ReleaseTreeDetailResponse
               size={12}
               title={withTargets(`${build.version}, built ${formatDateTime(build.createdAt, settings)}`, build.liveOn)}
               live={build.live}
+              lit={onSelectedLine(selection, line.name)}
+              selected={selection?.dot === build.id}
+              onSelect={() => onSelect(build.version)}
             />
           )),
         )}
@@ -185,6 +216,14 @@ function baselineSegments(start: number, end: number, gaps: { x1: number; x2: nu
   return segments;
 }
 
+/** Side of a dot's square hit area, larger than the dot so it is easy to click. */
+const HIT = 24;
+
+/**
+ * A version on the tree, as a button. Accent when live, darker when on a line
+ * of the selected line name, dashed when never released; the selected one
+ * gets a ring.
+ */
 function Dot({
   x,
   y,
@@ -192,6 +231,9 @@ function Dot({
   title,
   hollow = false,
   live = false,
+  lit = false,
+  selected = false,
+  onSelect,
 }: {
   x: number;
   y: number;
@@ -199,15 +241,33 @@ function Dot({
   title: string;
   hollow?: boolean;
   live?: boolean;
+  lit?: boolean;
+  selected?: boolean;
+  onSelect: () => void;
 }) {
-  const fill = hollow ? 'border-2 border-dashed border-faint-2 bg-panel' : live ? 'bg-accent' : 'bg-faintest';
+  const fill = hollow
+    ? 'border-2 border-dashed border-faint-2 bg-panel'
+    : live
+      ? 'bg-accent'
+      : lit
+        ? 'bg-dim'
+        : 'bg-faintest';
+  const ring = selected ? 'shadow-[0_0_0_3px_var(--color-panel),0_0_0_5px_var(--color-ink)]' : '';
   return (
-    <span
-      role="img"
-      aria-label={title}
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-label={`Select ${title.replace(/\n/g, '. ')}`}
+      aria-pressed={selected}
       title={title}
-      className={`absolute box-border block rounded-full ${fill}`}
-      style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
-    />
+      className="group absolute flex cursor-pointer items-center justify-center rounded-full p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      style={{ left: x - HIT / 2, top: y - HIT / 2, width: HIT, height: HIT }}
+    >
+      <span
+        aria-hidden="true"
+        className={`box-border block rounded-full transition-transform group-hover:scale-125 ${fill} ${ring}`}
+        style={{ width: size, height: size }}
+      />
+    </button>
   );
 }
