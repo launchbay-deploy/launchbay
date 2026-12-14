@@ -161,7 +161,7 @@ export function ReleaseTree({
               points={box.link.map((p) => `${p.x},${p.y}`).join(' ')}
               fill="none"
               stroke="var(--color-accent)"
-              strokeOpacity={0.75}
+              strokeOpacity={0.4}
               strokeWidth={1.5}
               strokeLinejoin="round"
             />
