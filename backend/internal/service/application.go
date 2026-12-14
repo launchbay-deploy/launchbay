@@ -447,7 +447,15 @@ func (s *applicationService) orderedPublishedVersions(ctx context.Context, app *
 		logger.Error("Failed to load versions for application detail", "error", err, "application", app.PublicID)
 		versions = nil
 	}
-	return logic.OrderVersions(versions, app.SemverVersioning)
+	return logic.OrderVersions(versions, orderingRuleOf(app))
+}
+
+// orderingRuleOf is app's Ordering Rule: semver or creation order by its
+// semver versioning setting, with the version prefix from its version
+// requirements removed before a version is parsed.
+func orderingRuleOf(app *ent.Application) logic.OrderingRule {
+	scheme := validation.VersionSchemeOf(util.ConvertMapToVersionRequirements(app.VersionRequirements))
+	return logic.OrderingRule{Semver: app.SemverVersioning, Prefix: scheme.Prefix}
 }
 
 // latestVersion returns the application's Latest Version, or nil when it has

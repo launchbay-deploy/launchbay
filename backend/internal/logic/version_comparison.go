@@ -8,24 +8,22 @@ import (
 // When a whole list is in hand, use OrderVersions instead: it parses each
 // version once and answers every ordering question the list has.
 type VersionComparator struct {
-	useSemver bool
+	rule OrderingRule
 }
 
 // NewVersionComparator creates a comparator for an application's Ordering
-// Rule: semver when useSemver is true, creation order otherwise.
-func NewVersionComparator(useSemver bool) *VersionComparator {
-	return &VersionComparator{
-		useSemver: useSemver,
-	}
+// Rule.
+func NewVersionComparator(rule OrderingRule) *VersionComparator {
+	return &VersionComparator{rule: rule}
 }
 
 // IsNewer returns true if v1 is newer than v2 by the Ordering Rule. Equal
 // versions are never newer than each other.
 func (vc *VersionComparator) IsNewer(v1, v2 *ent.Version) bool {
-	return compareKeys(keyOf(v1, vc.useSemver), keyOf(v2, vc.useSemver), vc.useSemver) > 0
+	return compareKeys(keyOf(v1, vc.rule), keyOf(v2, vc.rule), vc.rule.Semver) > 0
 }
 
 // SortVersionsByNewest returns a new slice sorted newest first.
 func (vc *VersionComparator) SortVersionsByNewest(versions []*ent.Version) []*ent.Version {
-	return OrderVersions(versions, vc.useSemver).Versions()
+	return OrderVersions(versions, vc.rule).Versions()
 }
