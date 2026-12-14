@@ -39,6 +39,22 @@ export const TREE_GEOMETRY = {
   LABEL_CHAR: 6.7,
   /** Line height of a line label. */
   LABEL_LINE: 14,
+  /** Width of the collapsed gap before a pinned column. */
+  GAP: 130,
+  /** Width of one character of a value chip (10.5px IBM Plex Mono). */
+  CHIP_CHAR: 6.4,
+  /** A value chip's horizontal padding, both sides together. */
+  CHIP_PAD: 12,
+  /** Space between the chips of one row. */
+  CHIP_GAP: 3,
+  /** Height of a row of value chips. */
+  CHIP_ROW: 18,
+  /** Vertical distance between stacked rows of value chips. */
+  CHIP_PITCH: 22,
+  /** From a dot's centre to the left of its first row of chips. */
+  CHIP_OFFSET: 14,
+  /** Least room kept between chips and a line, or other chips. */
+  CHIP_CLEAR: 6,
 } as const;
 
 export interface Point {
@@ -58,6 +74,14 @@ export interface ColumnLayout {
   metadataVariants: string[];
   /** Centre of the release dot, on the baseline. */
   x: number;
+  /**
+   * The deploy targets the release version, or one of its metadata variants,
+   * is live on.
+   */
+  liveOn: Record<string, string>[];
+  live: boolean;
+  /** Shown, though older than the window, because it holds a live version. */
+  pinned: boolean;
 }
 
 export interface BuildLayout {
@@ -66,6 +90,30 @@ export interface BuildLayout {
   createdAt: Date;
   x: number;
   y: number;
+  /** The deploy targets this build is live on. */
+  liveOn: Record<string, string>[];
+  live: boolean;
+}
+
+/** One deploy target a live dot is on, drawn as a row of value chips. */
+export interface ChipRowLayout {
+  key: string;
+  /** The dot's key: the release or build id, or the column's version when never released. */
+  dot: string;
+  /** Top left of the row. */
+  x: number;
+  y: number;
+  width: number;
+  /** One per dimension value, sorted by dimension. */
+  chips: { dimension: string; value: string }[];
+}
+
+/** A collapsed stretch of baseline before a pinned column. */
+export interface GapLayout {
+  x1: number;
+  x2: number;
+  /** How many release versions it hides. */
+  hidden: number;
 }
 
 export interface LineLayout {
@@ -93,10 +141,33 @@ export interface TreeLayout {
   baselineY: number;
   columns: ColumnLayout[];
   lines: LineLayout[];
+  chipRows: ChipRowLayout[];
+  gaps: GapLayout[];
 }
 
-const { LANE, STEP, FIRST_BUILD, FORK, PAD, AXIS_HALF, MIN_COLUMN, COLUMN_GAP, AXIS_ROOM, MIN_BASELINE, LABEL_ANGLE, LABEL_CHAR, LABEL_LINE } =
-  TREE_GEOMETRY;
+const {
+  LANE,
+  STEP,
+  FIRST_BUILD,
+  FORK,
+  PAD,
+  AXIS_HALF,
+  MIN_COLUMN,
+  COLUMN_GAP,
+  AXIS_ROOM,
+  MIN_BASELINE,
+  LABEL_ANGLE,
+  LABEL_CHAR,
+  LABEL_LINE,
+  GAP,
+  CHIP_CHAR,
+  CHIP_PAD,
+  CHIP_GAP,
+  CHIP_ROW,
+  CHIP_PITCH,
+  CHIP_OFFSET,
+  CHIP_CLEAR,
+} = TREE_GEOMETRY;
 
 const SIN = Math.sin((LABEL_ANGLE * Math.PI) / 180);
 const COS = Math.cos((LABEL_ANGLE * Math.PI) / 180);
@@ -126,20 +197,32 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel): TreeLay
 
   const columnLayouts: ColumnLayout[] = [];
   const lineLayouts: LineLayout[] = [];
+  const gaps: GapLayout[] = [];
+  const chips = new ChipPlacer();
   let left: number = PAD;
   let right: number = PAD;
   for (const column of columns) {
+    if (column.pinned && column.hidden_releases > 0) {
+      gaps.push({ x1: left, x2: left + GAP, hidden: column.hidden_releases });
+      left += GAP;
+    }
     const lines = (column.lines ?? []).filter((line) => (line.builds ?? []).length > 0);
     const span = Math.max(lines.length - 1, 0) * LANE;
     const cx = left + AXIS_HALF + span / 2;
-    columnLayouts.push({
+    const releaseLiveOn = [column.release, ...(column.metadata_variants ?? [])].flatMap((v) => v?.live_on ?? []);
+    const columnLayout: ColumnLayout = {
       version: column.version,
       released: column.released,
       releaseId: column.release?.id,
       releasedAt: column.release?.created_at,
       metadataVariants: (column.metadata_variants ?? []).map((v) => v.version),
       x: cx,
-    });
+      liveOn: releaseLiveOn,
+      live: releaseLiveOn.length > 0,
+      pinned: column.pinned,
+    };
+    columnLayouts.push(columnLayout);
+    const columnLines: LineLayout[] = [];
 
     lines.forEach((line, j) => {
       const builds = line.builds ?? [];
@@ -150,7 +233,7 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel): TreeLay
       const newest = builds[builds.length - 1].version;
       const label = { text: newest, x: lx - 4, y: topY - LABEL_GAP - LABEL_LINE };
       right = Math.max(right, label.x + labelReach(newest).right);
-      lineLayouts.push({
+      columnLines.push({
         key: `${column.version}/${line.release_version}/${line.name}`,
         name: line.name,
         releaseVersion: line.release_version,
@@ -161,20 +244,139 @@ export function layoutReleaseTree(tree: ReleaseTreeDetailResponseModel): TreeLay
           createdAt: b.created_at,
           x: lx,
           y: baselineY - FIRST_BUILD - k * STEP,
+          liveOn: b.live_on ?? [],
+          live: (b.live_on ?? []).length > 0,
         })),
         path,
         label,
       });
     });
+    lineLayouts.push(...columnLines);
+
+    // Chips go where nothing drawn so far is: the lines and labels of this
+    // column and the ones to its left. The next column starts clear of them.
+    for (const line of columnLines) {
+      chips.avoidLine(line);
+    }
+    const rightmostLine = cx + span / 2;
+    if (columnLayout.live) {
+      // Rows stack upwards from just above the baseline, right of every line
+      // rising from the dot, so they stay clear of the caption below it.
+      const x = (lines.length > 0 ? rightmostLine : cx) + CHIP_OFFSET;
+      chips.place(column.release?.id ?? column.version, columnLayout.liveOn, x, baselineY - CHIP_CLEAR - CHIP_ROW);
+    }
+    for (const line of columnLines) {
+      for (const b of line.builds) {
+        if (b.live) chips.place(b.id, b.liveOn, b.x + CHIP_OFFSET, b.y - CHIP_ROW / 2);
+      }
+    }
 
     left += Math.max(MIN_COLUMN, span + 2 * AXIS_HALF + COLUMN_GAP);
+    left = Math.max(left, chips.right + COLUMN_GAP);
   }
 
   return {
-    width: Math.ceil(Math.max(left, right) + PAD),
+    width: Math.ceil(Math.max(left, right, chips.right + PAD) + PAD),
     height: baselineY + AXIS_ROOM,
     baselineY,
     columns: columnLayouts,
     lines: lineLayouts,
+    chipRows: chips.rows,
+    gaps,
   };
+}
+
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Places rows of value chips beside live dots, each where it touches no line,
+ * no line label and no other row: a row starts beside its dot and moves right
+ * past whatever is in its way.
+ */
+class ChipPlacer {
+  readonly rows: ChipRowLayout[] = [];
+  /** The right edge of the rightmost row so far. */
+  right = 0;
+  private segments: [Point, Point][] = [];
+  private placed: Rect[] = [];
+
+  avoidLine(line: LineLayout): void {
+    for (let i = 1; i < line.path.length; i++) this.segments.push([line.path[i - 1], line.path[i]]);
+    // The label's two long edges, rotated about its bottom left.
+    const length = line.label.text.length * LABEL_CHAR;
+    const pivot = { x: line.label.x, y: line.label.y + LABEL_LINE };
+    const along = { x: length * COS, y: -length * SIN };
+    const up = { x: -LABEL_LINE * SIN, y: -LABEL_LINE * COS };
+    const top = { x: pivot.x + up.x, y: pivot.y + up.y };
+    this.segments.push([pivot, { x: pivot.x + along.x, y: pivot.y + along.y }]);
+    this.segments.push([top, { x: top.x + along.x, y: top.y + along.y }]);
+  }
+
+  /** One row per target, the first with its top at y, the rest stacked above it. */
+  place(dot: string, targets: Record<string, string>[], x: number, y: number): void {
+    const sorted = [...targets].sort((a, b) => targetLabel(a).localeCompare(targetLabel(b)));
+    sorted.forEach((target, i) => {
+      const values = Object.entries(target)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([dimension, value]) => ({ dimension, value }));
+      const width =
+        values.reduce((sum, { value }) => sum + value.length * CHIP_CHAR + CHIP_PAD, 0) + Math.max(values.length - 1, 0) * CHIP_GAP;
+      const top = y - i * CHIP_PITCH;
+      const left = this.clearX(x, top, width);
+      this.placed.push({ left, top, right: left + width, bottom: top + CHIP_ROW });
+      this.right = Math.max(this.right, left + width);
+      this.rows.push({ key: `${dot}/${i}`, dot, x: left, y: top, width, chips: values });
+    });
+  }
+
+  /** The first x at or right of x where a row of width at top touches nothing. */
+  private clearX(x: number, top: number, width: number): number {
+    const bottom = top + CHIP_ROW;
+    for (let moved = true; moved; ) {
+      moved = false;
+      const box = { left: x - CHIP_CLEAR, top: top - CHIP_CLEAR, right: x + width + CHIP_CLEAR, bottom: bottom + CHIP_CLEAR };
+      for (const [a, b] of this.segments) {
+        const reach = segmentReach(a, b, box.top, box.bottom);
+        if (reach && reach.min <= box.right && reach.max >= box.left) {
+          x = reach.max + CHIP_CLEAR + 1;
+          moved = true;
+          break;
+        }
+      }
+      if (moved) continue;
+      for (const r of this.placed) {
+        if (r.left < box.right && box.left < r.right && r.top < box.bottom && box.top < r.bottom) {
+          x = r.right + CHIP_CLEAR + 1;
+          moved = true;
+          break;
+        }
+      }
+    }
+    return x;
+  }
+}
+
+/** A target's values in dimension order, for sorting targets. */
+function targetLabel(target: Record<string, string>): string {
+  return Object.entries(target)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, value]) => value)
+    .join(' ');
+}
+
+/** The x range of the part of segment a-b between top and bottom, if any. */
+function segmentReach(a: Point, b: Point, top: number, bottom: number): { min: number; max: number } | undefined {
+  const lo = Math.max(Math.min(a.y, b.y), top);
+  const hi = Math.min(Math.max(a.y, b.y), bottom);
+  if (lo > hi) return undefined;
+  if (a.y === b.y) return { min: Math.min(a.x, b.x), max: Math.max(a.x, b.x) };
+  const xAt = (y: number) => a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+  const x1 = xAt(lo);
+  const x2 = xAt(hi);
+  return { min: Math.min(x1, x2), max: Math.max(x1, x2) };
 }

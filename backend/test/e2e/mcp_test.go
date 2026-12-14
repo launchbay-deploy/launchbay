@@ -161,7 +161,7 @@ func setupMCP(t *testing.T, enabled bool) *mcpFixture {
 		ApplicationGroup: appGroupSvc,
 		DimensionGroups:  dimGroupSvc,
 		Reassign:         reassignSvc,
-		Versions:         service.NewVersionService(versionRepo, appRepo, appGroupRepo, orgRepo),
+		Versions:         service.NewVersionService(versionRepo, appRepo, appGroupRepo, orgRepo, currentVersionRepo),
 		Deploys:          deploySvc,
 		Rollouts:         rolloutSvc,
 		DeployLogs:       service.NewDeployLogService(orgRepo, appGroupRepo, appRepo, deployRepo, repository.NewDeployLogRepository(client)),

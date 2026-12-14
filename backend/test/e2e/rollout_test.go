@@ -63,7 +63,7 @@ func setupRolloutFixture(t *testing.T) *rolloutFixture {
 	handler.NewDimensionGroupHandler(service.NewDimensionGroupService(dimGroupRepo, orgRepo)).RegisterRoutes(v1)
 	handler.NewApplicationGroupHandler(service.NewApplicationGroupService(applicationGroupRepo, orgRepo)).RegisterRoutes(v1)
 	handler.NewApplicationHandler(applicationService, stepSequenceSchemaService, service.NewStepSequenceService(applicationService, stepSequenceSchemaService, nil)).RegisterRoutes(v1)
-	handler.NewVersionHandler(service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo)).RegisterRoutes(v1)
+	handler.NewVersionHandler(service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo, currentVersionRepo)).RegisterRoutes(v1)
 	handler.NewDeployHandler(deployService).RegisterRoutes(v1)
 	handler.NewRolloutHandler(rolloutService).RegisterRoutes(v1)
 	handler.NewDimensionGroupReassignHandler(service.NewDimensionGroupReassignService(orgRepo, applicationGroupRepo, applicationRepo, dimGroupRepo, deployRepo, currentVersionRepo, applicationService)).RegisterRoutes(v1)

@@ -232,7 +232,7 @@ func main() {
 	targetVariablesService := service.NewTargetVariablesService(orgRepo, applicationGroupRepo, applicationRepo, secretService)
 	targetVariablesHandler := handler.NewTargetVariablesHandler(targetVariablesService)
 
-	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo)
+	versionService := service.NewVersionService(versionRepo, applicationRepo, applicationGroupRepo, orgRepo, currentVersionRepo)
 	versionHandler := handler.NewVersionHandler(versionService)
 
 	artifactRepo := repository.NewArtifactRepository(client)

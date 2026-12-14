@@ -32,6 +32,12 @@ export interface ReleaseTreeBuild {
      */
     id: string;
     /**
+     * The deploy targets this version is the current version of, each as its dimension values. Only valid combinations count: a deploy in flight, a retired open value or a combination the dimension group no longer permits is not shown
+     * @type {Array<{ [key: string]: string; }>}
+     * @memberof ReleaseTreeBuild
+     */
+    live_on: Array<{ [key: string]: string; }> | null;
+    /**
      * 
      * @type {string}
      * @memberof ReleaseTreeBuild
@@ -45,6 +51,7 @@ export interface ReleaseTreeBuild {
 export function instanceOfReleaseTreeBuild(value: object): value is ReleaseTreeBuild {
     if (!('created_at' in value) || value['created_at'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
+    if (!('live_on' in value) || value['live_on'] === undefined) return false;
     if (!('version' in value) || value['version'] === undefined) return false;
     return true;
 }
@@ -61,6 +68,7 @@ export function ReleaseTreeBuildFromJSONTyped(json: any, ignoreDiscriminator: bo
         
         'created_at': (new Date(json['created_at'])),
         'id': json['id'],
+        'live_on': json['live_on'] == null ? null : json['live_on'],
         'version': json['version'],
     };
 }
@@ -78,6 +86,7 @@ export function ReleaseTreeBuildToJSONTyped(value?: ReleaseTreeBuild | null, ign
         
         'created_at': ((value['created_at']).toISOString()),
         'id': value['id'],
+        'live_on': value['live_on'],
         'version': value['version'],
     };
 }

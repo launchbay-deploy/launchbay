@@ -74,7 +74,7 @@ func setupIsolationRouter(t *testing.T) (http.Handler, *switchableAuth, *ent.Cli
 
 	appRepo := repository.NewApplicationRepository(client)
 	versionRepo := repository.NewVersionRepository(client)
-	versionService := service.NewVersionService(versionRepo, appRepo, appGroupRepo, orgRepo)
+	versionService := service.NewVersionService(versionRepo, appRepo, appGroupRepo, orgRepo, repository.NewApplicationCurrentVersionRepository(client))
 	versionHandler := handler.NewVersionHandler(versionService)
 
 	authState := &switchableAuth{}
