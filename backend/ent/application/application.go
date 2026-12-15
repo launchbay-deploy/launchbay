@@ -30,6 +30,8 @@ const (
 	FieldShadingKey = "shading_key"
 	// FieldLinkageKey holds the string denoting the linkage_key field in the database.
 	FieldLinkageKey = "linkage_key"
+	// FieldInfoURLKey holds the string denoting the info_url_key field in the database.
+	FieldInfoURLKey = "info_url_key"
 	// FieldAllowForcedDeploys holds the string denoting the allow_forced_deploys field in the database.
 	FieldAllowForcedDeploys = "allow_forced_deploys"
 	// FieldDeploymentRequirements holds the string denoting the deployment_requirements field in the database.
@@ -123,6 +125,7 @@ var Columns = []string{
 	FieldVersionRequirements,
 	FieldShadingKey,
 	FieldLinkageKey,
+	FieldInfoURLKey,
 	FieldAllowForcedDeploys,
 	FieldDeploymentRequirements,
 	FieldTargetVariables,
@@ -198,6 +201,11 @@ func ByShadingKey(opts ...sql.OrderTermOption) OrderOption {
 // ByLinkageKey orders the results by the linkage_key field.
 func ByLinkageKey(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLinkageKey, opts...).ToFunc()
+}
+
+// ByInfoURLKey orders the results by the info_url_key field.
+func ByInfoURLKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldInfoURLKey, opts...).ToFunc()
 }
 
 // ByAllowForcedDeploys orders the results by the allow_forced_deploys field.

@@ -148,6 +148,10 @@
           "id": {
             "type": "string"
           },
+          "info_url_key": {
+            "description": "The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build; absent for none",
+            "type": "string"
+          },
           "latest_version": {
             "$ref": "#/components/schemas/LatestVersion",
             "description": "The application's newest version, by its own ordering rule"
@@ -853,6 +857,13 @@
           },
           "dimension_group_id": {
             "description": "Dimension Group ID",
+            "type": "string"
+          },
+          "info_url_key": {
+            "description": "The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build. Free text: it need not be a key the version requirements declare. Omit or send an empty string for none.",
+            "examples": [
+              "pr_url"
+            ],
             "type": "string"
           },
           "linkage_key": {
@@ -3880,6 +3891,10 @@
           "id": {
             "type": "string"
           },
+          "info_url": {
+            "description": "This version's value for the info URL key, when it is an http or https address with more about the version. Absent otherwise",
+            "type": "string"
+          },
           "linkage_conflicts": {
             "description": "The other versions sharing this version's value for the linkage key, newest first, when that is a linkage conflict: two release versions, or three versions or more. Absent when there is none",
             "items": {
@@ -4000,6 +4015,10 @@
               "array",
               "null"
             ]
+          },
+          "info_url_key": {
+            "description": "The application's info URL key: the version metadata key whose http or https value has more about a version. Absent for none",
+            "type": "string"
           },
           "linkage_key": {
             "description": "The application's linkage key: versions with the same value for this version metadata key are the same build. Absent for no linkage",
@@ -5767,6 +5786,13 @@
             "$ref": "#/components/schemas/DeploymentRequirements",
             "description": "Requirements for deploying versions to dimension combinations"
           },
+          "info_url_key": {
+            "description": "The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build. Free text: it need not be a key the version requirements declare. An empty string turns it off; omit to keep the current setting.",
+            "examples": [
+              "pr_url"
+            ],
+            "type": "string"
+          },
           "linkage_key": {
             "description": "The version metadata key whose equal values mark two versions as the same build, such as the commit they were built from, which the release tree links: one of the keys the version requirements declare, optional ones included. An empty string turns linkage off; omit to keep the current setting. Version requirements that stop declaring the linkage key are refused unless this changes it in the same request.",
             "examples": [
@@ -6378,6 +6404,10 @@
             "type": "boolean"
           },
           "id": {
+            "type": "string"
+          },
+          "info_url": {
+            "description": "The version's value for the application's info URL key, when it is an http or https address with more about the version. Absent otherwise",
             "type": "string"
           },
           "version": {

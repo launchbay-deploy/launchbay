@@ -44,6 +44,12 @@ export interface ReleaseTreeBuild {
      */
     id: string;
     /**
+     * This version's value for the info URL key, when it is an http or https address with more about the version. Absent otherwise
+     * @type {string}
+     * @memberof ReleaseTreeBuild
+     */
+    info_url?: string;
+    /**
      * The other versions sharing this version's value for the linkage key, newest first, when that is a linkage conflict: two release versions, or three versions or more. Absent when there is none
      * @type {Array<string>}
      * @memberof ReleaseTreeBuild
@@ -94,6 +100,7 @@ export function ReleaseTreeBuildFromJSONTyped(json: any, ignoreDiscriminator: bo
         'built_as': json['built_as'] == null ? undefined : json['built_as'],
         'created_at': (new Date(json['created_at'])),
         'id': json['id'],
+        'info_url': json['info_url'] == null ? undefined : json['info_url'],
         'linkage_conflicts': json['linkage_conflicts'] == null ? undefined : json['linkage_conflicts'],
         'live_on': json['live_on'] == null ? null : json['live_on'],
         'shading_value': json['shading_value'] == null ? undefined : json['shading_value'],
@@ -116,6 +123,7 @@ export function ReleaseTreeBuildToJSONTyped(value?: ReleaseTreeBuild | null, ign
         'built_as': value['built_as'],
         'created_at': ((value['created_at']).toISOString()),
         'id': value['id'],
+        'info_url': value['info_url'],
         'linkage_conflicts': value['linkage_conflicts'],
         'live_on': value['live_on'],
         'shading_value': value['shading_value'],

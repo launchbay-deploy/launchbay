@@ -199,7 +199,7 @@ func (s *applicationService) Create(ctx context.Context, orgPublicID uuid.UUID, 
 		}
 		deploymentRequirements = util.ConvertDeploymentRequirementsToMap(req.DeploymentRequirements)
 	}
-	keys := repository.MetadataKeySettings{ShadingKey: req.ShadingKey, LinkageKey: req.LinkageKey}
+	keys := repository.MetadataKeySettings{ShadingKey: req.ShadingKey, LinkageKey: req.LinkageKey, InfoURLKey: trimmed(req.InfoURLKey)}
 	if err := checkRequirementsSave(nil, dimGroup, req.VersionRequirements, req.DeploymentRequirements, keys); err != nil {
 		return nil, "", err
 	}
@@ -250,7 +250,7 @@ func (s *applicationService) Update(ctx context.Context, publicID uuid.UUID, org
 		versionRequirements = util.ConvertVersionRequirementsToMap(req.VersionRequirements)
 	}
 
-	keys := repository.MetadataKeySettings{ShadingKey: req.ShadingKey, LinkageKey: req.LinkageKey}
+	keys := repository.MetadataKeySettings{ShadingKey: req.ShadingKey, LinkageKey: req.LinkageKey, InfoURLKey: trimmed(req.InfoURLKey)}
 	if req.DeploymentRequirements != nil || req.VersionRequirements != nil || keys.ShadingKey != nil || keys.LinkageKey != nil {
 		existing, err := s.repo.GetByPublicID(ctx, publicID, appGroup.ID)
 		if err != nil {
@@ -390,6 +390,7 @@ func (s *applicationService) toDetailDTO(ctx context.Context, app *ent.Applicati
 		AllowForcedDeploys:      app.AllowForcedDeploys,
 		ShadingKey:              deref(app.ShadingKey),
 		LinkageKey:              deref(app.LinkageKey),
+		InfoURLKey:              deref(app.InfoURLKey),
 		StepSequenceDefinition:  app.StepSequenceDefinition,
 		CurrentDeployedVersions: []dto.CurrentDeployedVersion{},
 		AvailableUpgrades:       []dto.AvailableUpgrade{},
@@ -790,6 +791,15 @@ func refusalDTOs(refusals []validation.Refusal) []dto.DeploymentRefusal {
 }
 
 // deref is s, or "" when it is nil.
+// trimmed is s with surrounding whitespace dropped, nil left nil.
+func trimmed(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	t := strings.TrimSpace(*s)
+	return &t
+}
+
 func deref(s *string) string {
 	if s == nil {
 		return ""

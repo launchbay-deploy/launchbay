@@ -109,12 +109,14 @@ func ApplicationETag(app *ent.Application) string {
 	return precondition.ETag(applicationETagSource(app))
 }
 
-// MetadataKeySettings are an application's settings that name one of its
-// declared version metadata keys. nil leaves a setting as it is (none, on
-// create), and an empty string turns it off.
+// MetadataKeySettings are an application's settings that name a version
+// metadata key: the shading and linkage keys, which must be declared ones,
+// and the info URL key, which is free text. nil leaves a setting as it is
+// (none, on create), and an empty string turns it off.
 type MetadataKeySettings struct {
 	ShadingKey *string
 	LinkageKey *string
+	InfoURLKey *string
 }
 
 func optionalString(s *string) string {
@@ -133,6 +135,7 @@ func applicationETagSource(app *ent.Application) map[string]any {
 		"allowForcedDeploys":     app.AllowForcedDeploys,
 		"shadingKey":             app.ShadingKey,
 		"linkageKey":             app.LinkageKey,
+		"infoURLKey":             app.InfoURLKey,
 	}
 }
 
@@ -166,6 +169,10 @@ func (r *applicationRepository) Create(ctx context.Context, name string, applica
 
 		if key := optionalString(keys.LinkageKey); key != "" {
 			create = create.SetLinkageKey(key)
+		}
+
+		if key := optionalString(keys.InfoURLKey); key != "" {
+			create = create.SetInfoURLKey(key)
 		}
 
 		app, err := create.Save(ctx)
@@ -215,6 +222,14 @@ func (r *applicationRepository) Update(ctx context.Context, publicID uuid.UUID, 
 				update = update.ClearLinkageKey()
 			} else {
 				update = update.SetLinkageKey(*keys.LinkageKey)
+			}
+		}
+
+		if keys.InfoURLKey != nil {
+			if *keys.InfoURLKey == "" {
+				update = update.ClearInfoURLKey()
+			} else {
+				update = update.SetInfoURLKey(*keys.InfoURLKey)
 			}
 		}
 

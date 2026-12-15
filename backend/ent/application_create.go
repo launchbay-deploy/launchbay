@@ -109,6 +109,20 @@ func (_c *ApplicationCreate) SetNillableLinkageKey(v *string) *ApplicationCreate
 	return _c
 }
 
+// SetInfoURLKey sets the "info_url_key" field.
+func (_c *ApplicationCreate) SetInfoURLKey(v string) *ApplicationCreate {
+	_c.mutation.SetInfoURLKey(v)
+	return _c
+}
+
+// SetNillableInfoURLKey sets the "info_url_key" field if the given value is not nil.
+func (_c *ApplicationCreate) SetNillableInfoURLKey(v *string) *ApplicationCreate {
+	if v != nil {
+		_c.SetInfoURLKey(*v)
+	}
+	return _c
+}
+
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
 func (_c *ApplicationCreate) SetAllowForcedDeploys(v bool) *ApplicationCreate {
 	_c.mutation.SetAllowForcedDeploys(v)
@@ -388,6 +402,10 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.LinkageKey(); ok {
 		_spec.SetField(application.FieldLinkageKey, field.TypeString, value)
 		_node.LinkageKey = &value
+	}
+	if value, ok := _c.mutation.InfoURLKey(); ok {
+		_spec.SetField(application.FieldInfoURLKey, field.TypeString, value)
+		_node.InfoURLKey = &value
 	}
 	if value, ok := _c.mutation.AllowForcedDeploys(); ok {
 		_spec.SetField(application.FieldAllowForcedDeploys, field.TypeBool, value)

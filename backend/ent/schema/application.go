@@ -53,6 +53,10 @@ func (Application) Fields() []ent.Field {
 			Optional().
 			Nillable().
 			Comment("The Linkage Key: the version metadata key whose equal values mark two versions as the same build, which the release tree links. One of the keys the version requirements declare; nil for no linkage."),
+		field.String("info_url_key").
+			Optional().
+			Nillable().
+			Comment("The Info URL Key: the version metadata key whose value, an http or https address, has more about a version. Free text, not tied to the version requirements; nil for none."),
 		field.Bool("allow_forced_deploys").
 			Default(false).
 			Comment("Whether a deploy may be forced past the deployment requirements, with a reason; off by default"),

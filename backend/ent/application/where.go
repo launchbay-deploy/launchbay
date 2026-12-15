@@ -85,6 +85,11 @@ func LinkageKey(v string) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldLinkageKey, v))
 }
 
+// InfoURLKey applies equality check predicate on the "info_url_key" field. It's identical to InfoURLKeyEQ.
+func InfoURLKey(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldInfoURLKey, v))
+}
+
 // AllowForcedDeploys applies equality check predicate on the "allow_forced_deploys" field. It's identical to AllowForcedDeploysEQ.
 func AllowForcedDeploys(v bool) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldAllowForcedDeploys, v))
@@ -458,6 +463,81 @@ func LinkageKeyEqualFold(v string) predicate.Application {
 // LinkageKeyContainsFold applies the ContainsFold predicate on the "linkage_key" field.
 func LinkageKeyContainsFold(v string) predicate.Application {
 	return predicate.Application(sql.FieldContainsFold(FieldLinkageKey, v))
+}
+
+// InfoURLKeyEQ applies the EQ predicate on the "info_url_key" field.
+func InfoURLKeyEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyNEQ applies the NEQ predicate on the "info_url_key" field.
+func InfoURLKeyNEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldNEQ(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyIn applies the In predicate on the "info_url_key" field.
+func InfoURLKeyIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldIn(FieldInfoURLKey, vs...))
+}
+
+// InfoURLKeyNotIn applies the NotIn predicate on the "info_url_key" field.
+func InfoURLKeyNotIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldNotIn(FieldInfoURLKey, vs...))
+}
+
+// InfoURLKeyGT applies the GT predicate on the "info_url_key" field.
+func InfoURLKeyGT(v string) predicate.Application {
+	return predicate.Application(sql.FieldGT(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyGTE applies the GTE predicate on the "info_url_key" field.
+func InfoURLKeyGTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldGTE(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyLT applies the LT predicate on the "info_url_key" field.
+func InfoURLKeyLT(v string) predicate.Application {
+	return predicate.Application(sql.FieldLT(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyLTE applies the LTE predicate on the "info_url_key" field.
+func InfoURLKeyLTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldLTE(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyContains applies the Contains predicate on the "info_url_key" field.
+func InfoURLKeyContains(v string) predicate.Application {
+	return predicate.Application(sql.FieldContains(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyHasPrefix applies the HasPrefix predicate on the "info_url_key" field.
+func InfoURLKeyHasPrefix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasPrefix(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyHasSuffix applies the HasSuffix predicate on the "info_url_key" field.
+func InfoURLKeyHasSuffix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasSuffix(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyIsNil applies the IsNil predicate on the "info_url_key" field.
+func InfoURLKeyIsNil() predicate.Application {
+	return predicate.Application(sql.FieldIsNull(FieldInfoURLKey))
+}
+
+// InfoURLKeyNotNil applies the NotNil predicate on the "info_url_key" field.
+func InfoURLKeyNotNil() predicate.Application {
+	return predicate.Application(sql.FieldNotNull(FieldInfoURLKey))
+}
+
+// InfoURLKeyEqualFold applies the EqualFold predicate on the "info_url_key" field.
+func InfoURLKeyEqualFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldEqualFold(FieldInfoURLKey, v))
+}
+
+// InfoURLKeyContainsFold applies the ContainsFold predicate on the "info_url_key" field.
+func InfoURLKeyContainsFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldContainsFold(FieldInfoURLKey, v))
 }
 
 // AllowForcedDeploysEQ applies the EQ predicate on the "allow_forced_deploys" field.

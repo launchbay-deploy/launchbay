@@ -37,6 +37,8 @@ type Application struct {
 	ShadingKey *string `json:"shading_key,omitempty"`
 	// The Linkage Key: the version metadata key whose equal values mark two versions as the same build, which the release tree links. One of the keys the version requirements declare; nil for no linkage.
 	LinkageKey *string `json:"linkage_key,omitempty"`
+	// The Info URL Key: the version metadata key whose value, an http or https address, has more about a version. Free text, not tied to the version requirements; nil for none.
+	InfoURLKey *string `json:"info_url_key,omitempty"`
 	// Whether a deploy may be forced past the deployment requirements, with a reason; off by default
 	AllowForcedDeploys bool `json:"allow_forced_deploys,omitempty"`
 	// JSON structure defining requirements for deploying versions to dimension combinations
@@ -160,7 +162,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case application.FieldID, application.FieldDimensionGroupID:
 			values[i] = new(sql.NullInt64)
-		case application.FieldName, application.FieldNameKey, application.FieldShadingKey, application.FieldLinkageKey:
+		case application.FieldName, application.FieldNameKey, application.FieldShadingKey, application.FieldLinkageKey, application.FieldInfoURLKey:
 			values[i] = new(sql.NullString)
 		case application.FieldPublicID:
 			values[i] = new(uuid.UUID)
@@ -240,6 +242,13 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LinkageKey = new(string)
 				*_m.LinkageKey = value.String
+			}
+		case application.FieldInfoURLKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field info_url_key", values[i])
+			} else if value.Valid {
+				_m.InfoURLKey = new(string)
+				*_m.InfoURLKey = value.String
 			}
 		case application.FieldAllowForcedDeploys:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -371,6 +380,11 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	if v := _m.LinkageKey; v != nil {
 		builder.WriteString("linkage_key=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.InfoURLKey; v != nil {
+		builder.WriteString("info_url_key=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

@@ -38,6 +38,12 @@ export interface VersionListResponseModel {
      */
     id: string;
     /**
+     * The version's value for the application's info URL key, when it is an http or https address with more about the version. Absent otherwise
+     * @type {string}
+     * @memberof VersionListResponseModel
+     */
+    info_url?: string;
+    /**
      * 
      * @type {string}
      * @memberof VersionListResponseModel
@@ -69,6 +75,7 @@ export function VersionListResponseModelFromJSONTyped(json: any, ignoreDiscrimin
         'created_at': (new Date(json['created_at'])),
         'draft': json['draft'],
         'id': json['id'],
+        'info_url': json['info_url'] == null ? undefined : json['info_url'],
         'version': json['version'],
     };
 }
@@ -87,6 +94,7 @@ export function VersionListResponseModelToJSONTyped(value?: VersionListResponseM
         'created_at': ((value['created_at']).toISOString()),
         'draft': value['draft'],
         'id': value['id'],
+        'info_url': value['info_url'],
         'version': value['version'],
     };
 }
