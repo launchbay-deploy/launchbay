@@ -12,6 +12,7 @@ type VersionListResponseModel struct {
 	Version   string    `json:"version"`
 	Draft     bool      `json:"draft" doc:"If true, version is in draft mode"`
 	CreatedAt time.Time `json:"created_at"`
+	InfoURL   string    `json:"info_url,omitempty" doc:"The version's value for the application's info URL key, when it is an http or https address with more about the version. Absent otherwise"`
 }
 
 // VersionDetailResponseModel represents the public-facing version data in detail views
@@ -58,6 +59,7 @@ type ReleaseTreeDetailResponseModel struct {
 	NewerBefore   string              `json:"newer_before,omitempty" doc:"The before that shows the next newer release versions, for the same releases; absent when that is the first page, which takes no before"`
 	ShadingKey    string              `json:"shading_key,omitempty" doc:"The application's shading key: versions sharing a value for this version metadata key are shaded together. Absent for no shading"`
 	LinkageKey    string              `json:"linkage_key,omitempty" doc:"The application's linkage key: versions with the same value for this version metadata key are the same build. Absent for no linkage"`
+	InfoURLKey    string              `json:"info_url_key,omitempty" doc:"The application's info URL key: the version metadata key whose http or https value has more about a version. Absent for none"`
 }
 
 // ReleaseTreeColumn is one dot on the release tree's baseline: a release
@@ -90,5 +92,6 @@ type ReleaseTreeBuild struct {
 	ShadingValue     string              `json:"shading_value,omitempty" doc:"This version's value for the shading key, a string as it is and any other value as JSON. Absent when there is no shading key or the version has no value for it, which leaves it unshaded"`
 	Became           string              `json:"became,omitempty" doc:"For a pre-release version, the release version it became: the one other version sharing its value for the linkage key. It may be outside the tree's window. Absent when there is none"`
 	BuiltAs          string              `json:"built_as,omitempty" doc:"For a release version, the pre-release version it was built as: the one other version sharing its value for the linkage key. It may be outside the tree's window. Absent when there is none"`
+	InfoURL          string              `json:"info_url,omitempty" doc:"This version's value for the info URL key, when it is an http or https address with more about the version. Absent otherwise"`
 	LinkageConflicts []string            `json:"linkage_conflicts,omitempty" doc:"The other versions sharing this version's value for the linkage key, newest first, when that is a linkage conflict: two release versions, or three versions or more. Absent when there is none"`
 }

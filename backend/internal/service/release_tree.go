@@ -61,20 +61,27 @@ func (s *versionService) GetReleaseTree(ctx context.Context, orgPublicID uuid.UU
 	tree := logic.BuildReleaseTree(versions, rule, logic.LiveDeployTargets(checker, current), view)
 	linkageKey := deref(app.LinkageKey)
 	linkage := logic.LinkVersions(versions, rule, linkageKey)
-	return releaseTreeDTO(tree, rule, deref(app.ShadingKey), linkageKey, linkage), nil
+	return releaseTreeDTO(tree, rule, releaseTreeKeys{shading: deref(app.ShadingKey), linkage: linkageKey, infoURL: deref(app.InfoURLKey)}, linkage), nil
+}
+
+// releaseTreeKeys are the application's metadata key settings the tree reads
+// versions by.
+type releaseTreeKeys struct {
+	shading, linkage, infoURL string
 }
 
 // releaseTreeDTO is the tree as the endpoint returns it. Each version carries
-// its value for shadingKey, when there is one, for the tree to shade by, and
-// its linkage, for the tree to link and flag by.
-func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule, shadingKey, linkageKey string, linkage logic.Linkage) *dto.ReleaseTreeDetailResponseModel {
-	b := releaseTreeBuilder{tree: tree, shadingKey: shadingKey, linkage: linkage}
+// its value for the shading key, when there is one, for the tree to shade by,
+// its linkage, for the tree to link and flag by, and its info URL.
+func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule, keys releaseTreeKeys, linkage logic.Linkage) *dto.ReleaseTreeDetailResponseModel {
+	b := releaseTreeBuilder{tree: tree, shadingKey: keys.shading, infoURLKey: keys.infoURL, linkage: linkage}
 	response := &dto.ReleaseTreeDetailResponseModel{
 		Columns:       make([]dto.ReleaseTreeColumn, len(tree.Columns)),
 		OlderReleases: tree.OlderReleases,
 		NewerReleases: tree.NewerReleases,
-		ShadingKey:    shadingKey,
-		LinkageKey:    linkageKey,
+		ShadingKey:    keys.shading,
+		LinkageKey:    keys.linkage,
+		InfoURLKey:    keys.infoURL,
 	}
 	if tree.OlderBefore != "" {
 		response.OlderBefore = rule.Prefix + tree.OlderBefore
@@ -117,6 +124,7 @@ func releaseTreeDTO(tree logic.ReleaseTree, rule logic.OrderingRule, shadingKey,
 type releaseTreeBuilder struct {
 	tree       logic.ReleaseTree
 	shadingKey string
+	infoURLKey string
 	linkage    logic.Linkage
 }
 
@@ -134,7 +142,7 @@ func (b releaseTreeBuilder) build(v *ent.Version) dto.ReleaseTreeBuild {
 		liveOn = []map[string]string{}
 	}
 	shade, _ := logic.MetadataValue(v.Metadata, b.shadingKey)
-	build := dto.ReleaseTreeBuild{ID: v.PublicID, Version: v.Version, CreatedAt: v.CreatedAt, LiveOn: liveOn, ShadingValue: shade}
+	build := dto.ReleaseTreeBuild{ID: v.PublicID, Version: v.Version, CreatedAt: v.CreatedAt, LiveOn: liveOn, ShadingValue: shade, InfoURL: logic.InfoURL(v.Metadata, b.infoURLKey)}
 	if became := b.linkage.Became(v); became != nil {
 		build.Became = became.Version
 	}

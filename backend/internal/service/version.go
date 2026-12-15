@@ -83,7 +83,7 @@ func (s *versionService) GetAllByApplicationPublicID(ctx context.Context, orgPub
 
 	response := make([]dto.VersionListResponseModel, len(versions))
 	for i, ver := range versions {
-		response[i] = s.toListDTO(ver)
+		response[i] = s.toListDTO(ver, deref(app.InfoURLKey))
 	}
 
 	return response, nil
@@ -120,7 +120,7 @@ func (s *versionService) GetAllByApplicationPublicIDPaginated(ctx context.Contex
 
 	response := make([]dto.VersionListResponseModel, len(versions))
 	for i, ver := range versions {
-		response[i] = s.toListDTO(ver)
+		response[i] = s.toListDTO(ver, deref(app.InfoURLKey))
 	}
 
 	return dto.NewPaginatedResponse(response, total, params.Limit, params.Offset), nil
@@ -410,13 +410,15 @@ func (s *versionService) Delete(ctx context.Context, publicID uuid.UUID, orgPubl
 	return err
 }
 
-// toListDTO converts an Ent version to a list DTO
-func (s *versionService) toListDTO(ver *ent.Version) dto.VersionListResponseModel {
+// toListDTO converts an Ent version to a list DTO, with its info URL by the
+// application's info URL key.
+func (s *versionService) toListDTO(ver *ent.Version, infoURLKey string) dto.VersionListResponseModel {
 	return dto.VersionListResponseModel{
 		ID:        ver.PublicID,
 		Version:   ver.Version,
 		Draft:     ver.Draft,
 		CreatedAt: ver.CreatedAt,
+		InfoURL:   logic.InfoURL(ver.Metadata, infoURLKey),
 	}
 }
 

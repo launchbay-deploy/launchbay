@@ -12,7 +12,7 @@ import (
 
 // Creating, updating and deleting applications. An application's settings
 // are its name, its version and deployment requirements, whether it allows
-// forced deploys, its shading key and its linkage key; its step sequence and target variables have tools of their
+// forced deploys, its shading key, its linkage key and its info URL key; its step sequence and target variables have tools of their
 // own.
 
 type createApplicationInput struct {
@@ -24,6 +24,7 @@ type createApplicationInput struct {
 	AllowForcedDeploys     *bool          `json:"allow_forced_deploys,omitempty" jsonschema:"Whether a deploy may be forced past the deployment requirements, with a reason. Off when left out"`
 	ShadingKey             *string        `json:"shading_key,omitempty" jsonschema:"The version metadata key the release tree shades versions by: one of the keys version_requirements declares, optional ones included. No shading when left out"`
 	LinkageKey             *string        `json:"linkage_key,omitempty" jsonschema:"The version metadata key whose equal values mark two versions as the same build, such as the commit they were built from, which the release tree links: one of the keys version_requirements declares, optional ones included. No linkage when left out"`
+	InfoURLKey             *string        `json:"info_url_key,omitempty" jsonschema:"The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build. Free text: it need not be a declared key. None when left out"`
 	DryRun                 bool           `json:"dry_run,omitempty" jsonschema:"Check the application without creating it"`
 }
 
@@ -35,6 +36,7 @@ type updateApplicationInput struct {
 	AllowForcedDeploys     *bool          `json:"allow_forced_deploys,omitempty" jsonschema:"Whether a deploy may be forced past the deployment requirements; leave out to keep it"`
 	ShadingKey             *string        `json:"shading_key,omitempty" jsonschema:"The version metadata key the release tree shades versions by: one of the keys the version requirements declare, optional ones included. An empty string turns shading off; leave out to keep it. Version requirements that stop declaring the shading key are refused unless this changes it too"`
 	LinkageKey             *string        `json:"linkage_key,omitempty" jsonschema:"The version metadata key whose equal values mark two versions as the same build, which the release tree links: one of the keys the version requirements declare, optional ones included. An empty string turns linkage off; leave out to keep it. Version requirements that stop declaring the linkage key are refused unless this changes it too"`
+	InfoURLKey             *string        `json:"info_url_key,omitempty" jsonschema:"The version metadata key whose value, an http or https address, has more about a version. Free text: it need not be a declared key. An empty string turns it off; leave out to keep it"`
 	ETag                   string         `json:"etag" jsonschema:"The etag get_application returned. The update is refused when the application has changed since"`
 	DryRun                 bool           `json:"dry_run,omitempty" jsonschema:"Check the update, including the etag, without saving anything"`
 }
@@ -52,6 +54,7 @@ type applicationWriteOutput struct {
 	AllowForcedDeploys     bool                        `json:"allow_forced_deploys"`
 	ShadingKey             string                      `json:"shading_key,omitempty" jsonschema:"The version metadata key the release tree shades versions by; absent for no shading"`
 	LinkageKey             string                      `json:"linkage_key,omitempty" jsonschema:"The version metadata key whose equal values the release tree links versions by; absent for no linkage"`
+	InfoURLKey             string                      `json:"info_url_key,omitempty" jsonschema:"The version metadata key whose http or https value has more about a version; absent for none"`
 	ETag                   string                      `json:"etag" jsonschema:"The application's settings as now stored, to send as etag with the next update_application or delete_application"`
 	DryRun                 bool                        `json:"dry_run,omitempty" jsonschema:"Set when this was a dry run, which changed nothing"`
 	Summary                string                      `json:"summary" jsonschema:"One line saying what happened and what to do next"`
@@ -81,6 +84,7 @@ func createApplication(deps Dependencies) mcp.ToolHandlerFor[createApplicationIn
 			"allow_forced_deploys":    in.AllowForcedDeploys,
 			"shading_key":             in.ShadingKey,
 			"linkage_key":             in.LinkageKey,
+			"info_url_key":            in.InfoURLKey,
 		}))
 		if err != nil {
 			return nil, out, err
@@ -123,6 +127,7 @@ func updateApplication(deps Dependencies) mcp.ToolHandlerFor[updateApplicationIn
 			"allow_forced_deploys":    in.AllowForcedDeploys,
 			"shading_key":             in.ShadingKey,
 			"linkage_key":             in.LinkageKey,
+			"info_url_key":            in.InfoURLKey,
 		}))
 		if err != nil {
 			return nil, out, err
@@ -176,6 +181,7 @@ func applicationWritten(app *dto.ApplicationDetailResponseModel, group *dto.Appl
 		AllowForcedDeploys:     app.AllowForcedDeploys,
 		ShadingKey:             app.ShadingKey,
 		LinkageKey:             app.LinkageKey,
+		InfoURLKey:             app.InfoURLKey,
 		ETag:                   etag,
 		DryRun:                 dryRun,
 	}

@@ -53,6 +53,12 @@ export interface UpdateApplicationRequestModel {
      */
     deployment_requirements?: DeploymentRequirements;
     /**
+     * The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build. Free text: it need not be a key the version requirements declare. An empty string turns it off; omit to keep the current setting.
+     * @type {string}
+     * @memberof UpdateApplicationRequestModel
+     */
+    info_url_key?: string;
+    /**
      * The version metadata key whose equal values mark two versions as the same build, such as the commit they were built from, which the release tree links: one of the keys the version requirements declare, optional ones included. An empty string turns linkage off; omit to keep the current setting. Version requirements that stop declaring the linkage key are refused unless this changes it in the same request.
      * @type {string}
      * @memberof UpdateApplicationRequestModel
@@ -98,6 +104,7 @@ export function UpdateApplicationRequestModelFromJSONTyped(json: any, ignoreDisc
         '__schema': json['$schema'] == null ? undefined : json['$schema'],
         'allow_forced_deploys': json['allow_forced_deploys'] == null ? undefined : json['allow_forced_deploys'],
         'deployment_requirements': json['deployment_requirements'] == null ? undefined : DeploymentRequirementsFromJSON(json['deployment_requirements']),
+        'info_url_key': json['info_url_key'] == null ? undefined : json['info_url_key'],
         'linkage_key': json['linkage_key'] == null ? undefined : json['linkage_key'],
         'name': json['name'] == null ? undefined : json['name'],
         'shading_key': json['shading_key'] == null ? undefined : json['shading_key'],
@@ -118,6 +125,7 @@ export function UpdateApplicationRequestModelToJSONTyped(value?: Omit<UpdateAppl
         
         'allow_forced_deploys': value['allow_forced_deploys'],
         'deployment_requirements': DeploymentRequirementsToJSON(value['deployment_requirements']),
+        'info_url_key': value['info_url_key'],
         'linkage_key': value['linkage_key'],
         'name': value['name'],
         'shading_key': value['shading_key'],

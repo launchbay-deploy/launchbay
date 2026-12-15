@@ -119,6 +119,12 @@ export interface ApplicationDetailResponseModel {
      */
     id: string;
     /**
+     * The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build; absent for none
+     * @type {string}
+     * @memberof ApplicationDetailResponseModel
+     */
+    info_url_key?: string;
+    /**
      * The application's newest version, by its own ordering rule
      * @type {LatestVersion}
      * @memberof ApplicationDetailResponseModel
@@ -192,6 +198,7 @@ export function ApplicationDetailResponseModelFromJSONTyped(json: any, ignoreDis
         'deployment_requirements': json['deployment_requirements'] == null ? undefined : DeploymentRequirementsFromJSON(json['deployment_requirements']),
         'dimension_group_id': json['dimension_group_id'],
         'id': json['id'],
+        'info_url_key': json['info_url_key'] == null ? undefined : json['info_url_key'],
         'latest_version': json['latest_version'] == null ? undefined : LatestVersionFromJSON(json['latest_version']),
         'linkage_key': json['linkage_key'] == null ? undefined : json['linkage_key'],
         'locked_targets': json['locked_targets'] == null ? undefined : ((json['locked_targets'] as Array<any>).map(LockedTargetFromJSON)),
@@ -221,6 +228,7 @@ export function ApplicationDetailResponseModelToJSONTyped(value?: Omit<Applicati
         'deployment_requirements': DeploymentRequirementsToJSON(value['deployment_requirements']),
         'dimension_group_id': value['dimension_group_id'],
         'id': value['id'],
+        'info_url_key': value['info_url_key'],
         'latest_version': LatestVersionToJSON(value['latest_version']),
         'linkage_key': value['linkage_key'],
         'locked_targets': value['locked_targets'] == null ? undefined : ((value['locked_targets'] as Array<any>).map(LockedTargetToJSON)),

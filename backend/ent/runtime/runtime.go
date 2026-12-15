@@ -81,7 +81,7 @@ func init() {
 	// application.DefaultPublicID holds the default value on creation for the public_id field.
 	application.DefaultPublicID = applicationDescPublicID.Default.(func() uuid.UUID)
 	// applicationDescAllowForcedDeploys is the schema descriptor for allow_forced_deploys field.
-	applicationDescAllowForcedDeploys := applicationFields[9].Descriptor()
+	applicationDescAllowForcedDeploys := applicationFields[10].Descriptor()
 	// application.DefaultAllowForcedDeploys holds the default value on creation for the allow_forced_deploys field.
 	application.DefaultAllowForcedDeploys = applicationDescAllowForcedDeploys.Default.(bool)
 	applicationcurrentversionFields := schema.ApplicationCurrentVersion{}.Fields()

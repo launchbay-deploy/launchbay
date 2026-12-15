@@ -149,6 +149,26 @@ func (_u *ApplicationUpdate) ClearLinkageKey() *ApplicationUpdate {
 	return _u
 }
 
+// SetInfoURLKey sets the "info_url_key" field.
+func (_u *ApplicationUpdate) SetInfoURLKey(v string) *ApplicationUpdate {
+	_u.mutation.SetInfoURLKey(v)
+	return _u
+}
+
+// SetNillableInfoURLKey sets the "info_url_key" field if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableInfoURLKey(v *string) *ApplicationUpdate {
+	if v != nil {
+		_u.SetInfoURLKey(*v)
+	}
+	return _u
+}
+
+// ClearInfoURLKey clears the value of the "info_url_key" field.
+func (_u *ApplicationUpdate) ClearInfoURLKey() *ApplicationUpdate {
+	_u.mutation.ClearInfoURLKey()
+	return _u
+}
+
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
 func (_u *ApplicationUpdate) SetAllowForcedDeploys(v bool) *ApplicationUpdate {
 	_u.mutation.SetAllowForcedDeploys(v)
@@ -535,6 +555,12 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.LinkageKeyCleared() {
 		_spec.ClearField(application.FieldLinkageKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.InfoURLKey(); ok {
+		_spec.SetField(application.FieldInfoURLKey, field.TypeString, value)
+	}
+	if _u.mutation.InfoURLKeyCleared() {
+		_spec.ClearField(application.FieldInfoURLKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.AllowForcedDeploys(); ok {
 		_spec.SetField(application.FieldAllowForcedDeploys, field.TypeBool, value)
@@ -1016,6 +1042,26 @@ func (_u *ApplicationUpdateOne) ClearLinkageKey() *ApplicationUpdateOne {
 	return _u
 }
 
+// SetInfoURLKey sets the "info_url_key" field.
+func (_u *ApplicationUpdateOne) SetInfoURLKey(v string) *ApplicationUpdateOne {
+	_u.mutation.SetInfoURLKey(v)
+	return _u
+}
+
+// SetNillableInfoURLKey sets the "info_url_key" field if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableInfoURLKey(v *string) *ApplicationUpdateOne {
+	if v != nil {
+		_u.SetInfoURLKey(*v)
+	}
+	return _u
+}
+
+// ClearInfoURLKey clears the value of the "info_url_key" field.
+func (_u *ApplicationUpdateOne) ClearInfoURLKey() *ApplicationUpdateOne {
+	_u.mutation.ClearInfoURLKey()
+	return _u
+}
+
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
 func (_u *ApplicationUpdateOne) SetAllowForcedDeploys(v bool) *ApplicationUpdateOne {
 	_u.mutation.SetAllowForcedDeploys(v)
@@ -1432,6 +1478,12 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	}
 	if _u.mutation.LinkageKeyCleared() {
 		_spec.ClearField(application.FieldLinkageKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.InfoURLKey(); ok {
+		_spec.SetField(application.FieldInfoURLKey, field.TypeString, value)
+	}
+	if _u.mutation.InfoURLKeyCleared() {
+		_spec.ClearField(application.FieldInfoURLKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.AllowForcedDeploys(); ok {
 		_spec.SetField(application.FieldAllowForcedDeploys, field.TypeBool, value)

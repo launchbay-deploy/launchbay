@@ -71,10 +71,11 @@ type getApplicationOutput struct {
 	AllowForcedDeploys bool               `json:"allow_forced_deploys" jsonschema:"Whether create_deploy may force a deploy past the application's deployment requirements, with a reason"`
 	ShadingKey         string             `json:"shading_key,omitempty" jsonschema:"The version metadata key the release tree in launchbay shades versions by, one of the keys the version requirements declare; absent for no shading"`
 	LinkageKey         string             `json:"linkage_key,omitempty" jsonschema:"The version metadata key whose equal values mark two versions as the same build, which the release tree in launchbay links, one of the keys the version requirements declare; absent for no linkage"`
+	InfoURLKey         string             `json:"info_url_key,omitempty" jsonschema:"The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build; absent for none"`
 	// The requirements are absent when the application has none.
 	VersionRequirements    *dto.VersionRequirements    `json:"version_requirements,omitempty" jsonschema:"What a version must be to be created: its version type and required metadata; see get_guide topic deployment-requirements"`
 	DeploymentRequirements *dto.DeploymentRequirements `json:"deployment_requirements,omitempty" jsonschema:"The deployment rules: which versions may be deployed to which deploy targets; see get_guide topic deployment-requirements"`
-	ETag                   string                      `json:"etag" jsonschema:"The application's settings as now stored (its name, dimension group, requirements, allow_forced_deploys, shading_key and linkage_key), to send as etag with update_application or delete_application"`
+	ETag                   string                      `json:"etag" jsonschema:"The application's settings as now stored (its name, dimension group, requirements, allow_forced_deploys, shading_key, linkage_key and info_url_key), to send as etag with update_application or delete_application"`
 	LatestVersion          *versionRef                 `json:"latest_version,omitempty" jsonschema:"The newest published version by the ordering rule"`
 	Versions               []listedVersion             `json:"versions" jsonschema:"Published versions, most recently created first, at most 20"`
 	VersionCount           int                         `json:"version_count" jsonschema:"How many published versions the application has"`
@@ -120,6 +121,7 @@ func getApplication(deps Dependencies) mcp.ToolHandlerFor[getApplicationInput, g
 		out.AllowForcedDeploys = app.AllowForcedDeploys
 		out.ShadingKey = app.ShadingKey
 		out.LinkageKey = app.LinkageKey
+		out.InfoURLKey = app.InfoURLKey
 		out.VersionRequirements = app.VersionRequirements
 		out.DeploymentRequirements = app.DeploymentRequirements
 		out.ETag = etag

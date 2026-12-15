@@ -40,6 +40,12 @@ export interface ReleaseTreeDetailResponseModel {
      */
     columns: Array<ReleaseTreeColumn> | null;
     /**
+     * The application's info URL key: the version metadata key whose http or https value has more about a version. Absent for none
+     * @type {string}
+     * @memberof ReleaseTreeDetailResponseModel
+     */
+    info_url_key?: string;
+    /**
      * The application's linkage key: versions with the same value for this version metadata key are the same build. Absent for no linkage
      * @type {string}
      * @memberof ReleaseTreeDetailResponseModel
@@ -99,6 +105,7 @@ export function ReleaseTreeDetailResponseModelFromJSONTyped(json: any, ignoreDis
         
         '__schema': json['$schema'] == null ? undefined : json['$schema'],
         'columns': (json['columns'] == null ? null : (json['columns'] as Array<any>).map(ReleaseTreeColumnFromJSON)),
+        'info_url_key': json['info_url_key'] == null ? undefined : json['info_url_key'],
         'linkage_key': json['linkage_key'] == null ? undefined : json['linkage_key'],
         'newer_before': json['newer_before'] == null ? undefined : json['newer_before'],
         'newer_releases': json['newer_releases'],
@@ -120,6 +127,7 @@ export function ReleaseTreeDetailResponseModelToJSONTyped(value?: Omit<ReleaseTr
     return {
         
         'columns': (value['columns'] == null ? null : (value['columns'] as Array<any>).map(ReleaseTreeColumnToJSON)),
+        'info_url_key': value['info_url_key'],
         'linkage_key': value['linkage_key'],
         'newer_before': value['newer_before'],
         'newer_releases': value['newer_releases'],

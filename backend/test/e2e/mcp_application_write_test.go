@@ -24,6 +24,7 @@ type toolApplicationWrite struct {
 	AllowForcedDeploys     bool           `json:"allow_forced_deploys"`
 	ShadingKey             string         `json:"shading_key"`
 	LinkageKey             string         `json:"linkage_key"`
+	InfoURLKey             string         `json:"info_url_key"`
 	ETag                   string         `json:"etag"`
 	DryRun                 bool           `json:"dry_run"`
 	Summary                string         `json:"summary"`
@@ -174,6 +175,18 @@ func TestMCP_Applications(t *testing.T) {
 		assert.Equal(t, "git_commit", body["linkage_key"])
 		got := callToolOK[toolApplicationWrite](t, session, "get_application", map[string]any{"application": created.Application.ID})
 		assert.Equal(t, "git_commit", got.LinkageKey)
+	})
+
+	t.Run("the info URL key is set and read as REST does, declared or not", func(t *testing.T) {
+		_, etag := f.restApplication(t, f.alpha, created.Application.ID)
+		saved := callToolOK[toolApplicationWrite](t, session, "update_application", map[string]any{
+			"application": created.Application.ID, "info_url_key": "pr_url", "etag": etag,
+		})
+		assert.Equal(t, "pr_url", saved.InfoURLKey)
+		body, _ := f.restApplication(t, f.alpha, created.Application.ID)
+		assert.Equal(t, "pr_url", body["info_url_key"])
+		got := callToolOK[toolApplicationWrite](t, session, "get_application", map[string]any{"application": created.Application.ID})
+		assert.Equal(t, "pr_url", got.InfoURLKey)
 	})
 
 	t.Run("a name that is taken is refused with REST's reason", func(t *testing.T) {
