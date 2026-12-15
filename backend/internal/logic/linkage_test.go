@@ -3,6 +3,7 @@ package logic
 import (
 	"launchbay/ent"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -121,6 +122,33 @@ func TestLinkage(t *testing.T) {
 				"1.4.1-feat-c.3!1.4.1, 1.4.1-fix-d.1",
 				"1.4.1-fix-d.1!1.4.1, 1.4.1-feat-c.3",
 				"1.4.1!1.4.1-fix-d.1, 1.4.1-feat-c.3",
+			},
+		},
+		{
+			// Versions created before the key was required have no value,
+			// or an empty one: they neither link nor conflict, and the
+			// pairs and conflicts around them are as they would be without
+			// them.
+			name: "versions without a value, as before the key was required, leave the others alone",
+			versions: []*ent.Version{
+				version("1.4.0", 0),
+				linked("1.4.1-feat-c.1", 1, nil),
+				{Version: "1.4.1-feat-c.2", CreatedAt: base.Add(2 * time.Hour), Metadata: map[string]interface{}{"commit": nil}},
+				{Version: "1.4.1-feat-c.3", CreatedAt: base.Add(3 * time.Hour), Metadata: map[string]interface{}{"other": "c3"}},
+				linked("1.4.1-feat-c.4", 4, "c4"),
+				linked("1.4.1", 5, "c4"),
+				linked("1.4.2-fix-d.1", 6, ""),
+				linked("1.4.2", 7, ""),
+				linked("1.4.3", 8, "d1"),
+				linked("1.4.4", 9, "d1"),
+				version("1.4.5", 10),
+			},
+			key: "commit",
+			want: []string{
+				"1.4.1-feat-c.4→1.4.1",
+				"1.4.1←1.4.1-feat-c.4",
+				"1.4.3!1.4.4",
+				"1.4.4!1.4.3",
 			},
 		},
 		{
