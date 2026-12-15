@@ -4,7 +4,7 @@ import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDate, formatDateTime } from '../utils/datetime';
 import { ValueChip } from '../components/UI/ValueChip';
 import { Tag } from '../components/UI/Tag';
-import { layoutReleaseTree, TREE_GEOMETRY } from './releaseTreeLayout';
+import { layoutReleaseTree, TREE_GEOMETRY, type LinkageLink } from './releaseTreeLayout';
 import { SHADE_GEOMETRY } from './releaseTreeShading';
 import { BAND_GEOMETRY, moreText } from './releaseTreeBand';
 import { onSelectedLine, type TreeSelection } from './releaseTreeSelection';
@@ -155,6 +155,21 @@ export function ReleaseTree({
               strokeLinejoin="round"
             />
           ))}
+          {layout.links.map((link) => {
+            const lit = linkLit(selection, link);
+            return (
+              <polyline
+                key={link.key}
+                points={link.path.map((p) => `${p.x},${p.y}`).join(' ')}
+                fill="none"
+                stroke={lit ? 'var(--color-dim)' : 'var(--color-faint-2)'}
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            );
+          })}
           {layout.boxes.map((box) => (
             <polyline
               key={box.dot}
@@ -320,9 +335,10 @@ export function ReleaseTree({
               x={column.x}
               y={layout.baselineY}
               size={16}
-              title={withTargets(title, column.liveOn)}
+              title={withConflicts(withTargets(title, column.liveOn), tree.linkage_key, column.conflicts)}
               hollow={!column.released}
               live={column.live}
+              conflict={column.conflicts.length > 0}
               selected={selection?.dot === dot}
               onSelect={() => onSelect(column.version)}
             />
@@ -336,8 +352,13 @@ export function ReleaseTree({
               x={build.x}
               y={build.y}
               size={12}
-              title={withTargets(`${build.version}, built ${formatDateTime(build.createdAt, settings)}`, build.liveOn)}
+              title={withConflicts(
+                withTargets(`${build.version}, built ${formatDateTime(build.createdAt, settings)}`, build.liveOn),
+                tree.linkage_key,
+                build.conflicts,
+              )}
               live={build.live}
+              conflict={build.conflicts.length > 0}
               lit={onSelectedLine(selection, line.name)}
               selected={selection?.dot === build.id}
               onSelect={() => onSelect(build.version)}
@@ -403,6 +424,23 @@ function withTargets(title: string, targets: Record<string, string>[]): string {
   return `${title}\nLive on ${sortedTargets(targets).map(targetName).join(', ')}`;
 }
 
+/** A dot's description, naming the versions it is in a linkage conflict with. */
+function withConflicts(title: string, linkageKey: string | undefined, conflicts: string[]): string {
+  if (conflicts.length === 0) return title;
+  return `${title}\nShares its ${linkageKey ?? 'linkage'} value with ${conflicts.join(', ')}`;
+}
+
+/**
+ * Whether the line from a build to the release it became lights up: when
+ * either end is selected, or anything on the build's pre-release line.
+ */
+function linkLit(selection: TreeSelection | undefined, link: LinkageLink): boolean {
+  if (!selection) return false;
+  if (selection.version === link.build || selection.version === link.release) return true;
+  if (selection.kind === 'release' && selection.builtAs === link.build) return true;
+  return onSelectedLine(selection, link.lineName);
+}
+
 /** The solid stretches of the baseline: from start to end, less the gaps. */
 function baselineSegments(start: number, end: number, gaps: { x1: number; x2: number }[]): [number, number][] {
   const segments: [number, number][] = [];
@@ -436,6 +474,7 @@ function Dot({
   live = false,
   lit = false,
   selected = false,
+  conflict = false,
   onSelect,
 }: {
   x: number;
@@ -446,6 +485,8 @@ function Dot({
   live?: boolean;
   lit?: boolean;
   selected?: boolean;
+  /** In a linkage conflict: marked with a warning. */
+  conflict?: boolean;
   onSelect: () => void;
 }) {
   const fill = hollow
@@ -471,6 +512,19 @@ function Dot({
         className={`box-border block rounded-full transition-transform group-hover:scale-125 ${fill} ${ring}`}
         style={{ width: size, height: size }}
       />
+      {conflict && <ConflictMark className="absolute right-0 top-0" />}
     </button>
+  );
+}
+
+/** The warning mark on a version in a linkage conflict, also used in the legend. */
+export function ConflictMark({ className = '' }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none flex h-[11px] w-[11px] items-center justify-center rounded-full bg-err font-sans text-[9px] font-bold leading-none text-panel ring-2 ring-panel ${className}`}
+    >
+      !
+    </span>
   );
 }

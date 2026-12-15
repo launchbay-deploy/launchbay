@@ -408,7 +408,7 @@ export default function Versions() {
                   Select a dot or a line label to see that version here.
                 </section>
               )}
-              <ReleaseTreeLegend shadingKey={shownTree.shading_key} start={(shownTree.columns ?? []).some((c) => c.start)} />
+              <ReleaseTreeLegend shadingKey={shownTree.shading_key} linkageKey={shownTree.linkage_key} start={(shownTree.columns ?? []).some((c) => c.start)} />
             </div>
           )}
         </div>
