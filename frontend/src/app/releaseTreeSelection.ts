@@ -27,6 +27,8 @@ interface SelectionBase {
    * linkage conflict, newest first; empty when it is not.
    */
   conflicts: string[];
+  /** Its info URL, by the info URL key; undefined when it has none. */
+  infoUrl?: string;
 }
 
 /** A pre-release version, on its pre-release line. */
@@ -82,6 +84,7 @@ export function resolveSelection(tree: ReleaseTreeDetailResponseModel, version: 
           shade: release.shading_value || undefined,
           conflicts: release.linkage_conflicts ?? [],
           builtAs: release.built_as || undefined,
+          infoUrl: release.info_url || undefined,
         };
       }
     }
@@ -101,6 +104,7 @@ export function resolveSelection(tree: ReleaseTreeDetailResponseModel, version: 
           becomes: line.release_version,
           became: build.became || undefined,
           conflicts: build.linkage_conflicts ?? [],
+          infoUrl: build.info_url || undefined,
         };
       }
     }

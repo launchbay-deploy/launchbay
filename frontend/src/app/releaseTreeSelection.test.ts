@@ -19,8 +19,11 @@ const linkage: Record<string, { became?: string; built_as?: string; linkage_conf
   '1.3.9': { linkage_conflicts: ['1.3.8', '1.4.1-fix-login.1'] },
 };
 
+/** Info URLs, by version. */
+const infoUrls: Record<string, string> = { '1.4.1-feat-c.5': 'https://example.com/pull/5', '1.3.9': 'https://ci.example.com/runs/9' };
+
 function build(version: string) {
-  return { id: `id-${version}`, version, created_at: at, live_on: [], shading_value: shades[version], ...linkage[version] };
+  return { id: `id-${version}`, version, created_at: at, live_on: [], shading_value: shades[version], info_url: infoUrls[version], ...linkage[version] };
 }
 
 function column(
@@ -68,6 +71,13 @@ describe('resolveSelection', () => {
     expect(resolveSelection(sample, '1.3.9')).toMatchObject({ conflicts: ['1.3.8', '1.4.1-fix-login.1'] });
     expect(resolveSelection(sample, '1.4.1')).toMatchObject({ conflicts: [] });
     expect(resolveSelection(sample, '1.4.1-feat-c.4')).not.toHaveProperty('became', expect.anything());
+  });
+
+  it("carries the selected version's info URL, when it has one", () => {
+    expect(resolveSelection(sample, '1.4.1-feat-c.5')?.infoUrl).toBe('https://example.com/pull/5');
+    expect(resolveSelection(sample, '1.3.9')?.infoUrl).toBe('https://ci.example.com/runs/9');
+    expect(resolveSelection(sample, '1.4.1-feat-c.4')?.infoUrl).toBeUndefined();
+    expect(resolveSelection(sample, '1.4.1')?.infoUrl).toBeUndefined();
   });
 
   it('selects nothing when the URL names no version', () => {

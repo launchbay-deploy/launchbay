@@ -14,6 +14,7 @@ import { metadataEditorRows, metadataEditorText } from '../app/versionMetadata';
 import { versionTypeIsSemver } from '../app/versionTags';
 import { ReleaseTree } from '../app/ReleaseTree';
 import { ReleaseTreeLegend, SelectedVersionPanel } from '../app/ReleaseTreePanel';
+import { InfoLink } from '../app/InfoLink';
 import { resolveSelection } from '../app/releaseTreeSelection';
 import { fitReleaseTree, releasesFor, releasesToRequest } from '../app/releaseTreeFit';
 import { useElementWidth } from '../app/useElementWidth';
@@ -421,6 +422,7 @@ export default function Versions() {
               <Tr>
                 <Th>Version</Th>
                 <Th>Created</Th>
+                {application?.info_url_key && <Th>Info</Th>}
                 <Th align="right">Actions</Th>
               </Tr>
             </Thead>
@@ -431,6 +433,11 @@ export default function Versions() {
                   <Td className="text-muted">
                     {formatDateTime(version.created_at, settings)}
                   </Td>
+                  {application?.info_url_key && (
+                    <Td className="max-w-[220px]">
+                      <InfoLink url={version.info_url} />
+                    </Td>
+                  )}
                   <Td align="right">
                     <div className="flex justify-end space-x-2">
                       <Button
@@ -460,7 +467,7 @@ export default function Versions() {
               ))}
               {versions.length === 0 && (
                 <Tr>
-                  <Td className="text-center text-muted py-8" colSpan={3} align="center">
+                  <Td className="text-center text-muted py-8" colSpan={application?.info_url_key ? 4 : 3} align="center">
                     No versions found. Create one to get started.
                   </Td>
                 </Tr>
