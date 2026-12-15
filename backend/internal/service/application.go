@@ -199,7 +199,8 @@ func (s *applicationService) Create(ctx context.Context, orgPublicID uuid.UUID, 
 		}
 		deploymentRequirements = util.ConvertDeploymentRequirementsToMap(req.DeploymentRequirements)
 	}
-	if err := checkRequirementsSave(nil, dimGroup, req.VersionRequirements, req.DeploymentRequirements, req.ShadingKey); err != nil {
+	keys := repository.MetadataKeySettings{ShadingKey: req.ShadingKey, LinkageKey: req.LinkageKey}
+	if err := checkRequirementsSave(nil, dimGroup, req.VersionRequirements, req.DeploymentRequirements, keys); err != nil {
 		return nil, "", err
 	}
 
@@ -208,7 +209,7 @@ func (s *applicationService) Create(ctx context.Context, orgPublicID uuid.UUID, 
 		return nil, "", err
 	}
 
-	app, err := s.repo.Create(ctx, name, appGroup.ID, dimGroup.ID, versionRequirements, deploymentRequirements, req.AllowForcedDeploys, deref(req.ShadingKey), ExampleStepSequence(), dryRun)
+	app, err := s.repo.Create(ctx, name, appGroup.ID, dimGroup.ID, versionRequirements, deploymentRequirements, req.AllowForcedDeploys, keys, ExampleStepSequence(), dryRun)
 	if err != nil {
 		return nil, "", err
 	}
@@ -249,7 +250,8 @@ func (s *applicationService) Update(ctx context.Context, publicID uuid.UUID, org
 		versionRequirements = util.ConvertVersionRequirementsToMap(req.VersionRequirements)
 	}
 
-	if req.DeploymentRequirements != nil || req.VersionRequirements != nil || req.ShadingKey != nil {
+	keys := repository.MetadataKeySettings{ShadingKey: req.ShadingKey, LinkageKey: req.LinkageKey}
+	if req.DeploymentRequirements != nil || req.VersionRequirements != nil || keys.ShadingKey != nil || keys.LinkageKey != nil {
 		existing, err := s.repo.GetByPublicID(ctx, publicID, appGroup.ID)
 		if err != nil {
 			return nil, "", err
@@ -260,12 +262,12 @@ func (s *applicationService) Update(ctx context.Context, publicID uuid.UUID, org
 			}
 			deploymentRequirements = util.ConvertDeploymentRequirementsToMap(req.DeploymentRequirements)
 		}
-		if err := checkRequirementsSave(existing, existing.Edges.Dimensiongroup, req.VersionRequirements, req.DeploymentRequirements, req.ShadingKey); err != nil {
+		if err := checkRequirementsSave(existing, existing.Edges.Dimensiongroup, req.VersionRequirements, req.DeploymentRequirements, keys); err != nil {
 			return nil, "", err
 		}
 	}
 
-	app, err := s.repo.Update(ctx, publicID, name, versionRequirements, deploymentRequirements, req.AllowForcedDeploys, req.ShadingKey, appGroup.ID, ifMatch, dryRun)
+	app, err := s.repo.Update(ctx, publicID, name, versionRequirements, deploymentRequirements, req.AllowForcedDeploys, keys, appGroup.ID, ifMatch, dryRun)
 	if err != nil {
 		return nil, "", err
 	}
@@ -387,6 +389,7 @@ func (s *applicationService) toDetailDTO(ctx context.Context, app *ent.Applicati
 		DeploymentRequirements:  util.ConvertMapToDeploymentRequirements(app.DeploymentRequirements),
 		AllowForcedDeploys:      app.AllowForcedDeploys,
 		ShadingKey:              deref(app.ShadingKey),
+		LinkageKey:              deref(app.LinkageKey),
 		StepSequenceDefinition:  app.StepSequenceDefinition,
 		CurrentDeployedVersions: []dto.CurrentDeployedVersion{},
 		AvailableUpgrades:       []dto.AvailableUpgrade{},
@@ -643,15 +646,16 @@ func (e *RequirementsRefusal) Error() string {
 }
 
 // checkRequirementsSave refuses saving the given version and deployment
-// requirements and shading key (nil for one the request leaves alone) on
+// requirements and metadata key settings (nil for one the request leaves
+// alone) on
 // existing, which is nil for a new application.
 //
 // Deployment requirements must be evaluable for the version scheme the
 // application ends up with. When only the version requirements change, the
 // one thing that can break is release-only losing its semver version type.
-// The shading key must name a key the version requirements the application
-// ends up with declare.
-func checkRequirementsSave(existing *ent.Application, dimGroup *ent.DimensionGroup, versionRequirements *dto.VersionRequirements, deploymentRequirements *dto.DeploymentRequirements, shadingKey *string) error {
+// The shading key and the linkage key must each name a key the version
+// requirements the application ends up with declare.
+func checkRequirementsSave(existing *ent.Application, dimGroup *ent.DimensionGroup, versionRequirements *dto.VersionRequirements, deploymentRequirements *dto.DeploymentRequirements, keys repository.MetadataKeySettings) error {
 	changesVersionRequirements := versionRequirements != nil
 	var dimensions map[string][]string
 	if dimGroup != nil && dimGroup.Config != nil {
@@ -677,14 +681,27 @@ func checkRequirementsSave(existing *ent.Application, dimGroup *ent.DimensionGro
 	} else if versionRequirements != nil {
 		problems = validation.CheckVersionTypeChange(storedDeployment, scheme)
 	}
-	switch {
-	case shadingKey != nil:
-		problems = append(problems, validation.CheckShadingKey(*shadingKey, versionRequirements, validation.ShadingKeySet)...)
-	case changesVersionRequirements && existing != nil && existing.ShadingKey != nil:
-		problems = append(problems, validation.CheckShadingKey(*existing.ShadingKey, versionRequirements, validation.VersionRequirementsChanged)...)
+	var storedShading, storedLinkage *string
+	if existing != nil {
+		storedShading, storedLinkage = existing.ShadingKey, existing.LinkageKey
 	}
+	problems = append(problems, checkMetadataKeySetting(validation.ShadingKey, keys.ShadingKey, storedShading, versionRequirements, changesVersionRequirements)...)
+	problems = append(problems, checkMetadataKeySetting(validation.LinkageKey, keys.LinkageKey, storedLinkage, versionRequirements, changesVersionRequirements)...)
 	if len(problems) > 0 {
 		return &RequirementsRefusal{Problems: problems}
+	}
+	return nil
+}
+
+// checkMetadataKeySetting checks the setting a save leaves on the
+// application: requested when the request sets it, stored when it leaves it
+// alone but replaces the version requirements it must name a key of.
+func checkMetadataKeySetting(setting validation.MetadataKeySetting, requested, stored *string, versionRequirements *dto.VersionRequirements, changesVersionRequirements bool) []validation.RequirementProblem {
+	switch {
+	case requested != nil:
+		return validation.CheckMetadataKeySetting(setting, *requested, versionRequirements, validation.KeySet)
+	case changesVersionRequirements && stored != nil:
+		return validation.CheckMetadataKeySetting(setting, *stored, versionRequirements, validation.VersionRequirementsChanged)
 	}
 	return nil
 }

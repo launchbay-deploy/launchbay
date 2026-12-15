@@ -132,7 +132,7 @@ func registerTools(server *mcp.Server, deps Dependencies) {
 		Name:  "create_application",
 		Title: "Create an application",
 		Description: "Create an application in an application group, as the user, exactly as the Applications page in launchbay does. Needs the configure scope. " +
-			"Its deploy targets are the valid combinations of the dimension group it is given. Version requirements, deployment requirements, allow_forced_deploys and shading_key are optional; " +
+			"Its deploy targets are the valid combinations of the dimension group it is given. Version requirements, deployment requirements, allow_forced_deploys, shading_key and linkage_key are optional; " +
 			"read get_guide topic deployment-requirements before writing requirements. A name the application group already has, ignoring case, is refused. " +
 			"Set dry_run to check it without creating it. It starts with an example step sequence, one step that waits a second; replace it with save_step_sequence.",
 		Annotations: additive,
@@ -141,7 +141,7 @@ func registerTools(server *mcp.Server, deps Dependencies) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:  "update_application",
 		Title: "Change an application's settings",
-		Description: "Change an application's name, version requirements, deployment requirements (its deployment rules), allow_forced_deploys or shading_key, as the user, exactly as its Settings page in launchbay does. Needs the configure scope. " +
+		Description: "Change an application's name, version requirements, deployment requirements (its deployment rules), allow_forced_deploys, shading_key or linkage_key, as the user, exactly as its Settings page in launchbay does. Needs the configure scope. " +
 			"Each one given replaces the stored one whole, and those left out are kept: to change one deployment rule, send every deployment rule, starting from what get_application returns. " +
 			"Requirements decide which versions every deploy from then on may take where. " +
 			"etag must be the one get_application returned; the update is refused when the application has changed since. " +

@@ -23,6 +23,7 @@ type toolApplicationWrite struct {
 	DeploymentRequirements map[string]any `json:"deployment_requirements"`
 	AllowForcedDeploys     bool           `json:"allow_forced_deploys"`
 	ShadingKey             string         `json:"shading_key"`
+	LinkageKey             string         `json:"linkage_key"`
 	ETag                   string         `json:"etag"`
 	DryRun                 bool           `json:"dry_run"`
 	Summary                string         `json:"summary"`
@@ -152,6 +153,27 @@ func TestMCP_Applications(t *testing.T) {
 		assert.Equal(t, "db", body["shading_key"])
 		got := callToolOK[toolApplicationWrite](t, session, "get_application", map[string]any{"application": created.Application.ID})
 		assert.Equal(t, "db", got.ShadingKey)
+	})
+
+	t.Run("the linkage key is set and read as REST does", func(t *testing.T) {
+		_, etag := f.restApplication(t, f.alpha, created.Application.ID)
+		msg := callToolErr(t, session, "update_application", map[string]any{
+			"application": created.Application.ID, "linkage_key": "git_commit", "etag": etag,
+		})
+		assert.Contains(t, msg, "the linkage key 'git_commit' is not one of the version metadata keys")
+
+		saved := callToolOK[toolApplicationWrite](t, session, "update_application", map[string]any{
+			"application": created.Application.ID, "linkage_key": "git_commit", "etag": etag,
+			"version_requirements": map[string]any{"version_metadata_requirements": []any{
+				map[string]any{"key": "db", "optional": true}, map[string]any{"key": "git_commit", "optional": true},
+			}},
+		})
+		assert.Equal(t, "git_commit", saved.LinkageKey)
+		assert.Equal(t, "db", saved.ShadingKey, "the shading key is left as it was")
+		body, _ := f.restApplication(t, f.alpha, created.Application.ID)
+		assert.Equal(t, "git_commit", body["linkage_key"])
+		got := callToolOK[toolApplicationWrite](t, session, "get_application", map[string]any{"application": created.Application.ID})
+		assert.Equal(t, "git_commit", got.LinkageKey)
 	})
 
 	t.Run("a name that is taken is refused with REST's reason", func(t *testing.T) {

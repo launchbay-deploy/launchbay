@@ -80,6 +80,11 @@ func ShadingKey(v string) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldShadingKey, v))
 }
 
+// LinkageKey applies equality check predicate on the "linkage_key" field. It's identical to LinkageKeyEQ.
+func LinkageKey(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldLinkageKey, v))
+}
+
 // AllowForcedDeploys applies equality check predicate on the "allow_forced_deploys" field. It's identical to AllowForcedDeploysEQ.
 func AllowForcedDeploys(v bool) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldAllowForcedDeploys, v))
@@ -378,6 +383,81 @@ func ShadingKeyEqualFold(v string) predicate.Application {
 // ShadingKeyContainsFold applies the ContainsFold predicate on the "shading_key" field.
 func ShadingKeyContainsFold(v string) predicate.Application {
 	return predicate.Application(sql.FieldContainsFold(FieldShadingKey, v))
+}
+
+// LinkageKeyEQ applies the EQ predicate on the "linkage_key" field.
+func LinkageKeyEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldLinkageKey, v))
+}
+
+// LinkageKeyNEQ applies the NEQ predicate on the "linkage_key" field.
+func LinkageKeyNEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldNEQ(FieldLinkageKey, v))
+}
+
+// LinkageKeyIn applies the In predicate on the "linkage_key" field.
+func LinkageKeyIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldIn(FieldLinkageKey, vs...))
+}
+
+// LinkageKeyNotIn applies the NotIn predicate on the "linkage_key" field.
+func LinkageKeyNotIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldNotIn(FieldLinkageKey, vs...))
+}
+
+// LinkageKeyGT applies the GT predicate on the "linkage_key" field.
+func LinkageKeyGT(v string) predicate.Application {
+	return predicate.Application(sql.FieldGT(FieldLinkageKey, v))
+}
+
+// LinkageKeyGTE applies the GTE predicate on the "linkage_key" field.
+func LinkageKeyGTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldGTE(FieldLinkageKey, v))
+}
+
+// LinkageKeyLT applies the LT predicate on the "linkage_key" field.
+func LinkageKeyLT(v string) predicate.Application {
+	return predicate.Application(sql.FieldLT(FieldLinkageKey, v))
+}
+
+// LinkageKeyLTE applies the LTE predicate on the "linkage_key" field.
+func LinkageKeyLTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldLTE(FieldLinkageKey, v))
+}
+
+// LinkageKeyContains applies the Contains predicate on the "linkage_key" field.
+func LinkageKeyContains(v string) predicate.Application {
+	return predicate.Application(sql.FieldContains(FieldLinkageKey, v))
+}
+
+// LinkageKeyHasPrefix applies the HasPrefix predicate on the "linkage_key" field.
+func LinkageKeyHasPrefix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasPrefix(FieldLinkageKey, v))
+}
+
+// LinkageKeyHasSuffix applies the HasSuffix predicate on the "linkage_key" field.
+func LinkageKeyHasSuffix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasSuffix(FieldLinkageKey, v))
+}
+
+// LinkageKeyIsNil applies the IsNil predicate on the "linkage_key" field.
+func LinkageKeyIsNil() predicate.Application {
+	return predicate.Application(sql.FieldIsNull(FieldLinkageKey))
+}
+
+// LinkageKeyNotNil applies the NotNil predicate on the "linkage_key" field.
+func LinkageKeyNotNil() predicate.Application {
+	return predicate.Application(sql.FieldNotNull(FieldLinkageKey))
+}
+
+// LinkageKeyEqualFold applies the EqualFold predicate on the "linkage_key" field.
+func LinkageKeyEqualFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldEqualFold(FieldLinkageKey, v))
+}
+
+// LinkageKeyContainsFold applies the ContainsFold predicate on the "linkage_key" field.
+func LinkageKeyContainsFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldContainsFold(FieldLinkageKey, v))
 }
 
 // AllowForcedDeploysEQ applies the EQ predicate on the "allow_forced_deploys" field.

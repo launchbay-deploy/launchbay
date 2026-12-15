@@ -57,6 +57,7 @@ type ReleaseTreeDetailResponseModel struct {
 	NewerReleases int                 `json:"newer_releases" doc:"How many release versions are newer than the window; 0 on the first page"`
 	NewerBefore   string              `json:"newer_before,omitempty" doc:"The before that shows the next newer release versions, for the same releases; absent when that is the first page, which takes no before"`
 	ShadingKey    string              `json:"shading_key,omitempty" doc:"The application's shading key: versions sharing a value for this version metadata key are shaded together. Absent for no shading"`
+	LinkageKey    string              `json:"linkage_key,omitempty" doc:"The application's linkage key: versions with the same value for this version metadata key are the same build. Absent for no linkage"`
 }
 
 // ReleaseTreeColumn is one dot on the release tree's baseline: a release
@@ -82,9 +83,12 @@ type ReleaseTreePreReleaseLine struct {
 
 // ReleaseTreeBuild is one version placed on the release tree.
 type ReleaseTreeBuild struct {
-	ID           uuid.UUID           `json:"id"`
-	Version      string              `json:"version"`
-	CreatedAt    time.Time           `json:"created_at"`
-	LiveOn       []map[string]string `json:"live_on" doc:"The deploy targets this version is the current version of, each as its dimension values. Only valid combinations count: a deploy in flight, a retired open value or a combination the dimension group no longer permits is not shown"`
-	ShadingValue string              `json:"shading_value,omitempty" doc:"This version's value for the shading key, a string as it is and any other value as JSON. Absent when there is no shading key or the version has no value for it, which leaves it unshaded"`
+	ID               uuid.UUID           `json:"id"`
+	Version          string              `json:"version"`
+	CreatedAt        time.Time           `json:"created_at"`
+	LiveOn           []map[string]string `json:"live_on" doc:"The deploy targets this version is the current version of, each as its dimension values. Only valid combinations count: a deploy in flight, a retired open value or a combination the dimension group no longer permits is not shown"`
+	ShadingValue     string              `json:"shading_value,omitempty" doc:"This version's value for the shading key, a string as it is and any other value as JSON. Absent when there is no shading key or the version has no value for it, which leaves it unshaded"`
+	Became           string              `json:"became,omitempty" doc:"For a pre-release version, the release version it became: the one other version sharing its value for the linkage key. It may be outside the tree's window. Absent when there is none"`
+	BuiltAs          string              `json:"built_as,omitempty" doc:"For a release version, the pre-release version it was built as: the one other version sharing its value for the linkage key. It may be outside the tree's window. Absent when there is none"`
+	LinkageConflicts []string            `json:"linkage_conflicts,omitempty" doc:"The other versions sharing this version's value for the linkage key, newest first, when that is a linkage conflict: two release versions, or three versions or more. Absent when there is none"`
 }
