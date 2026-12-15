@@ -12,8 +12,15 @@ const at = new Date('2026-12-01T00:00:00Z');
 /** Shading key values, by version. */
 const shades: Record<string, string> = { '1.4.0': '9b2d4a', '1.4.1-feat-c.5': 'c41f07' };
 
+/** Linkage, by version: 1.4.0-feat-c.3 became 1.4.0, and 1.3.9 is in a conflict. */
+const linkage: Record<string, { became?: string; built_as?: string; linkage_conflicts?: string[] }> = {
+  '1.4.0-feat-c.3': { became: '1.4.0' },
+  '1.4.0': { built_as: '1.4.0-feat-c.3' },
+  '1.3.9': { linkage_conflicts: ['1.3.8', '1.4.1-fix-login.1'] },
+};
+
 function build(version: string) {
-  return { id: `id-${version}`, version, created_at: at, live_on: [], shading_value: shades[version] };
+  return { id: `id-${version}`, version, created_at: at, live_on: [], shading_value: shades[version], ...linkage[version] };
 }
 
 function column(
@@ -53,6 +60,14 @@ describe('resolveSelection', () => {
     expect(resolveSelection(sample, '1.4.1-feat-c.5')).toMatchObject({ shade: 'c41f07' });
     expect(resolveSelection(sample, '1.4.1-feat-c.4')?.shade).toBeUndefined();
     expect(resolveSelection(sample, '1.4.1')?.shade).toBeUndefined();
+  });
+
+  it("carries the selected version's linkage", () => {
+    expect(resolveSelection(sample, '1.4.0-feat-c.3')).toMatchObject({ became: '1.4.0', conflicts: [] });
+    expect(resolveSelection(sample, '1.4.0')).toMatchObject({ builtAs: '1.4.0-feat-c.3', conflicts: [] });
+    expect(resolveSelection(sample, '1.3.9')).toMatchObject({ conflicts: ['1.3.8', '1.4.1-fix-login.1'] });
+    expect(resolveSelection(sample, '1.4.1')).toMatchObject({ conflicts: [] });
+    expect(resolveSelection(sample, '1.4.1-feat-c.4')).not.toHaveProperty('became', expect.anything());
   });
 
   it('selects nothing when the URL names no version', () => {

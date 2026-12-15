@@ -14,9 +14,11 @@ import type { ReleaseTreeDetailResponseModel } from '../generated/src/models';
 import { shadeAreas, shadeRoom, type ShadeArea } from './releaseTreeShading';
 import { BAND_BOTTOM, layoutBand, type LiveDot, type TargetBoxLayout } from './releaseTreeBand';
 import { clipLineLabel, LINE_LABEL_MAX } from './releaseTreeLabel';
+import { linkageLinks, type LinkageLink } from './releaseTreeLinkage';
 
 export type { ShadeArea, ShadeRect } from './releaseTreeShading';
 export type { TargetBoxLayout, BoxRowLayout } from './releaseTreeBand';
+export type { LinkageLink } from './releaseTreeLinkage';
 
 export const TREE_GEOMETRY = {
   /** Horizontal distance between neighbouring pre-release lines of a column. */
@@ -113,6 +115,11 @@ export interface ColumnLayout {
   pinned: boolean;
   /** The release version's shading key value; undefined when it has none. */
   shade?: string;
+  /**
+   * The other versions the release version shares its linkage key value with,
+   * when that is a linkage conflict; empty when it is not.
+   */
+  conflicts: string[];
 }
 
 export interface BuildLayout {
@@ -126,6 +133,13 @@ export interface BuildLayout {
   live: boolean;
   /** The build's shading key value; undefined when it has none. */
   shade?: string;
+  /** The release version this build became, by the linkage key; undefined when none. */
+  became?: string;
+  /**
+   * The other versions the build shares its linkage key value with, when that
+   * is a linkage conflict; empty when it is not.
+   */
+  conflicts: string[];
 }
 
 /**
@@ -201,6 +215,8 @@ export interface TreeLayout {
   stubs: StubLayout[];
   /** Shaded areas behind versions sharing a shading key value, drawn first. */
   shading: ShadeArea[];
+  /** Lines from builds to the release versions they became, both on the page. */
+  links: LinkageLink[];
   /** Where the solid baseline starts and ends, between the paging controls. */
   baselineStart: number;
   baselineEnd: number;
@@ -366,6 +382,7 @@ function layoutSpread(tree: ReleaseTreeDetailResponseModel, { expanded, minBasel
       live: releaseLiveOn.length > 0,
       pinned: column.pinned,
       shade: column.release?.shading_value || undefined,
+      conflicts: column.release?.linkage_conflicts ?? [],
     };
     columnLayouts.push(columnLayout);
     const columnLines: LineLayout[] = [];
@@ -393,6 +410,8 @@ function layoutSpread(tree: ReleaseTreeDetailResponseModel, { expanded, minBasel
           liveOn: b.live_on ?? [],
           live: (b.live_on ?? []).length > 0,
           shade: b.shading_value || undefined,
+          became: b.became || undefined,
+          conflicts: b.linkage_conflicts ?? [],
         })),
         path,
         label,
@@ -471,6 +490,7 @@ function layoutSpread(tree: ReleaseTreeDetailResponseModel, { expanded, minBasel
     gaps,
     stubs,
     shading,
+    links: linkageLinks(columnLayouts, lineLayouts, baselineY),
     baselineStart: newer ? newer.x2 : PAD,
     baselineEnd: older ? older.x1 : width - PAD,
     newer,

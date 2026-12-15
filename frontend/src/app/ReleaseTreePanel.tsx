@@ -5,7 +5,8 @@ import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDateTime } from '../utils/datetime';
 import { ValueChip } from '../components/UI/ValueChip';
 import { buttonClassName } from '../components/UI/Button';
-import { selectionChoices, type TreeSelection } from './releaseTreeSelection';
+import { resolveSelection, selectionChoices, type TreeSelection } from './releaseTreeSelection';
+import { ConflictMark } from './ReleaseTree';
 import { sortedTargets } from './releaseTreeTargets';
 import type { ColorOf } from './useValueColors';
 
@@ -13,7 +14,9 @@ import type { ColorOf } from './useValueColors';
  * The selected version under the release tree: when it was built, the base
  * release it branches from, the release version it will become, the deploy
  * targets it is live on, its value for the shading key when one is set, the
- * versions to move to next, and a way into the
+ * release it became or the build it was built as by the linkage key, the
+ * versions it is in a linkage conflict with, the versions to move to next,
+ * and a way into the
  * deploy dialog with it chosen.
  *
  * The deploy dialog is the one the application overview opens at its
@@ -36,6 +39,8 @@ export function SelectedVersionPanel({
 }) {
   const { settings } = useUserSettings();
   const choices = selectionChoices(tree, selection);
+  // A version the linkage names is pickable when the tree as loaded draws it.
+  const linked = (version: string) => <VersionLink version={version} onTree={resolveSelection(tree, version) !== undefined} onSelect={onSelect} />;
   const kind =
     selection.kind === 'pre-release'
       ? `pre-release · line ${selection.lineName || '(unnamed)'}`
@@ -56,6 +61,8 @@ export function SelectedVersionPanel({
           {selection.kind !== 'pre-release' ? '—' : (selection.baseRelease ?? <span className="font-sans text-dim-2">none, nothing released before</span>)}
         </Fact>
         <Fact term="Becomes">{selection.kind === 'pre-release' ? selection.becomes : '—'}</Fact>
+        {selection.kind === 'pre-release' && selection.became && <Fact term="Became">{linked(selection.became)}</Fact>}
+        {selection.kind === 'release' && selection.builtAs && <Fact term="Built as">{linked(selection.builtAs)}</Fact>}
         <Fact term="Deployed to" mono={false}>
           {selection.liveOn.length === 0 ? (
             <span className="text-dim-2">Not deployed</span>
@@ -77,6 +84,21 @@ export function SelectedVersionPanel({
           </Fact>
         )}
       </dl>
+
+      {selection.conflicts.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-ui border border-err-border bg-err-bg px-3 py-2 text-ui-sm text-err-text">
+          <ConflictMark />
+          <span>
+            Shares its <span className="font-mono">{tree.linkage_key}</span> value with
+          </span>
+          {selection.conflicts.map((version, i) => (
+            <span key={version} className="font-mono">
+              {linked(version)}
+              {i < selection.conflicts.length - 1 ? ',' : ''}
+            </span>
+          ))}
+        </div>
+      )}
 
       {choices.versions.length > 0 && (
         <div>
@@ -110,6 +132,29 @@ export function SelectedVersionPanel({
   );
 }
 
+/**
+ * A version named by the linkage, as a button that selects it when the tree
+ * as loaded draws it, plain text when it is on another page.
+ */
+function VersionLink({ version, onTree, onSelect }: { version: string; onTree: boolean; onSelect: (version: string) => void }) {
+  if (!onTree) {
+    return (
+      <span title="Not on this page of the tree">
+        {version}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(version)}
+      className="cursor-pointer rounded-ui p-0 font-mono text-ink underline decoration-dotted underline-offset-2 hover:decoration-solid focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      {version}
+    </button>
+  );
+}
+
 function Fact({ term, mono = true, children }: { term: string; mono?: boolean; children: ReactNode }) {
   return (
     <div>
@@ -120,7 +165,7 @@ function Fact({ term, mono = true, children }: { term: string; mono?: boolean; c
 }
 
 /** What each mark on the release tree means. */
-export function ReleaseTreeLegend({ shadingKey, start = false }: { shadingKey?: string; start?: boolean }) {
+export function ReleaseTreeLegend({ shadingKey, linkageKey, start = false }: { shadingKey?: string; linkageKey?: string; start?: boolean }) {
   return (
     <section aria-label="Legend" className="flex flex-[1_1_240px] flex-col gap-3 rounded-panel border border-line bg-panel px-5 py-[18px] text-ui text-dim">
       <h2 className="m-0 text-ui font-semibold text-ink">Reading the tree</h2>
@@ -154,6 +199,22 @@ export function ReleaseTreeLegend({ shadingKey, start = false }: { shadingKey?: 
           Shaded area: versions with the same <span className="font-mono">{shadingKey}</span> value, labelled with it. No value, no
           shading
         </LegendItem>
+      )}
+      {linkageKey && (
+        <>
+          <LegendItem
+            mark={
+              <svg width="18" height="12" viewBox="0 0 18 12">
+                <path d="M1 6 H17" stroke="var(--color-faint-2)" strokeWidth={1.5} strokeDasharray="4 4" strokeLinecap="round" />
+              </svg>
+            }
+          >
+            The build that became the release: the two versions with the same <span className="font-mono">{linkageKey}</span> value
+          </LegendItem>
+          <LegendItem mark={<ConflictMark />}>
+            Shares its <span className="font-mono">{linkageKey}</span> value with another release, or with two versions or more: not linked
+          </LegendItem>
+        </>
       )}
       <p className="m-0 text-ui-sm leading-normal text-dim-2">
         The line along the bottom is the release versions, newest on the left. Each pre-release line branches from its base release, the

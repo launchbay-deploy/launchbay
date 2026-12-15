@@ -22,6 +22,11 @@ interface SelectionBase {
   liveOn: Record<string, string>[];
   /** Its value for the shading key; undefined when it has none. */
   shade?: string;
+  /**
+   * The other versions it shares its linkage key value with, when that is a
+   * linkage conflict, newest first; empty when it is not.
+   */
+  conflicts: string[];
 }
 
 /** A pre-release version, on its pre-release line. */
@@ -39,6 +44,8 @@ export interface PreReleaseSelection extends SelectionBase {
   baseRelease?: string;
   /** The release version it will become. */
   becomes: string;
+  /** The release version it became, by the linkage key; undefined when none. */
+  became?: string;
 }
 
 /** A release version, or one differing from it only in build metadata. */
@@ -46,6 +53,8 @@ export interface ReleaseSelection extends SelectionBase {
   kind: 'release';
   id: string;
   createdAt: Date;
+  /** The pre-release version it was built as, by the linkage key; undefined when none. */
+  builtAs?: string;
 }
 
 /** A base release that was never released, with pre-release lines on it. */
@@ -59,7 +68,7 @@ export function resolveSelection(tree: ReleaseTreeDetailResponseModel, version: 
   if (!version) return undefined;
   for (const column of tree.columns ?? []) {
     if (!column.release) {
-      if (column.version === version) return { kind: 'never-released', version, dot: column.version, liveOn: [] };
+      if (column.version === version) return { kind: 'never-released', version, dot: column.version, liveOn: [], conflicts: [] };
     } else {
       const release = [column.release, ...(column.metadata_variants ?? [])].find((b) => b.version === version);
       if (release) {
@@ -71,6 +80,8 @@ export function resolveSelection(tree: ReleaseTreeDetailResponseModel, version: 
           dot: column.release.id,
           liveOn: release.live_on ?? [],
           shade: release.shading_value || undefined,
+          conflicts: release.linkage_conflicts ?? [],
+          builtAs: release.built_as || undefined,
         };
       }
     }
@@ -88,6 +99,8 @@ export function resolveSelection(tree: ReleaseTreeDetailResponseModel, version: 
           lineName: line.name,
           baseRelease: column.start ? undefined : column.version,
           becomes: line.release_version,
+          became: build.became || undefined,
+          conflicts: build.linkage_conflicts ?? [],
         };
       }
     }
