@@ -129,6 +129,26 @@ func (_u *ApplicationUpdate) ClearShadingKey() *ApplicationUpdate {
 	return _u
 }
 
+// SetLinkageKey sets the "linkage_key" field.
+func (_u *ApplicationUpdate) SetLinkageKey(v string) *ApplicationUpdate {
+	_u.mutation.SetLinkageKey(v)
+	return _u
+}
+
+// SetNillableLinkageKey sets the "linkage_key" field if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableLinkageKey(v *string) *ApplicationUpdate {
+	if v != nil {
+		_u.SetLinkageKey(*v)
+	}
+	return _u
+}
+
+// ClearLinkageKey clears the value of the "linkage_key" field.
+func (_u *ApplicationUpdate) ClearLinkageKey() *ApplicationUpdate {
+	_u.mutation.ClearLinkageKey()
+	return _u
+}
+
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
 func (_u *ApplicationUpdate) SetAllowForcedDeploys(v bool) *ApplicationUpdate {
 	_u.mutation.SetAllowForcedDeploys(v)
@@ -509,6 +529,12 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.ShadingKeyCleared() {
 		_spec.ClearField(application.FieldShadingKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.LinkageKey(); ok {
+		_spec.SetField(application.FieldLinkageKey, field.TypeString, value)
+	}
+	if _u.mutation.LinkageKeyCleared() {
+		_spec.ClearField(application.FieldLinkageKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.AllowForcedDeploys(); ok {
 		_spec.SetField(application.FieldAllowForcedDeploys, field.TypeBool, value)
@@ -970,6 +996,26 @@ func (_u *ApplicationUpdateOne) ClearShadingKey() *ApplicationUpdateOne {
 	return _u
 }
 
+// SetLinkageKey sets the "linkage_key" field.
+func (_u *ApplicationUpdateOne) SetLinkageKey(v string) *ApplicationUpdateOne {
+	_u.mutation.SetLinkageKey(v)
+	return _u
+}
+
+// SetNillableLinkageKey sets the "linkage_key" field if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableLinkageKey(v *string) *ApplicationUpdateOne {
+	if v != nil {
+		_u.SetLinkageKey(*v)
+	}
+	return _u
+}
+
+// ClearLinkageKey clears the value of the "linkage_key" field.
+func (_u *ApplicationUpdateOne) ClearLinkageKey() *ApplicationUpdateOne {
+	_u.mutation.ClearLinkageKey()
+	return _u
+}
+
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
 func (_u *ApplicationUpdateOne) SetAllowForcedDeploys(v bool) *ApplicationUpdateOne {
 	_u.mutation.SetAllowForcedDeploys(v)
@@ -1380,6 +1426,12 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	}
 	if _u.mutation.ShadingKeyCleared() {
 		_spec.ClearField(application.FieldShadingKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.LinkageKey(); ok {
+		_spec.SetField(application.FieldLinkageKey, field.TypeString, value)
+	}
+	if _u.mutation.LinkageKeyCleared() {
+		_spec.ClearField(application.FieldLinkageKey, field.TypeString)
 	}
 	if value, ok := _u.mutation.AllowForcedDeploys(); ok {
 		_spec.SetField(application.FieldAllowForcedDeploys, field.TypeBool, value)

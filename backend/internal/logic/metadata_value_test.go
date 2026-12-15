@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestShadingValue(t *testing.T) {
+func TestMetadataValue(t *testing.T) {
 	cases := []struct {
 		name     string
 		metadata map[string]interface{}
@@ -15,7 +15,7 @@ func TestShadingValue(t *testing.T) {
 		ok       bool
 	}{
 		{"string value", map[string]interface{}{"db": "9b2d4a"}, "db", "9b2d4a", true},
-		{"no shading key", map[string]interface{}{"db": "9b2d4a"}, "", "", false},
+		{"no key", map[string]interface{}{"db": "9b2d4a"}, "", "", false},
 		{"missing value", map[string]interface{}{"git_commit": "abc"}, "db", "", false},
 		{"no metadata", nil, "db", "", false},
 		{"null value", map[string]interface{}{"db": nil}, "db", "", false},
@@ -24,7 +24,7 @@ func TestShadingValue(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			value, ok := ShadingValue(c.metadata, c.key)
+			value, ok := MetadataValue(c.metadata, c.key)
 			assert.Equal(t, c.ok, ok)
 			assert.Equal(t, c.value, value)
 		})

@@ -35,6 +35,8 @@ type Application struct {
 	VersionRequirements map[string]interface{} `json:"version_requirements,omitempty"`
 	// The Shading Key: the version metadata key whose value the release tree shades versions by. One of the keys the version requirements declare; nil for no shading.
 	ShadingKey *string `json:"shading_key,omitempty"`
+	// The Linkage Key: the version metadata key whose equal values mark two versions as the same build, which the release tree links. One of the keys the version requirements declare; nil for no linkage.
+	LinkageKey *string `json:"linkage_key,omitempty"`
 	// Whether a deploy may be forced past the deployment requirements, with a reason; off by default
 	AllowForcedDeploys bool `json:"allow_forced_deploys,omitempty"`
 	// JSON structure defining requirements for deploying versions to dimension combinations
@@ -158,7 +160,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case application.FieldID, application.FieldDimensionGroupID:
 			values[i] = new(sql.NullInt64)
-		case application.FieldName, application.FieldNameKey, application.FieldShadingKey:
+		case application.FieldName, application.FieldNameKey, application.FieldShadingKey, application.FieldLinkageKey:
 			values[i] = new(sql.NullString)
 		case application.FieldPublicID:
 			values[i] = new(uuid.UUID)
@@ -231,6 +233,13 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ShadingKey = new(string)
 				*_m.ShadingKey = value.String
+			}
+		case application.FieldLinkageKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field linkage_key", values[i])
+			} else if value.Valid {
+				_m.LinkageKey = new(string)
+				*_m.LinkageKey = value.String
 			}
 		case application.FieldAllowForcedDeploys:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -357,6 +366,11 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	if v := _m.ShadingKey; v != nil {
 		builder.WriteString("shading_key=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.LinkageKey; v != nil {
+		builder.WriteString("linkage_key=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

@@ -40,8 +40,11 @@ This is an update body (`PUT .../application-groups/{app_group_id}/applications/
 | `deployment_requirements` | Kept. | **Replaces every deployment rule.** `{}` or `{ "rules": [] }` removes them all. |
 | `allow_forced_deploys` | Kept. Off for a new application. | Set. |
 | `shading_key` | Kept. None for a new application. | Set; `""` turns shading off. Must be one of the keys `version_metadata_requirements` declares, optional ones included. |
+| `linkage_key` | Kept. None for a new application. | Set; `""` turns linkage off. Must be one of the keys `version_metadata_requirements` declares, optional ones included. |
 
 `shading_key` decides nothing about deploys: it is the version metadata key the release tree on the Versions tab shades versions by, so versions sharing a value (such as a hash of the database migrations) read as one area. `version_requirements` that stop declaring the shading key are refused unless the same update changes `shading_key` too.
+
+`linkage_key` decides nothing about deploys either: it is the version metadata key whose equal values mark two versions as the same build, such as the commit they were built from. When exactly two versions share a value and one is a pre-release and the other a release, the release tree links them: the pre-release became the release. Two release versions sharing a value, or three versions or more, are flagged as a linkage conflict instead. `version_requirements` that stop declaring the linkage key are refused unless the same update changes `linkage_key` too.
 
 To change one deployment rule, read the application, change that deployment rule in the list, and send the whole list back. `null` counts as omitted. Unknown fields are refused, except inside a requirement's `config`, where keys its type does not read are ignored.
 
@@ -234,11 +237,11 @@ With `"force": { "reason": "..." }` the prod deploy goes through and is recorded
 
 `GET .../applications/{application_id}` returns the settings with an `ETag` header. `PUT` and `DELETE` on it require `If-Match` with that ETag: without it they are refused with `428`, and when the settings have changed since, with `412`; read again and reapply the change. `?dry_run=true` on `POST`, `PUT` or `DELETE` runs every check and keeps nothing.
 
-The ETag covers the name, the dimension group, the ordering rule, both requirements, `allow_forced_deploys` and `shading_key`. **It does not cover the step sequence or the target variables**, which have ETags of their own, so saving either does not make an application's ETag stale.
+The ETag covers the name, the dimension group, the ordering rule, both requirements, `allow_forced_deploys`, `shading_key` and `linkage_key`. **It does not cover the step sequence or the target variables**, which have ETags of their own, so saving either does not make an application's ETag stale.
 
 `DELETE` deletes the application and everything it owns: its versions and their artifacts (and the stored artifact files), its deploys with their steps and logs, what is live where, its open values, step sequence and target variables, and its secrets with the values launchbay stored for them. It is refused with `409`, naming them, while a deploy of it has not finished. It cannot be undone.
 
-Over MCP, `get_application` returns `version_requirements`, `deployment_requirements`, `allow_forced_deploys`, `shading_key` and the `etag`. `create_application` and `update_application` take the same fields, with the same omitted-means-kept convention; `update_application` and `delete_application` require the `etag`, and all three take `dry_run`. They need the `configure` scope. See [MCP](mcp.md).
+Over MCP, `get_application` returns `version_requirements`, `deployment_requirements`, `allow_forced_deploys`, `shading_key`, `linkage_key` and the `etag`. `create_application` and `update_application` take the same fields, with the same omitted-means-kept convention; `update_application` and `delete_application` require the `etag`, and all three take `dry_run`. They need the `configure` scope. See [MCP](mcp.md).
 
 ## What is refused, and when
 

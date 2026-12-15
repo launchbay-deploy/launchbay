@@ -1188,6 +1188,7 @@ type ApplicationMutation struct {
 	step_sequence_definition *map[string]interface{}
 	version_requirements     *map[string]interface{}
 	shading_key              *string
+	linkage_key              *string
 	allow_forced_deploys     *bool
 	deployment_requirements  *map[string]interface{}
 	target_variables         *[]targetvar.TargetVariable
@@ -1626,6 +1627,55 @@ func (m *ApplicationMutation) ShadingKeyCleared() bool {
 func (m *ApplicationMutation) ResetShadingKey() {
 	m.shading_key = nil
 	delete(m.clearedFields, application.FieldShadingKey)
+}
+
+// SetLinkageKey sets the "linkage_key" field.
+func (m *ApplicationMutation) SetLinkageKey(s string) {
+	m.linkage_key = &s
+}
+
+// LinkageKey returns the value of the "linkage_key" field in the mutation.
+func (m *ApplicationMutation) LinkageKey() (r string, exists bool) {
+	v := m.linkage_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLinkageKey returns the old "linkage_key" field's value of the Application entity.
+// If the Application object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApplicationMutation) OldLinkageKey(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLinkageKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLinkageKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLinkageKey: %w", err)
+	}
+	return oldValue.LinkageKey, nil
+}
+
+// ClearLinkageKey clears the value of the "linkage_key" field.
+func (m *ApplicationMutation) ClearLinkageKey() {
+	m.linkage_key = nil
+	m.clearedFields[application.FieldLinkageKey] = struct{}{}
+}
+
+// LinkageKeyCleared returns if the "linkage_key" field was cleared in this mutation.
+func (m *ApplicationMutation) LinkageKeyCleared() bool {
+	_, ok := m.clearedFields[application.FieldLinkageKey]
+	return ok
+}
+
+// ResetLinkageKey resets all changes to the "linkage_key" field.
+func (m *ApplicationMutation) ResetLinkageKey() {
+	m.linkage_key = nil
+	delete(m.clearedFields, application.FieldLinkageKey)
 }
 
 // SetAllowForcedDeploys sets the "allow_forced_deploys" field.
@@ -2215,7 +2265,7 @@ func (m *ApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.public_id != nil {
 		fields = append(fields, application.FieldPublicID)
 	}
@@ -2236,6 +2286,9 @@ func (m *ApplicationMutation) Fields() []string {
 	}
 	if m.shading_key != nil {
 		fields = append(fields, application.FieldShadingKey)
+	}
+	if m.linkage_key != nil {
+		fields = append(fields, application.FieldLinkageKey)
 	}
 	if m.allow_forced_deploys != nil {
 		fields = append(fields, application.FieldAllowForcedDeploys)
@@ -2268,6 +2321,8 @@ func (m *ApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.VersionRequirements()
 	case application.FieldShadingKey:
 		return m.ShadingKey()
+	case application.FieldLinkageKey:
+		return m.LinkageKey()
 	case application.FieldAllowForcedDeploys:
 		return m.AllowForcedDeploys()
 	case application.FieldDeploymentRequirements:
@@ -2297,6 +2352,8 @@ func (m *ApplicationMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldVersionRequirements(ctx)
 	case application.FieldShadingKey:
 		return m.OldShadingKey(ctx)
+	case application.FieldLinkageKey:
+		return m.OldLinkageKey(ctx)
 	case application.FieldAllowForcedDeploys:
 		return m.OldAllowForcedDeploys(ctx)
 	case application.FieldDeploymentRequirements:
@@ -2360,6 +2417,13 @@ func (m *ApplicationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetShadingKey(v)
+		return nil
+	case application.FieldLinkageKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLinkageKey(v)
 		return nil
 	case application.FieldAllowForcedDeploys:
 		v, ok := value.(bool)
@@ -2427,6 +2491,9 @@ func (m *ApplicationMutation) ClearedFields() []string {
 	if m.FieldCleared(application.FieldShadingKey) {
 		fields = append(fields, application.FieldShadingKey)
 	}
+	if m.FieldCleared(application.FieldLinkageKey) {
+		fields = append(fields, application.FieldLinkageKey)
+	}
 	if m.FieldCleared(application.FieldDeploymentRequirements) {
 		fields = append(fields, application.FieldDeploymentRequirements)
 	}
@@ -2458,6 +2525,9 @@ func (m *ApplicationMutation) ClearField(name string) error {
 		return nil
 	case application.FieldShadingKey:
 		m.ClearShadingKey()
+		return nil
+	case application.FieldLinkageKey:
+		m.ClearLinkageKey()
 		return nil
 	case application.FieldDeploymentRequirements:
 		m.ClearDeploymentRequirements()
@@ -2493,6 +2563,9 @@ func (m *ApplicationMutation) ResetField(name string) error {
 		return nil
 	case application.FieldShadingKey:
 		m.ResetShadingKey()
+		return nil
+	case application.FieldLinkageKey:
+		m.ResetLinkageKey()
 		return nil
 	case application.FieldAllowForcedDeploys:
 		m.ResetAllowForcedDeploys()

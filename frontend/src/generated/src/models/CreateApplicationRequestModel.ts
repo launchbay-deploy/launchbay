@@ -59,6 +59,12 @@ export interface CreateApplicationRequestModel {
      */
     dimension_group_id: string;
     /**
+     * The version metadata key whose equal values mark two versions as the same build, such as the commit they were built from, which the release tree links: one of the keys version_requirements declares, optional ones included. Omit or send an empty string for no linkage.
+     * @type {string}
+     * @memberof CreateApplicationRequestModel
+     */
+    linkage_key?: string;
+    /**
      * Application name, unique within its application group ignoring case. Leading and trailing whitespace is removed.
      * @type {string}
      * @memberof CreateApplicationRequestModel
@@ -101,6 +107,7 @@ export function CreateApplicationRequestModelFromJSONTyped(json: any, ignoreDisc
         'allow_forced_deploys': json['allow_forced_deploys'] == null ? undefined : json['allow_forced_deploys'],
         'deployment_requirements': json['deployment_requirements'] == null ? undefined : DeploymentRequirementsFromJSON(json['deployment_requirements']),
         'dimension_group_id': json['dimension_group_id'],
+        'linkage_key': json['linkage_key'] == null ? undefined : json['linkage_key'],
         'name': json['name'],
         'shading_key': json['shading_key'] == null ? undefined : json['shading_key'],
         'version_requirements': json['version_requirements'] == null ? undefined : VersionRequirementsFromJSON(json['version_requirements']),
@@ -121,6 +128,7 @@ export function CreateApplicationRequestModelToJSONTyped(value?: Omit<CreateAppl
         'allow_forced_deploys': value['allow_forced_deploys'],
         'deployment_requirements': DeploymentRequirementsToJSON(value['deployment_requirements']),
         'dimension_group_id': value['dimension_group_id'],
+        'linkage_key': value['linkage_key'],
         'name': value['name'],
         'shading_key': value['shading_key'],
         'version_requirements': VersionRequirementsToJSON(value['version_requirements']),

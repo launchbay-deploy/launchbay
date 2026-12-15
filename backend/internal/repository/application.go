@@ -28,12 +28,12 @@ type ApplicationRepository interface {
 	GetByPublicIDWithGroup(ctx context.Context, publicID uuid.UUID, organizationID int) (*ent.Application, error)
 	// Create stores a new application and returns it with its dimension
 	// group; a dry run stores nothing.
-	Create(ctx context.Context, name string, applicationGroupID int, dimensionGroupID int, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, shadingKey string, stepSequenceDefinition map[string]interface{}, dryRun bool) (*ent.Application, error)
+	Create(ctx context.Context, name string, applicationGroupID int, dimensionGroupID int, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, keys MetadataKeySettings, stepSequenceDefinition map[string]interface{}, dryRun bool) (*ent.Application, error)
 	// Update and Delete lock the application and check ifMatch against its
 	// settings (ApplicationETag) before changing it; a dry run changes
-	// nothing. Update keeps the shading key when shadingKey is nil and
-	// clears it when it is empty.
-	Update(ctx context.Context, publicID uuid.UUID, name *string, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, shadingKey *string, applicationGroupID int, ifMatch string, dryRun bool) (*ent.Application, error)
+	// nothing. Update keeps each metadata key setting that keys leaves nil
+	// and clears one that is empty.
+	Update(ctx context.Context, publicID uuid.UUID, name *string, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, keys MetadataKeySettings, applicationGroupID int, ifMatch string, dryRun bool) (*ent.Application, error)
 	Delete(ctx context.Context, publicID uuid.UUID, applicationGroupID int, ifMatch string, dryRun bool) (*DeletedApplication, error)
 	ReassignDimensionGroup(ctx context.Context, publicID uuid.UUID, applicationGroupID int, dimensionGroupID int, ifMatch string, dryRun bool) (app *ent.Application, live []*ent.Deploy, err error)
 	UpdateStepSequenceDefinition(ctx context.Context, publicID uuid.UUID, applicationGroupID int, stepSequenceDefinition map[string]interface{}, ifMatch string, dryRun bool) (*ent.Application, error)
@@ -109,6 +109,21 @@ func ApplicationETag(app *ent.Application) string {
 	return precondition.ETag(applicationETagSource(app))
 }
 
+// MetadataKeySettings are an application's settings that name one of its
+// declared version metadata keys. nil leaves a setting as it is (none, on
+// create), and an empty string turns it off.
+type MetadataKeySettings struct {
+	ShadingKey *string
+	LinkageKey *string
+}
+
+func optionalString(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
 func applicationETagSource(app *ent.Application) map[string]any {
 	return map[string]any{
 		"name":                   app.Name,
@@ -117,11 +132,12 @@ func applicationETagSource(app *ent.Application) map[string]any {
 		"deploymentRequirements": app.DeploymentRequirements,
 		"allowForcedDeploys":     app.AllowForcedDeploys,
 		"shadingKey":             app.ShadingKey,
+		"linkageKey":             app.LinkageKey,
 	}
 }
 
 // Create creates a new application
-func (r *applicationRepository) Create(ctx context.Context, name string, applicationGroupID int, dimensionGroupID int, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, shadingKey string, stepSequenceDefinition map[string]interface{}, dryRun bool) (*ent.Application, error) {
+func (r *applicationRepository) Create(ctx context.Context, name string, applicationGroupID int, dimensionGroupID int, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, keys MetadataKeySettings, stepSequenceDefinition map[string]interface{}, dryRun bool) (*ent.Application, error) {
 	return inTx(ctx, r.client, dryRun, func(tx *ent.Tx) (*ent.Application, error) {
 		create := tx.Application.Create().
 			SetName(name).
@@ -144,8 +160,12 @@ func (r *applicationRepository) Create(ctx context.Context, name string, applica
 			create = create.SetAllowForcedDeploys(*allowForcedDeploys)
 		}
 
-		if shadingKey != "" {
-			create = create.SetShadingKey(shadingKey)
+		if key := optionalString(keys.ShadingKey); key != "" {
+			create = create.SetShadingKey(key)
+		}
+
+		if key := optionalString(keys.LinkageKey); key != "" {
+			create = create.SetLinkageKey(key)
 		}
 
 		app, err := create.Save(ctx)
@@ -157,7 +177,7 @@ func (r *applicationRepository) Create(ctx context.Context, name string, applica
 }
 
 // Update updates an application within an application group
-func (r *applicationRepository) Update(ctx context.Context, publicID uuid.UUID, name *string, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, shadingKey *string, applicationGroupID int, ifMatch string, dryRun bool) (*ent.Application, error) {
+func (r *applicationRepository) Update(ctx context.Context, publicID uuid.UUID, name *string, versionRequirements map[string]interface{}, deploymentRequirements map[string]interface{}, allowForcedDeploys *bool, keys MetadataKeySettings, applicationGroupID int, ifMatch string, dryRun bool) (*ent.Application, error) {
 	return inTx(ctx, r.client, dryRun, func(tx *ent.Tx) (*ent.Application, error) {
 		app, err := lockApplication(ctx, tx, publicID, applicationGroupID, ifMatch)
 		if err != nil {
@@ -182,11 +202,19 @@ func (r *applicationRepository) Update(ctx context.Context, publicID uuid.UUID, 
 			update = update.SetAllowForcedDeploys(*allowForcedDeploys)
 		}
 
-		if shadingKey != nil {
-			if *shadingKey == "" {
+		if keys.ShadingKey != nil {
+			if *keys.ShadingKey == "" {
 				update = update.ClearShadingKey()
 			} else {
-				update = update.SetShadingKey(*shadingKey)
+				update = update.SetShadingKey(*keys.ShadingKey)
+			}
+		}
+
+		if keys.LinkageKey != nil {
+			if *keys.LinkageKey == "" {
+				update = update.ClearLinkageKey()
+			} else {
+				update = update.SetLinkageKey(*keys.LinkageKey)
 			}
 		}
 

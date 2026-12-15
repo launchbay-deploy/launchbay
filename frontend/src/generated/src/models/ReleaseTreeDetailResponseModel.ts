@@ -40,6 +40,12 @@ export interface ReleaseTreeDetailResponseModel {
      */
     columns: Array<ReleaseTreeColumn> | null;
     /**
+     * The application's linkage key: versions with the same value for this version metadata key are the same build. Absent for no linkage
+     * @type {string}
+     * @memberof ReleaseTreeDetailResponseModel
+     */
+    linkage_key?: string;
+    /**
      * The before that shows the next newer release versions, for the same releases; absent when that is the first page, which takes no before
      * @type {string}
      * @memberof ReleaseTreeDetailResponseModel
@@ -93,6 +99,7 @@ export function ReleaseTreeDetailResponseModelFromJSONTyped(json: any, ignoreDis
         
         '__schema': json['$schema'] == null ? undefined : json['$schema'],
         'columns': (json['columns'] == null ? null : (json['columns'] as Array<any>).map(ReleaseTreeColumnFromJSON)),
+        'linkage_key': json['linkage_key'] == null ? undefined : json['linkage_key'],
         'newer_before': json['newer_before'] == null ? undefined : json['newer_before'],
         'newer_releases': json['newer_releases'],
         'older_before': json['older_before'] == null ? undefined : json['older_before'],
@@ -113,6 +120,7 @@ export function ReleaseTreeDetailResponseModelToJSONTyped(value?: Omit<ReleaseTr
     return {
         
         'columns': (value['columns'] == null ? null : (value['columns'] as Array<any>).map(ReleaseTreeColumnToJSON)),
+        'linkage_key': value['linkage_key'],
         'newer_before': value['newer_before'],
         'newer_releases': value['newer_releases'],
         'older_before': value['older_before'],

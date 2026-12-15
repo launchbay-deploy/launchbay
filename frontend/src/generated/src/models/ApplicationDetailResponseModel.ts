@@ -125,6 +125,12 @@ export interface ApplicationDetailResponseModel {
      */
     latest_version?: LatestVersion;
     /**
+     * The version metadata key whose equal values mark two versions as the same build, which the release tree links: one of the keys the version requirements declare; absent for no linkage
+     * @type {string}
+     * @memberof ApplicationDetailResponseModel
+     */
+    linkage_key?: string;
+    /**
      * Deploy targets a rollout has locked: it has yet to deploy to them, or is deploying to them now, and until it has finished with them, or has been stopped or ended, nothing else can
      * @type {Array<LockedTarget>}
      * @memberof ApplicationDetailResponseModel
@@ -187,6 +193,7 @@ export function ApplicationDetailResponseModelFromJSONTyped(json: any, ignoreDis
         'dimension_group_id': json['dimension_group_id'],
         'id': json['id'],
         'latest_version': json['latest_version'] == null ? undefined : LatestVersionFromJSON(json['latest_version']),
+        'linkage_key': json['linkage_key'] == null ? undefined : json['linkage_key'],
         'locked_targets': json['locked_targets'] == null ? undefined : ((json['locked_targets'] as Array<any>).map(LockedTargetFromJSON)),
         'name': json['name'],
         'shading_key': json['shading_key'] == null ? undefined : json['shading_key'],
@@ -215,6 +222,7 @@ export function ApplicationDetailResponseModelToJSONTyped(value?: Omit<Applicati
         'dimension_group_id': value['dimension_group_id'],
         'id': value['id'],
         'latest_version': LatestVersionToJSON(value['latest_version']),
+        'linkage_key': value['linkage_key'],
         'locked_targets': value['locked_targets'] == null ? undefined : ((value['locked_targets'] as Array<any>).map(LockedTargetToJSON)),
         'name': value['name'],
         'shading_key': value['shading_key'],

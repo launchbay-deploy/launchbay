@@ -46,7 +46,7 @@ func TestSatelliteJobStatusTransitions(t *testing.T) {
 	}
 
 	// Create test application
-	app, err := applicationRepo.Create(ctx, "test-app", appGroup.ID, dimGroup.ID, nil, nil, nil, "", nil, false)
+	app, err := applicationRepo.Create(ctx, "test-app", appGroup.ID, dimGroup.ID, nil, nil, nil, repository.MetadataKeySettings{}, nil, false)
 	if err != nil {
 		t.Fatalf("Failed to create application: %v", err)
 	}

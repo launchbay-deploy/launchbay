@@ -49,6 +49,10 @@ func (Application) Fields() []ent.Field {
 			Optional().
 			Nillable().
 			Comment("The Shading Key: the version metadata key whose value the release tree shades versions by. One of the keys the version requirements declare; nil for no shading."),
+		field.String("linkage_key").
+			Optional().
+			Nillable().
+			Comment("The Linkage Key: the version metadata key whose equal values mark two versions as the same build, which the release tree links. One of the keys the version requirements declare; nil for no linkage."),
 		field.Bool("allow_forced_deploys").
 			Default(false).
 			Comment("Whether a deploy may be forced past the deployment requirements, with a reason; off by default"),

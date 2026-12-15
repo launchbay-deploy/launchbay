@@ -20,6 +20,18 @@ import { mapValues } from '../runtime';
  */
 export interface ReleaseTreeBuild {
     /**
+     * For a pre-release version, the release version it became: the one other version sharing its value for the linkage key. It may be outside the tree's window. Absent when there is none
+     * @type {string}
+     * @memberof ReleaseTreeBuild
+     */
+    became?: string;
+    /**
+     * For a release version, the pre-release version it was built as: the one other version sharing its value for the linkage key. It may be outside the tree's window. Absent when there is none
+     * @type {string}
+     * @memberof ReleaseTreeBuild
+     */
+    built_as?: string;
+    /**
      * 
      * @type {Date}
      * @memberof ReleaseTreeBuild
@@ -31,6 +43,12 @@ export interface ReleaseTreeBuild {
      * @memberof ReleaseTreeBuild
      */
     id: string;
+    /**
+     * The other versions sharing this version's value for the linkage key, newest first, when that is a linkage conflict: two release versions, or three versions or more. Absent when there is none
+     * @type {Array<string>}
+     * @memberof ReleaseTreeBuild
+     */
+    linkage_conflicts?: Array<string> | null;
     /**
      * The deploy targets this version is the current version of, each as its dimension values. Only valid combinations count: a deploy in flight, a retired open value or a combination the dimension group no longer permits is not shown
      * @type {Array<{ [key: string]: string; }>}
@@ -72,8 +90,11 @@ export function ReleaseTreeBuildFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
         
+        'became': json['became'] == null ? undefined : json['became'],
+        'built_as': json['built_as'] == null ? undefined : json['built_as'],
         'created_at': (new Date(json['created_at'])),
         'id': json['id'],
+        'linkage_conflicts': json['linkage_conflicts'] == null ? undefined : json['linkage_conflicts'],
         'live_on': json['live_on'] == null ? null : json['live_on'],
         'shading_value': json['shading_value'] == null ? undefined : json['shading_value'],
         'version': json['version'],
@@ -91,8 +112,11 @@ export function ReleaseTreeBuildToJSONTyped(value?: ReleaseTreeBuild | null, ign
 
     return {
         
+        'became': value['became'],
+        'built_as': value['built_as'],
         'created_at': ((value['created_at']).toISOString()),
         'id': value['id'],
+        'linkage_conflicts': value['linkage_conflicts'],
         'live_on': value['live_on'],
         'shading_value': value['shading_value'],
         'version': value['version'],
