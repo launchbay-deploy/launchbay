@@ -7,6 +7,8 @@ import { ValueChip } from '../components/UI/ValueChip';
 import { buttonClassName } from '../components/UI/Button';
 import { resolveSelection, selectionChoices, type TreeSelection } from './releaseTreeSelection';
 import { ConflictMark } from './ReleaseTree';
+import { InfoLink } from './InfoLink';
+import { infoLink } from './infoUrl';
 import { sortedTargets } from './releaseTreeTargets';
 import type { ColorOf } from './useValueColors';
 
@@ -14,7 +16,8 @@ import type { ColorOf } from './useValueColors';
  * The selected version under the release tree: when it was built, the base
  * release it branches from, the release version it will become, the deploy
  * targets it is live on, its value for the shading key when one is set, the
- * release it became by the linkage key, the
+ * release it became by the linkage key, a link to more about it by the info
+ * URL key, the
  * versions it is in a linkage conflict with, the versions to move to next,
  * and a way into the
  * deploy dialog with it chosen.
@@ -79,6 +82,11 @@ export function SelectedVersionPanel({
             </span>
           )}
         </Fact>
+        {infoLink(selection.infoUrl) && (
+          <Fact term="Info" mono={false}>
+            <InfoLink url={selection.infoUrl} />
+          </Fact>
+        )}
         {tree.shading_key && (
           <Fact term={tree.shading_key}>
             {selection.kind === 'never-released' ? '—' : (selection.shade ?? <span className="font-sans text-dim-2">not set</span>)}

@@ -58,6 +58,8 @@ export default function ApplicationSettings() {
   const [shadingKey, setShadingKey] = useState<string>('');
   // The Linkage Key, '' for none.
   const [linkageKey, setLinkageKey] = useState<string>('');
+  // The Info URL Key, '' for none. Free text: it need not be a declared key.
+  const [infoUrlKey, setInfoUrlKey] = useState<string>('');
   // The application's dimension group, whose dimensions and values the
   // deployment rules pick from.
   const [dimensionGroupConfig, setDimensionGroupConfig] = useState<DimensionConfig | undefined>(undefined);
@@ -108,6 +110,7 @@ export default function ApplicationSettings() {
       setAllowForcedDeploys(app.allow_forced_deploys);
       setShadingKey(app.shading_key ?? '');
       setLinkageKey(app.linkage_key ?? '');
+      setInfoUrlKey(app.info_url_key ?? '');
     } catch (error: any) {
       alert('Failed to load application: ' + error.message);
     } finally {
@@ -156,6 +159,7 @@ export default function ApplicationSettings() {
           allow_forced_deploys: allowForcedDeploys,
           shading_key: shadingKey,
           linkage_key: linkageKey,
+          info_url_key: infoUrlKey.trim(),
         }
       });
 
@@ -165,6 +169,7 @@ export default function ApplicationSettings() {
       setName(updated.name);
       setShadingKey(updated.shading_key ?? '');
       setLinkageKey(updated.linkage_key ?? '');
+      setInfoUrlKey(updated.info_url_key ?? '');
       setHasChanges(false);
       setSaveStatus('success');
       setSaveMessage('Application settings saved successfully!');
@@ -374,6 +379,26 @@ export default function ApplicationSettings() {
           one pre-release and one release share a value, the release tree draws a line from the pre-release to the
           release it became. Two releases, or three versions or more, sharing a value are flagged as a conflict. It does
           not affect what may be deployed.
+        </p>
+      </div>
+
+      {/* Info URL Key */}
+      <div className="mb-8 max-w-xl">
+        <h2 className="text-ui-lg font-semibold text-ink mb-3">Info URL Key</h2>
+        <Input
+          label="Link each version to more about it by"
+          value={infoUrlKey}
+          placeholder="pr_url"
+          onChange={(e) => {
+            setInfoUrlKey(e.target.value);
+            setHasChanges(true);
+            setSaveStatus('idle');
+          }}
+        />
+        <p className="mt-1 text-ui-sm text-muted">
+          A version metadata key whose value is a web address with more about the version, such as its pull request or CI
+          run. It need not be one of the keys declared above, since not every version has one. Versions with an http or
+          https address for it link to it from the version list and the release tree; leave empty for none.
         </p>
       </div>
 
