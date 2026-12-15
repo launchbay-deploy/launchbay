@@ -14,7 +14,7 @@ import type { ColorOf } from './useValueColors';
  * The selected version under the release tree: when it was built, the base
  * release it branches from, the release version it will become, the deploy
  * targets it is live on, its value for the shading key when one is set, the
- * release it became or the build it was built as by the linkage key, the
+ * release it became by the linkage key, the
  * versions it is in a linkage conflict with, the versions to move to next,
  * and a way into the
  * deploy dialog with it chosen.
@@ -61,8 +61,9 @@ export function SelectedVersionPanel({
           {selection.kind !== 'pre-release' ? '—' : (selection.baseRelease ?? <span className="font-sans text-dim-2">none, nothing released before</span>)}
         </Fact>
         <Fact term="Becomes">{selection.kind === 'pre-release' ? selection.becomes : '—'}</Fact>
-        {selection.kind === 'pre-release' && selection.became && <Fact term="Became">{linked(selection.became)}</Fact>}
-        {selection.kind === 'release' && selection.builtAs && <Fact term="Built as">{linked(selection.builtAs)}</Fact>}
+        {tree.linkage_key && (
+          <Fact term="Became">{selection.kind === 'pre-release' && selection.became ? linked(selection.became) : '—'}</Fact>
+        )}
         <Fact term="Deployed to" mono={false}>
           {selection.liveOn.length === 0 ? (
             <span className="text-dim-2">Not deployed</span>
