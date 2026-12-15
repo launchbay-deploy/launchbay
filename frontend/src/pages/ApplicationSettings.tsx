@@ -21,7 +21,7 @@ import InvalidDeploysCleanup from '../components/InvalidDeploysCleanup';
 import { useOrganization } from '../org/OrganizationContext';
 import { useApplicationGroups } from '../contexts/ApplicationGroupsContext';
 import { useApplication } from '../app/ApplicationContext';
-import { keepShadingKey, shadingKeyOptions } from '../app/shadingKey';
+import { keepMetadataKey, metadataKeyOptions } from '../app/metadataKeySetting';
 
 export default function ApplicationSettings() {
   const { orgId, slug: orgSlug } = useOrganization();
@@ -56,6 +56,8 @@ export default function ApplicationSettings() {
   const [allowForcedDeploys, setAllowForcedDeploys] = useState<boolean>(false);
   // The Shading Key, '' for none.
   const [shadingKey, setShadingKey] = useState<string>('');
+  // The Linkage Key, '' for none.
+  const [linkageKey, setLinkageKey] = useState<string>('');
   // The application's dimension group, whose dimensions and values the
   // deployment rules pick from.
   const [dimensionGroupConfig, setDimensionGroupConfig] = useState<DimensionConfig | undefined>(undefined);
@@ -105,6 +107,7 @@ export default function ApplicationSettings() {
       setDeploymentRequirements(app.deployment_requirements);
       setAllowForcedDeploys(app.allow_forced_deploys);
       setShadingKey(app.shading_key ?? '');
+      setLinkageKey(app.linkage_key ?? '');
     } catch (error: any) {
       alert('Failed to load application: ' + error.message);
     } finally {
@@ -120,9 +123,10 @@ export default function ApplicationSettings() {
 
   const handleVersionRequirementsChange = (value: VersionRequirements) => {
     setVersionRequirements(value);
-    // Removing or renaming the shading key's metadata requirement turns
-    // shading off, saved together with the requirements.
-    setShadingKey((key) => keepShadingKey(key, value));
+    // Removing or renaming the shading or linkage key's metadata requirement
+    // turns that setting off, saved together with the requirements.
+    setShadingKey((key) => keepMetadataKey(key, value));
+    setLinkageKey((key) => keepMetadataKey(key, value));
     setHasChanges(true);
     setSaveStatus('idle');
   };
@@ -151,6 +155,7 @@ export default function ApplicationSettings() {
           deployment_requirements: deploymentRequirements,
           allow_forced_deploys: allowForcedDeploys,
           shading_key: shadingKey,
+          linkage_key: linkageKey,
         }
       });
 
@@ -159,6 +164,7 @@ export default function ApplicationSettings() {
       setApplication(updated);
       setName(updated.name);
       setShadingKey(updated.shading_key ?? '');
+      setLinkageKey(updated.linkage_key ?? '');
       setHasChanges(false);
       setSaveStatus('success');
       setSaveMessage('Application settings saved successfully!');
@@ -331,7 +337,7 @@ export default function ApplicationSettings() {
           }}
         >
           <option value="">None</option>
-          {shadingKeyOptions(versionRequirements).map((key) => (
+          {metadataKeyOptions(versionRequirements).map((key) => (
             <option key={key} value={key}>
               {key}
             </option>
@@ -341,6 +347,33 @@ export default function ApplicationSettings() {
           One of the version metadata keys declared above. On the Versions tab's release tree, versions that share a
           value for it, such as a hash of the database migrations, are shaded together; versions without a value are
           left unshaded. It does not affect what may be deployed.
+        </p>
+      </div>
+
+      {/* Linkage Key */}
+      <div className="mb-8 max-w-xl">
+        <h2 className="text-ui-lg font-semibold text-ink mb-3">Linkage Key</h2>
+        <Select
+          label="Link the same build by"
+          value={linkageKey}
+          onChange={(e) => {
+            setLinkageKey(e.target.value);
+            setHasChanges(true);
+            setSaveStatus('idle');
+          }}
+        >
+          <option value="">None</option>
+          {metadataKeyOptions(versionRequirements).map((key) => (
+            <option key={key} value={key}>
+              {key}
+            </option>
+          ))}
+        </Select>
+        <p className="mt-1 text-ui-sm text-muted">
+          One of the version metadata keys declared above, such as the commit a version was built from. When exactly
+          one pre-release and one release share a value, the release tree draws a line from the pre-release to the
+          release it became. Two releases, or three versions or more, sharing a value are flagged as a conflict. It does
+          not affect what may be deployed.
         </p>
       </div>
 
