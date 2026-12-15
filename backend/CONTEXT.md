@@ -129,6 +129,10 @@ _Avoid_: grouping key, group-by key, category
 The version metadata key an application names so that its release tree can tell which versions are the same build, such as the commit they were built from: two versions with the same value for it are the same build under two version strings. When exactly two versions share a value and one is a pre-release version and the other a release version, the pre-release *became* the release, whatever their version numbers, and the tree draws a line between them. Any other sharing of a value, two release versions or three versions or more, is a linkage conflict, which the tree flags rather than links. Two pre-release versions sharing a value are neither. One of the keys its version metadata requirements declare; none by default, which means no lines. A version without a value for it is linked to nothing.
 _Avoid_: link key, promotion, identity key
 
+**Info URL Key**:
+The version metadata key an application names whose value, for a version that has one, is a web address with more about that version, such as its pull request or build. Free text rather than one of the keys its version metadata requirements declare, since a version need not have it; none by default. Only an http or https address counts: anything else is as if the version had none.
+_Avoid_: details key, URL field, link (bare)
+
 ### Deployment requirements
 
 **Deployment Rule**:
