@@ -21,8 +21,11 @@ At this point, the version should be checked for requirements etc is visible in 
 - the server will then verify the checksum of the uploaded artifact and mark the artifact as ready to be used. If they do not match, the server will respond with an error and delete the uploaded artifact.
 
 ## Storage implementation
-- For now we will only support Google Cloud Storage. We will add S3 (and s3-compatible) support later.
-- Storage is optional. An installation turns it on with `GCS_BUCKET_NAME` (and `GCS_IMPERSONATE_SERVICE_ACCOUNT` to sign URLs as a service account; otherwise Google's default credentials). Without a bucket, or when storage cannot be initialised, the API and worker start without it: artifact records can still be read, uploading, completing an upload and deleting an artifact answer 501, and deploys get no artifact URLs.
+- Artifacts live in Google Cloud Storage, Amazon S3 or an S3-compatible store (MinIO, RustFS, Ceph, R2, ...). (Originally Google Cloud Storage only; S3 was added in #63.)
+- One setting, `ARTIFACT_BUCKET`, names the bucket as a URL: `gs://bucket` or `s3://bucket`, optionally with a folder every object is stored under (`gs://bucket/launchbay/`) and, for S3-compatible stores that need it, `?path_style=true`. The scheme picks the backend. We chose a URL over a setting per cloud because the backend, bucket and folder then travel together, and adding a backend adds a scheme rather than settings.
+- Credentials, region and endpoint come only from each cloud's standard environment: Google's default credentials (including impersonation, so Launchbay has no impersonation setting of its own) and the AWS SDK's default configuration (`AWS_REGION`, `AWS_ENDPOINT_URL_S3`, ...). The only S3 option with no standard environment variable, path-style addressing, goes on the URL. Signing links is left to each cloud's library, which for GCS signs through the IAM credentials API when it has no key.
+- Storage is optional. Without `ARTIFACT_BUCKET`, or when its bucket cannot be opened, the API and worker start without it: artifact records can still be read, uploading, completing an upload and deleting an artifact answer 501, and deploys get no artifact URLs. A malformed `ARTIFACT_BUCKET` is a configuration mistake and stops them from starting.
+- See `docs/artifact-storage.md` for setting it up.
 
 ## Upload client
 We will add a cli tool simply called "cli" which will be used to many things. For now, add the ability to upload artifacts to a version. It should take these parameters:

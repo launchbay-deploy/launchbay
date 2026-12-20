@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"launchbay/ent"
 	// Registers the schema's defaults and hooks, such as an application's
 	// name key. Every program that opens an ent client needs it.
@@ -72,23 +71,19 @@ func main() {
 
 	userRepo := repository.NewUserRepository(client)
 
-	// Initialize GCS storage for artifact access
+	// Artifact storage, for deploys' artifact download links. It is
+	// optional; only a malformed ARTIFACT_BUCKET stops the worker.
 	ctx := context.Background()
-	gcsStorage, err := storage.NewGCSStorage(ctx, cfg.GCSBucketName, cfg.GCSImpersonateServiceAccount)
-	if errors.Is(err, storage.ErrNotConfigured) {
-		logger.Info("Artifact storage is off: GCS_BUCKET_NAME is not set")
-	} else if err != nil {
-		// Continue without storage: deploys then get no artifact URLs, and
-		// everything else works.
-		logger.Error("Failed to initialize GCS storage; continuing without artifact storage", "error", err)
-		gcsStorage = nil
+	artifactBucket, err := storage.OpenOptional(ctx, cfg.ArtifactBucket)
+	if err != nil {
+		logger.Error("ARTIFACT_BUCKET is invalid", "error", err)
+		os.Exit(1)
 	}
-	// Held as an interface only when set: a nil *GCSStorage in an interface
-	// is not a nil interface.
-	var artifactURLs service.ArtifactURLSigner
-	if gcsStorage != nil {
-		artifactURLs = gcsStorage
+	if artifactBucket != nil {
+		defer artifactBucket.Close()
 	}
+	// A nil Store is a nil interface, so this is nil when storage is off.
+	var artifactURLs service.ArtifactURLSigner = artifactBucket
 
 	// Initialize NATS connection (for satellite broadcasts only)
 	if err := queue.Initialize(cfg.NATSURL); err != nil {

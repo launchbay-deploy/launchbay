@@ -24,7 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// An installation without artifact storage (no GCS_BUCKET_NAME) starts, and
+// An installation without artifact storage (no ARTIFACT_BUCKET) starts, and
 // its artifact endpoints say storage is not configured instead of failing:
 // the ones that need storage answer 501, and reading artifact records works.
 func TestArtifactsWithoutStorage(t *testing.T) {

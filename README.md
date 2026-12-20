@@ -46,6 +46,8 @@ k3d cluster, with a seeded demo organization:
   [target variables](docs/target-variables.md) and
   [deployment requirements](docs/deployment-requirements.md)
 - [Rollouts](docs/rollouts.md)
+- [Artifact storage](docs/artifact-storage.md): keeping artifacts in Google
+  Cloud Storage, S3 or an S3-compatible store
 - [MCP server](docs/mcp.md)
 - [Architecture decision records](adr/)
 

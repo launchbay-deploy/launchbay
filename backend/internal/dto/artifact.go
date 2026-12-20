@@ -39,7 +39,7 @@ type RequestArtifactUploadRequestModel struct {
 type RequestArtifactUploadResponseModel struct {
 	ID         uuid.UUID `json:"id" doc:"Artifact ID"`
 	UploadURL  string    `json:"upload_url" doc:"Presigned URL for uploading the artifact"`
-	UploadType string    `json:"upload_type" enum:"gcs" doc:"Type of upload (gcs or s3)"`
+	UploadType string    `json:"upload_type" enum:"gcs,s3" doc:"Where the upload URL points: gcs for Google Cloud Storage, s3 for S3 or an S3-compatible store. Either way, PUT the file to upload_url with Content-Type application/octet-stream."`
 }
 
 // CompleteArtifactUploadRequestModel represents the request to complete an artifact upload

@@ -204,8 +204,8 @@ jobs:
 
     services:
       # The credentials the test helpers expect, as constants rather than
-      # settings: test/e2e/testutil.go and test/integration/testutil.go both
-      # hardcode localhost:5432 and launchbay/launchbay. The helpers connect to
+      # settings: test/testdb hardcodes launchbay/launchbay on localhost, port
+      # 5432 unless TEST_POSTGRES_PORT says otherwise. The helpers connect to
       # the "postgres" database to CREATE DATABASE per test, and initdb makes
       # that one regardless of POSTGRES_DB.
       postgres:
@@ -223,6 +223,18 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
+      # The S3-compatible store the S3 artifact storage e2e test
+      # (test/e2e/artifact_s3_test.go) uses, at its default TEST_S3_ENDPOINT
+      # with its credentials. It is up long before the suite runs, after the
+      # build, so it needs no health check.
+      rustfs:
+        image: rustfs/rustfs:1.1.0
+        env:
+          RUSTFS_ACCESS_KEY: launchbay
+          RUSTFS_SECRET_KEY: launchbay
+        ports:
+          - 9400:9000
 
     steps:
       - name: Checkout code

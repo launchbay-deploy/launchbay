@@ -95,11 +95,13 @@ type Config struct {
 	Auth0JWKSURL  string `envconfig:"AUTH0_JWKS_URL" default:""`
 	Auth0Audience string `envconfig:"AUTH0_AUDIENCE" default:""`
 
-	// Google Cloud Storage configuration, for artifacts. Optional: without a
-	// bucket, artifact storage is off and the artifact endpoints say so.
-	GCSBucketName                string `envconfig:"GCS_BUCKET_NAME" default:""`
-	GCSProjectID                 string `envconfig:"GCS_PROJECT_ID" default:""`
-	GCSImpersonateServiceAccount string `envconfig:"GCS_IMPERSONATE_SERVICE_ACCOUNT" default:""`
+	// ArtifactBucket is where artifacts are stored: gs://bucket for Google
+	// Cloud Storage or s3://bucket for S3 and S3-compatible stores, with an
+	// optional folder (gs://bucket/launchbay/) and, for S3-compatible stores
+	// that need it, ?path_style=true. Credentials come from the cloud's own
+	// environment. Optional: without a bucket, artifact storage is off and
+	// the artifact endpoints say so. See storage.ParseBucketURL.
+	ArtifactBucket string `envconfig:"ARTIFACT_BUCKET" default:""`
 
 	// Secrets configuration
 	//

@@ -32,7 +32,7 @@ export interface RequestArtifactUploadResponseModel {
      */
     id: string;
     /**
-     * Type of upload (gcs or s3)
+     * Where the upload URL points: gcs for Google Cloud Storage, s3 for S3 or an S3-compatible store. Either way, PUT the file to upload_url with Content-Type application/octet-stream.
      * @type {string}
      * @memberof RequestArtifactUploadResponseModel
      */
@@ -50,7 +50,8 @@ export interface RequestArtifactUploadResponseModel {
  * @export
  */
 export const RequestArtifactUploadResponseModelUploadTypeEnum = {
-    Gcs: 'gcs'
+    Gcs: 'gcs',
+    S3: 's3'
 } as const;
 export type RequestArtifactUploadResponseModelUploadTypeEnum = typeof RequestArtifactUploadResponseModelUploadTypeEnum[keyof typeof RequestArtifactUploadResponseModelUploadTypeEnum];
 
