@@ -4180,9 +4180,10 @@
             "type": "string"
           },
           "upload_type": {
-            "description": "Type of upload (gcs or s3)",
+            "description": "Where the upload URL points: gcs for Google Cloud Storage, s3 for S3 or an S3-compatible store. Either way, PUT the file to upload_url with Content-Type application/octet-stream.",
             "enum": [
-              "gcs"
+              "gcs",
+              "s3"
             ],
             "type": "string"
           },

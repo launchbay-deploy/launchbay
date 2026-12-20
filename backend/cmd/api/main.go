@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"launchbay/ent"
 	"launchbay/ent/migrate"
 	// Registers the schema's defaults and hooks, such as an application's
@@ -195,32 +194,22 @@ func main() {
 
 	versionRepo := repository.NewVersionRepository(client)
 	deployRepo := repository.NewDeployRepository(client)
-	// Initialize GCS storage, which artifacts and deleting applications need
-	gcsStorage, err := storage.NewGCSStorage(ctx, cfg.GCSBucketName, cfg.GCSImpersonateServiceAccount)
-	if errors.Is(err, storage.ErrNotConfigured) {
-		logger.Info("Artifact storage is off: GCS_BUCKET_NAME is not set")
-	} else if err != nil {
-		// Continue without storage: artifact endpoints say it is not
-		// configured, and everything else works.
-		logger.Error("Failed to initialize GCS storage; continuing without artifact storage", "error", err)
-		gcsStorage = nil
+	// Artifact storage, which artifacts and deleting applications need. It
+	// is optional; only a malformed ARTIFACT_BUCKET stops the API.
+	artifactBucket, err := storage.OpenOptional(ctx, cfg.ArtifactBucket)
+	if err != nil {
+		logger.Error("ARTIFACT_BUCKET is invalid", "error", err)
+		os.Exit(1)
 	}
-	// Held as an interface only when set: a nil *GCSStorage in an interface
-	// is not a nil interface.
-	var artifactURLs service.ArtifactURLSigner
-	var artifactStore service.ArtifactStore
-	if gcsStorage != nil {
-		defer gcsStorage.Close()
-		artifactURLs = gcsStorage
-		artifactStore = gcsStorage
+	if artifactBucket != nil {
+		defer artifactBucket.Close()
 	}
-
-	// A deleted application's artifact objects go with it, where there is
-	// storage to delete them from.
-	var artifactObjects service.ObjectDeleter
-	if gcsStorage != nil {
-		artifactObjects = gcsStorage
-	}
+	// A nil Store is a nil interface, so each of these is nil when storage
+	// is off. A deleted application's artifact objects go with it, where
+	// there is storage to delete them from.
+	var artifactURLs service.ArtifactURLSigner = artifactBucket
+	var artifactStore service.ArtifactStore = artifactBucket
+	var artifactObjects service.ObjectDeleter = artifactBucket
 	applicationService := service.NewApplicationService(applicationRepo, applicationGroupRepo, dimensionGroupRepo, orgRepo, currentVersionRepo, versionRepo, deployRepo,
 		service.NewDeletedApplicationCleanup(secretService, artifactObjects))
 	stepSequenceService := service.NewStepSequenceService(applicationService, stepSequenceSchemaService, secretService)

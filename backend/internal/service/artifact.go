@@ -33,6 +33,9 @@ type artifactService struct {
 
 // ArtifactStore is the storage artifact uploads go to.
 type ArtifactStore interface {
+	// Backend is the kind of store, "gcs" or "s3", which an upload reports
+	// as its upload_type.
+	Backend() string
 	GeneratePresignedURL(ctx context.Context, objectPath string, contentType string) (string, error)
 	VerifyObject(ctx context.Context, objectPath string) (bool, error)
 	DeleteObject(ctx context.Context, objectPath string) error
@@ -178,7 +181,7 @@ func (s *artifactService) RequestUpload(ctx context.Context, orgPublicID uuid.UU
 	return &dto.RequestArtifactUploadResponseModel{
 		ID:         art.PublicID,
 		UploadURL:  uploadURL,
-		UploadType: "gcs",
+		UploadType: s.storage.Backend(),
 	}, nil
 }
 

@@ -11,6 +11,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"os"
 	"testing"
 	"time"
 
@@ -21,15 +22,23 @@ import (
 // container both use.
 const (
 	postgresHost     = "localhost"
-	postgresPort     = 5432
 	postgresUser     = "launchbay"
 	postgresPassword = "launchbay"
 )
 
+// postgresPort is 5432, unless TEST_POSTGRES_PORT says the local Postgres
+// listens elsewhere (docker compose's POSTGRES_PORT).
+func postgresPort() string {
+	if port := os.Getenv("TEST_POSTGRES_PORT"); port != "" {
+		return port
+	}
+	return "5432"
+}
+
 // ConnString returns a lib/pq connection string for the named database.
 func ConnString(dbName string) string {
-	return fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
-		postgresHost, postgresPort, postgresUser, postgresPassword, dbName)
+	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+		postgresHost, postgresPort(), postgresUser, postgresPassword, dbName)
 }
 
 // NewTemplate creates a database named after prefix and runs migrate against
