@@ -31,7 +31,7 @@ func newGCSStore(ctx context.Context, bucket string) (*gcsStore, error) {
 	return &gcsStore{client: client, bucket: client.Bucket(bucket)}, nil
 }
 
-func (s *gcsStore) Backend() string { return "gcs" }
+func (s *gcsStore) Backend() string { return BackendGCS }
 
 func (s *gcsStore) Close() error { return s.client.Close() }
 

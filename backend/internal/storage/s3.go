@@ -44,7 +44,7 @@ func newS3Store(ctx context.Context, bucket string, pathStyle bool) (*s3Store, e
 	return &s3Store{bucket: bucket, client: client, presign: s3.NewPresignClient(client)}, nil
 }
 
-func (s *s3Store) Backend() string { return "s3" }
+func (s *s3Store) Backend() string { return BackendS3 }
 
 func (s *s3Store) Close() error { return nil }
 

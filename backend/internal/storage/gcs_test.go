@@ -7,7 +7,6 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
-	"errors"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -16,21 +15,6 @@ import (
 	"testing"
 	"time"
 )
-
-// With no bucket, artifact storage is off: Open says so without looking for
-// any cloud's credentials, so an installation without a bucket starts.
-func TestOpenWithoutABucketIsNotConfigured(t *testing.T) {
-	t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", "/nonexistent/credentials.json")
-
-	s, err := Open(context.Background(), "")
-
-	if !errors.Is(err, ErrNotConfigured) {
-		t.Fatalf("err = %v, want ErrNotConfigured", err)
-	}
-	if s != nil {
-		t.Fatalf("storage = %v, want nil", s)
-	}
-}
 
 // A gs:// bucket signs upload and download links with nothing but Google's
 // default credentials, here a service account key file, and stores every

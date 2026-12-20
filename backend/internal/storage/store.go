@@ -13,7 +13,7 @@ import (
 // signed links, so their bytes never pass through Launchbay.
 type Store interface {
 	// Backend is the kind of store, as the API reports it in an upload's
-	// upload_type: "gcs" or "s3".
+	// upload_type: BackendGCS or BackendS3.
 	Backend() string
 	// GeneratePresignedURL signs a link a client PUTs the object to, with
 	// the given Content-Type.
@@ -25,6 +25,13 @@ type Store interface {
 	DeleteObject(ctx context.Context, objectPath string) error
 	Close() error
 }
+
+// The kinds of store, as Backend reports them and the API's upload_type
+// enum lists them.
+const (
+	BackendGCS = "gcs"
+	BackendS3  = "s3"
+)
 
 // How long signed links work: an upload starts right after it is requested,
 // and a deploy may queue for a while before it downloads.
