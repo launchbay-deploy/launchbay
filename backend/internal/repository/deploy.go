@@ -92,6 +92,11 @@ type DeployRepository interface {
 	// application's deploy targets, each with its rollout, in the order the
 	// rollouts were created and then the rollout's own.
 	LockedTargets(ctx context.Context, applicationID int) ([]*ent.RolloutTarget, error)
+	// TargetFreeze returns the deploy freeze covering the application's deploy
+	// target, as a *TargetFrozenError, or nil when none does.
+	TargetFreeze(ctx context.Context, applicationID int, targets map[string]string) (*TargetFrozenError, error)
+	// DeployFreezes returns the application's deploy freezes, oldest first.
+	DeployFreezes(ctx context.Context, applicationID int) ([]*ent.DeployFreeze, error)
 	// OpenValuesOf returns every open value recorded for the application,
 	// active or retired, by dimension.
 	OpenValuesOf(ctx context.Context, applicationID int) (map[string][]string, error)
@@ -123,6 +128,14 @@ func (r *deployRepository) LockedTargets(ctx context.Context, applicationID int)
 		WithRollout().
 		Order(ent.Asc(rollouttarget.FieldRolloutID), ent.Asc(rollouttarget.FieldPosition)).
 		All(ctx)
+}
+
+func (r *deployRepository) TargetFreeze(ctx context.Context, applicationID int, targets map[string]string) (*TargetFrozenError, error) {
+	return targetFreeze(ctx, r.client.DeployFreeze, applicationID, targets)
+}
+
+func (r *deployRepository) DeployFreezes(ctx context.Context, applicationID int) ([]*ent.DeployFreeze, error) {
+	return deployFreezesOf(ctx, r.client.DeployFreeze, applicationID)
 }
 
 // ErrRolloutTargetStarted is returned when a deploy is created for a rollout
@@ -563,6 +576,14 @@ func (r *deployRepository) Create(ctx context.Context, validatedGroup *ent.Dimen
 	}
 	if locked != nil {
 		return nil, locked
+	}
+	// Creating a deploy freeze takes the lock held here too.
+	frozen, err := targetFreeze(ctx, tx.DeployFreeze, applicationID, targets)
+	if err != nil {
+		return nil, err
+	}
+	if frozen != nil {
+		return nil, frozen
 	}
 
 	create := tx.Deploy.Create().

@@ -430,6 +430,9 @@ func (s *deployService) create(ctx context.Context, orgPublicID uuid.UUID, appGr
 	if locked, ok := repository.IsTargetLockedError(err); ok {
 		return nil, apperrors.NewValidationError("cannot deploy: " + targetLockedMessage(locked))
 	}
+	if frozen, ok := repository.IsTargetFrozenError(err); ok {
+		return nil, apperrors.NewValidationError("cannot deploy: " + targetFrozenMessage(frozen))
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -525,6 +528,18 @@ func (s *deployService) prepare(ctx context.Context, orgPublicID uuid.UUID, appG
 		}
 		// Recorded as the application's open values with the deploy.
 		openValues = checker.OpenPart(req.Targets)
+	}
+
+	// A frozen deploy target takes no deploy, whatever the version, forced or
+	// not and a rollout's as much as any other. Said before the deployment
+	// requirements, since nothing done about those would help. Checked again,
+	// under the application's lock, when the deploy is recorded.
+	frozen, err := s.repo.TargetFreeze(ctx, app.ID, req.Targets)
+	if err != nil {
+		return nil, err
+	}
+	if frozen != nil {
+		return nil, apperrors.NewValidationError("cannot deploy: " + targetFrozenMessage(frozen))
 	}
 
 	ver, err := s.versionRepo.GetByPublicID(ctx, req.VersionID, app.ID)
@@ -851,8 +866,20 @@ func (s *deployService) Preflight(ctx context.Context, orgPublicID uuid.UUID, ap
 		response.MatchedCombination = check.Combination
 	}
 
-	// A deploy target a rollout has locked refuses every deploy but that
-	// rollout's, whatever the version and forced or not.
+	// A frozen deploy target refuses every deploy, and one a rollout has
+	// locked every deploy but that rollout's, whatever the version and forced
+	// or not.
+	frozen, err := s.repo.TargetFreeze(ctx, app.ID, req.Targets)
+	if err != nil {
+		return nil, err
+	}
+	if frozen != nil {
+		message := targetFrozenMessage(frozen)
+		response.Valid = false
+		response.ValidationMessage = message
+		response.Errors = []dto.ValidationError{{Attribute: "targets", Error: message}}
+		return response, nil
+	}
 	locked, err := s.repo.TargetLock(ctx, app.ID, req.Targets, nil)
 	if err != nil {
 		return nil, err

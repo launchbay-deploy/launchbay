@@ -226,6 +226,20 @@ export default function DimensionGroupReassign({ orgId, orgSlug, appGroupId, app
             </section>
           )}
 
+          {preview && (preview.deploy_freezes?.length ?? 0) > 0 && (
+            <section>
+              <p className="font-medium mb-1">Deploy freezes that would no longer freeze all they name:</p>
+              <ul className="space-y-0.5">
+                {preview.deploy_freezes.map((f) => (
+                  <li key={f.id}>
+                    <span className="font-medium">{f.freeze_reason}</span>{' '}
+                    <span className="text-muted">— {f.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {preview && (preview.target_variables?.length ?? 0) > 0 && (
             <section>
               <p className="font-medium mb-1">Target variable entries that would match nothing it declares:</p>

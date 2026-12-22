@@ -355,6 +355,44 @@ var (
 			},
 		},
 	}
+	// DeployFreezesColumns holds the columns for the "deploy_freezes" table.
+	DeployFreezesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "public_id", Type: field.TypeUUID, Unique: true},
+		{Name: "dimensions", Type: field.TypeJSON},
+		{Name: "reason", Type: field.TypeString},
+		{Name: "created_by", Type: field.TypeString},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "application_id", Type: field.TypeInt},
+		{Name: "organization_id", Type: field.TypeInt},
+	}
+	// DeployFreezesTable holds the schema information for the "deploy_freezes" table.
+	DeployFreezesTable = &schema.Table{
+		Name:       "deploy_freezes",
+		Columns:    DeployFreezesColumns,
+		PrimaryKey: []*schema.Column{DeployFreezesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "deploy_freezes_applications_deploy_freezes",
+				Columns:    []*schema.Column{DeployFreezesColumns[6]},
+				RefColumns: []*schema.Column{ApplicationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "deploy_freezes_organizations_deploy_freezes",
+				Columns:    []*schema.Column{DeployFreezesColumns[7]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "deployfreeze_application_id",
+				Unique:  false,
+				Columns: []*schema.Column{DeployFreezesColumns[6]},
+			},
+		},
+	}
 	// DeployLogsColumns holds the columns for the "deploy_logs" table.
 	DeployLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -1309,6 +1347,7 @@ var (
 		ConnectedAppsTable,
 		ConnectionsTable,
 		DeploysTable,
+		DeployFreezesTable,
 		DeployLogsTable,
 		DeployStepsTable,
 		DimensionGroupsTable,
@@ -1358,6 +1397,8 @@ func init() {
 	DeploysTable.ForeignKeys[2].RefTable = RolloutTargetsTable
 	DeploysTable.ForeignKeys[3].RefTable = UsersTable
 	DeploysTable.ForeignKeys[4].RefTable = VersionsTable
+	DeployFreezesTable.ForeignKeys[0].RefTable = ApplicationsTable
+	DeployFreezesTable.ForeignKeys[1].RefTable = OrganizationsTable
 	DeployLogsTable.ForeignKeys[0].RefTable = DeploysTable
 	DeployStepsTable.ForeignKeys[0].RefTable = DeploysTable
 	DimensionGroupsTable.ForeignKeys[0].RefTable = OrganizationsTable

@@ -68,6 +68,7 @@ func setupRolloutFixture(t *testing.T) *rolloutFixture {
 	handler.NewRolloutHandler(rolloutService).RegisterRoutes(v1)
 	handler.NewDimensionGroupReassignHandler(service.NewDimensionGroupReassignService(orgRepo, applicationGroupRepo, applicationRepo, dimGroupRepo, deployRepo, currentVersionRepo, applicationService)).RegisterRoutes(v1)
 	handler.NewOpenValueHandler(service.NewOpenValueService(orgRepo, applicationGroupRepo, applicationRepo, currentVersionRepo, repository.NewOpenValueRepository(client))).RegisterRoutes(v1)
+	handler.NewDeployFreezeHandler(service.NewDeployFreezeService(orgRepo, applicationGroupRepo, applicationRepo, repository.NewDeployFreezeRepository(client))).RegisterRoutes(v1)
 
 	org := CreateTestOrganization(t, client)
 	CreateTestUser(t, client, org)

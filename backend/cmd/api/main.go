@@ -218,6 +218,7 @@ func main() {
 	reassignHandler := handler.NewDimensionGroupReassignHandler(reassignService)
 	invalidDeploysHandler := handler.NewInvalidDeploysHandler(service.NewInvalidDeploysService(orgRepo, applicationGroupRepo, applicationRepo, deployRepo))
 	openValueService := service.NewOpenValueService(orgRepo, applicationGroupRepo, applicationRepo, currentVersionRepo, repository.NewOpenValueRepository(client))
+	deployFreezeService := service.NewDeployFreezeService(orgRepo, applicationGroupRepo, applicationRepo, repository.NewDeployFreezeRepository(client))
 	targetVariablesService := service.NewTargetVariablesService(orgRepo, applicationGroupRepo, applicationRepo, secretService)
 	targetVariablesHandler := handler.NewTargetVariablesHandler(targetVariablesService)
 
@@ -332,6 +333,7 @@ func main() {
 		DeployLogs:       deployLogService,
 		DeployTargets:    service.NewDeployTargetService(orgRepo, applicationRepo),
 		OpenValues:       openValueService,
+		DeployFreezes:    deployFreezeService,
 		Version:          version,
 	})
 
@@ -362,6 +364,7 @@ func main() {
 		Reassign:         reassignHandler,
 		InvalidDeploys:   invalidDeploysHandler,
 		OpenValues:       handler.NewOpenValueHandler(openValueService),
+		DeployFreezes:    handler.NewDeployFreezeHandler(deployFreezeService),
 		TargetVariables:  targetVariablesHandler,
 		Version:          versionHandler,
 		Artifact:         artifactHandler,

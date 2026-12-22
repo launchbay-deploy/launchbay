@@ -8,7 +8,16 @@ import { DeployListResponseModelStatusEnum } from '../generated/src/models';
 import { StatusBadge, isLive } from '../components/UI/StatusBadge';
 import { ValueChip } from '../components/UI/ValueChip';
 import { duration, timeAgo } from '../utils/datetime';
-import { busyTargets, holdLabel, holdTitle, targetHold, type DeployLike, type TargetHold } from './deployTargets';
+import {
+  busyTargets,
+  holdLabel,
+  holdTitle,
+  NO_HOLDS,
+  targetHold,
+  type ApplicationHolds,
+  type DeployLike,
+  type TargetHold,
+} from './deployTargets';
 import { RolloutTag } from './RolloutTag';
 import { deployedBy } from './deployedBy';
 import { ForcedTag } from './ForcedTag';
@@ -37,8 +46,8 @@ interface DeploysTableProps {
    * history is the Deploys tab's job.
    */
   onDelete?: (deploy: DeployListResponseModel) => void;
-  /** The deploy targets a rollout has locked (see `lockedTargets`); none when left out. */
-  locked?: Map<string, string>;
+  /** What the application says holds its targets (see `applicationHolds`); nothing when left out. */
+  holds?: ApplicationHolds;
   /**
    * The deploys that say which targets are busy, when the rows are only some
    * of them: a filtered list can leave out the very deploy that is running on
@@ -47,9 +56,7 @@ interface DeploysTableProps {
   inFlight?: DeployLike[];
 }
 
-const NOTHING_LOCKED = new Map<string, string>();
-
-export function DeploysTable({ deploys, colorOf, basePath, empty, onDelete, locked, inFlight }: DeploysTableProps) {
+export function DeploysTable({ deploys, colorOf, basePath, empty, onDelete, holds = NO_HOLDS, inFlight }: DeploysTableProps) {
   // Worked out once for the whole table rather than per row, since every row
   // asks the same question of the same list.
   const busy = busyTargets(inFlight ?? deploys);
@@ -112,7 +119,7 @@ export function DeploysTable({ deploys, colorOf, basePath, empty, onDelete, lock
                 <DeployRowMenu
                   deploy={deploy}
                   basePath={basePath}
-                  hold={targetHold(busy, locked ?? NOTHING_LOCKED, deploy.targets ?? {})}
+                  hold={targetHold(busy, holds, deploy.targets ?? {})}
                   onDelete={onDelete}
                 />
               </Td>

@@ -48,6 +48,13 @@ import {
     LatestVersionToJSON,
     LatestVersionToJSONTyped,
 } from './LatestVersion';
+import type { DeployFreezeListResponseModel } from './DeployFreezeListResponseModel';
+import {
+    DeployFreezeListResponseModelFromJSON,
+    DeployFreezeListResponseModelFromJSONTyped,
+    DeployFreezeListResponseModelToJSON,
+    DeployFreezeListResponseModelToJSONTyped,
+} from './DeployFreezeListResponseModel';
 import type { DeploymentRequirements } from './DeploymentRequirements';
 import {
     DeploymentRequirementsFromJSON,
@@ -100,6 +107,12 @@ export interface ApplicationDetailResponseModel {
      * @memberof ApplicationDetailResponseModel
      */
     currently_executing?: Array<CurrentlyExecutingDeploy>;
+    /**
+     * The application's deploy freezes, oldest first. Nothing can be deployed to a deploy target one of them covers, forced or not, until it is lifted
+     * @type {Array<DeployFreezeListResponseModel>}
+     * @memberof ApplicationDetailResponseModel
+     */
+    deploy_freezes?: Array<DeployFreezeListResponseModel>;
     /**
      * Requirements for deploying versions to dimension combinations
      * @type {DeploymentRequirements}
@@ -195,6 +208,7 @@ export function ApplicationDetailResponseModelFromJSONTyped(json: any, ignoreDis
         'available_upgrades': json['available_upgrades'] == null ? undefined : ((json['available_upgrades'] as Array<any>).map(AvailableUpgradeFromJSON)),
         'current_deployed_versions': json['current_deployed_versions'] == null ? undefined : ((json['current_deployed_versions'] as Array<any>).map(CurrentDeployedVersionFromJSON)),
         'currently_executing': json['currently_executing'] == null ? undefined : ((json['currently_executing'] as Array<any>).map(CurrentlyExecutingDeployFromJSON)),
+        'deploy_freezes': json['deploy_freezes'] == null ? undefined : ((json['deploy_freezes'] as Array<any>).map(DeployFreezeListResponseModelFromJSON)),
         'deployment_requirements': json['deployment_requirements'] == null ? undefined : DeploymentRequirementsFromJSON(json['deployment_requirements']),
         'dimension_group_id': json['dimension_group_id'],
         'id': json['id'],
@@ -225,6 +239,7 @@ export function ApplicationDetailResponseModelToJSONTyped(value?: Omit<Applicati
         'available_upgrades': value['available_upgrades'] == null ? undefined : ((value['available_upgrades'] as Array<any>).map(AvailableUpgradeToJSON)),
         'current_deployed_versions': value['current_deployed_versions'] == null ? undefined : ((value['current_deployed_versions'] as Array<any>).map(CurrentDeployedVersionToJSON)),
         'currently_executing': value['currently_executing'] == null ? undefined : ((value['currently_executing'] as Array<any>).map(CurrentlyExecutingDeployToJSON)),
+        'deploy_freezes': value['deploy_freezes'] == null ? undefined : ((value['deploy_freezes'] as Array<any>).map(DeployFreezeListResponseModelToJSON)),
         'deployment_requirements': DeploymentRequirementsToJSON(value['deployment_requirements']),
         'dimension_group_id': value['dimension_group_id'],
         'id': value['id'],

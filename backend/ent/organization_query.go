@@ -10,6 +10,7 @@ import (
 	"launchbay/ent/applicationgroup"
 	"launchbay/ent/authorizationrequest"
 	"launchbay/ent/connection"
+	"launchbay/ent/deployfreeze"
 	"launchbay/ent/dimensiongroup"
 	"launchbay/ent/grant"
 	"launchbay/ent/openvalue"
@@ -52,6 +53,7 @@ type OrganizationQuery struct {
 	withSatellites            *SatelliteQuery
 	withOpenValues            *OpenValueQuery
 	withRollouts              *RolloutQuery
+	withDeployFreezes         *DeployFreezeQuery
 	withSatelliteJobs         *SatelliteJobQuery
 	withConnections           *ConnectionQuery
 	withStepTypeRegistries    *StepTypeRegistryQuery
@@ -270,6 +272,28 @@ func (_q *OrganizationQuery) QueryRollouts() *RolloutQuery {
 			sqlgraph.From(organization.Table, organization.FieldID, selector),
 			sqlgraph.To(rollout.Table, rollout.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, organization.RolloutsTable, organization.RolloutsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryDeployFreezes chains the current query on the "deploy_freezes" edge.
+func (_q *OrganizationQuery) QueryDeployFreezes() *DeployFreezeQuery {
+	query := (&DeployFreezeClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organization.Table, organization.FieldID, selector),
+			sqlgraph.To(deployfreeze.Table, deployfreeze.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.DeployFreezesTable, organization.DeployFreezesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -741,6 +765,7 @@ func (_q *OrganizationQuery) Clone() *OrganizationQuery {
 		withSatellites:            _q.withSatellites.Clone(),
 		withOpenValues:            _q.withOpenValues.Clone(),
 		withRollouts:              _q.withRollouts.Clone(),
+		withDeployFreezes:         _q.withDeployFreezes.Clone(),
 		withSatelliteJobs:         _q.withSatelliteJobs.Clone(),
 		withConnections:           _q.withConnections.Clone(),
 		withStepTypeRegistries:    _q.withStepTypeRegistries.Clone(),
@@ -844,6 +869,17 @@ func (_q *OrganizationQuery) WithRollouts(opts ...func(*RolloutQuery)) *Organiza
 		opt(query)
 	}
 	_q.withRollouts = query
+	return _q
+}
+
+// WithDeployFreezes tells the query-builder to eager-load the nodes that are connected to
+// the "deploy_freezes" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *OrganizationQuery) WithDeployFreezes(opts ...func(*DeployFreezeQuery)) *OrganizationQuery {
+	query := (&DeployFreezeClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withDeployFreezes = query
 	return _q
 }
 
@@ -1057,7 +1093,7 @@ func (_q *OrganizationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	var (
 		nodes       = []*Organization{}
 		_spec       = _q.querySpec()
-		loadedTypes = [20]bool{
+		loadedTypes = [21]bool{
 			_q.withUsers != nil,
 			_q.withDimensionGroups != nil,
 			_q.withApplicationgroups != nil,
@@ -1066,6 +1102,7 @@ func (_q *OrganizationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 			_q.withSatellites != nil,
 			_q.withOpenValues != nil,
 			_q.withRollouts != nil,
+			_q.withDeployFreezes != nil,
 			_q.withSatelliteJobs != nil,
 			_q.withConnections != nil,
 			_q.withStepTypeRegistries != nil,
@@ -1156,6 +1193,13 @@ func (_q *OrganizationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 		if err := _q.loadRollouts(ctx, query, nodes,
 			func(n *Organization) { n.Edges.Rollouts = []*Rollout{} },
 			func(n *Organization, e *Rollout) { n.Edges.Rollouts = append(n.Edges.Rollouts, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withDeployFreezes; query != nil {
+		if err := _q.loadDeployFreezes(ctx, query, nodes,
+			func(n *Organization) { n.Edges.DeployFreezes = []*DeployFreeze{} },
+			func(n *Organization, e *DeployFreeze) { n.Edges.DeployFreezes = append(n.Edges.DeployFreezes, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1479,6 +1523,36 @@ func (_q *OrganizationQuery) loadRollouts(ctx context.Context, query *RolloutQue
 	}
 	query.Where(predicate.Rollout(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(organization.RolloutsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.OrganizationID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "organization_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *OrganizationQuery) loadDeployFreezes(ctx context.Context, query *DeployFreezeQuery, nodes []*Organization, init func(*Organization), assign func(*Organization, *DeployFreeze)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Organization)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(deployfreeze.FieldOrganizationID)
+	}
+	query.Where(predicate.DeployFreeze(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(organization.DeployFreezesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

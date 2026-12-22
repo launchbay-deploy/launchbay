@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   busyTargets,
   holdLabel,
+  holdTitle,
   inDeclaredOrder,
   isTargetBusy,
   liveDeploysKey,
+  applicationHolds,
   lockedTargets,
   targetHold,
   targetKey,
@@ -175,6 +177,7 @@ describe('held targets', () => {
   };
   const busy = busyTargets([deploy({ environment: 'dev', region: 'eu' }, 'running')]);
   const locked = lockedTargets(application);
+  const holds = applicationHolds(application);
 
   it('reads the locks the application reports, whatever order a target writes its dimensions in', () => {
     expect(locked.get(targetKey({ region: 'eu', environment: 'prod' }))).toBe('r-1');
@@ -183,23 +186,35 @@ describe('held targets', () => {
   });
 
   it('says a locked target is held by its rollout', () => {
-    const hold = targetHold(busy, locked, { environment: 'prod', region: 'eu' });
+    const hold = targetHold(busy, holds, { environment: 'prod', region: 'eu' });
     expect(hold).toEqual({ kind: 'rollout', rolloutId: 'r-1' });
     expect(holdLabel(hold!)).toBe('In rollout');
   });
 
   it('says a target with a deploy under way is deploying', () => {
-    const hold = targetHold(busy, locked, { environment: 'dev', region: 'eu' });
+    const hold = targetHold(busy, holds, { environment: 'dev', region: 'eu' });
     expect(hold).toEqual({ kind: 'deploying' });
     expect(holdLabel(hold!)).toBe('Deploying…');
   });
 
   it('says the deploy rather than the lock when a target has both', () => {
     const both = busyTargets([deploy({ environment: 'prod', region: 'eu' }, 'pending')]);
-    expect(targetHold(both, locked, { environment: 'prod', region: 'eu' })).toEqual({ kind: 'deploying' });
+    expect(targetHold(both, holds, { environment: 'prod', region: 'eu' })).toEqual({ kind: 'deploying' });
+  });
+
+  it('says a frozen target is frozen, and why, before a rollout having it locked', () => {
+    const freeze = { id: 'f-1', dimensions: { environment: ['prod'] }, reason: 'Christmas', created_by: 'alice' };
+    const frozen = applicationHolds({ ...application, deploy_freezes: [freeze] });
+    const hold = targetHold(busy, frozen, { environment: 'prod', region: 'eu' });
+    expect(hold).toEqual({ kind: 'frozen', freeze });
+    expect(holdLabel(hold!)).toBe('Frozen');
+    expect(holdTitle(hold!)).toContain('alice: Christmas');
+    expect(targetHold(busy, frozen, { environment: 'staging', region: 'eu' })?.kind).toBe('rollout');
+    const both = busyTargets([deploy({ environment: 'prod', region: 'eu' }, 'pending')]);
+    expect(targetHold(both, frozen, { environment: 'prod', region: 'eu' })).toEqual({ kind: 'deploying' });
   });
 
   it('holds nothing else', () => {
-    expect(targetHold(busy, locked, { environment: 'prod', region: 'us' })).toBeUndefined();
+    expect(targetHold(busy, holds, { environment: 'prod', region: 'us' })).toBeUndefined();
   });
 });

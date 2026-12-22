@@ -15,6 +15,7 @@ import (
 	"launchbay/ent/connectedapp"
 	"launchbay/ent/connection"
 	"launchbay/ent/deploy"
+	"launchbay/ent/deployfreeze"
 	"launchbay/ent/deploylog"
 	"launchbay/ent/deploystep"
 	"launchbay/ent/dimensiongroup"
@@ -70,6 +71,7 @@ const (
 	TypeConnectedApp              = "ConnectedApp"
 	TypeConnection                = "Connection"
 	TypeDeploy                    = "Deploy"
+	TypeDeployFreeze              = "DeployFreeze"
 	TypeDeployLog                 = "DeployLog"
 	TypeDeployStep                = "DeployStep"
 	TypeDimensionGroup            = "DimensionGroup"
@@ -1217,6 +1219,9 @@ type ApplicationMutation struct {
 	rollouts                 map[int]struct{}
 	removedrollouts          map[int]struct{}
 	clearedrollouts          bool
+	deploy_freezes           map[int]struct{}
+	removeddeploy_freezes    map[int]struct{}
+	cleareddeploy_freezes    bool
 	done                     bool
 	oldValue                 func(context.Context) (*Application, error)
 	predicates               []predicate.Application
@@ -2281,6 +2286,60 @@ func (m *ApplicationMutation) ResetRollouts() {
 	m.removedrollouts = nil
 }
 
+// AddDeployFreezeIDs adds the "deploy_freezes" edge to the DeployFreeze entity by ids.
+func (m *ApplicationMutation) AddDeployFreezeIDs(ids ...int) {
+	if m.deploy_freezes == nil {
+		m.deploy_freezes = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.deploy_freezes[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDeployFreezes clears the "deploy_freezes" edge to the DeployFreeze entity.
+func (m *ApplicationMutation) ClearDeployFreezes() {
+	m.cleareddeploy_freezes = true
+}
+
+// DeployFreezesCleared reports if the "deploy_freezes" edge to the DeployFreeze entity was cleared.
+func (m *ApplicationMutation) DeployFreezesCleared() bool {
+	return m.cleareddeploy_freezes
+}
+
+// RemoveDeployFreezeIDs removes the "deploy_freezes" edge to the DeployFreeze entity by IDs.
+func (m *ApplicationMutation) RemoveDeployFreezeIDs(ids ...int) {
+	if m.removeddeploy_freezes == nil {
+		m.removeddeploy_freezes = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.deploy_freezes, ids[i])
+		m.removeddeploy_freezes[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDeployFreezes returns the removed IDs of the "deploy_freezes" edge to the DeployFreeze entity.
+func (m *ApplicationMutation) RemovedDeployFreezesIDs() (ids []int) {
+	for id := range m.removeddeploy_freezes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DeployFreezesIDs returns the "deploy_freezes" edge IDs in the mutation.
+func (m *ApplicationMutation) DeployFreezesIDs() (ids []int) {
+	for id := range m.deploy_freezes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDeployFreezes resets all changes to the "deploy_freezes" edge.
+func (m *ApplicationMutation) ResetDeployFreezes() {
+	m.deploy_freezes = nil
+	m.cleareddeploy_freezes = false
+	m.removeddeploy_freezes = nil
+}
+
 // Where appends a list predicates to the ApplicationMutation builder.
 func (m *ApplicationMutation) Where(ps ...predicate.Application) {
 	m.predicates = append(m.predicates, ps...)
@@ -2655,7 +2714,7 @@ func (m *ApplicationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ApplicationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.secrets != nil {
 		edges = append(edges, application.EdgeSecrets)
 	}
@@ -2679,6 +2738,9 @@ func (m *ApplicationMutation) AddedEdges() []string {
 	}
 	if m.rollouts != nil {
 		edges = append(edges, application.EdgeRollouts)
+	}
+	if m.deploy_freezes != nil {
+		edges = append(edges, application.EdgeDeployFreezes)
 	}
 	return edges
 }
@@ -2731,13 +2793,19 @@ func (m *ApplicationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case application.EdgeDeployFreezes:
+		ids := make([]ent.Value, 0, len(m.deploy_freezes))
+		for id := range m.deploy_freezes {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ApplicationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.removedsecrets != nil {
 		edges = append(edges, application.EdgeSecrets)
 	}
@@ -2755,6 +2823,9 @@ func (m *ApplicationMutation) RemovedEdges() []string {
 	}
 	if m.removedrollouts != nil {
 		edges = append(edges, application.EdgeRollouts)
+	}
+	if m.removeddeploy_freezes != nil {
+		edges = append(edges, application.EdgeDeployFreezes)
 	}
 	return edges
 }
@@ -2799,13 +2870,19 @@ func (m *ApplicationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case application.EdgeDeployFreezes:
+		ids := make([]ent.Value, 0, len(m.removeddeploy_freezes))
+		for id := range m.removeddeploy_freezes {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ApplicationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.clearedsecrets {
 		edges = append(edges, application.EdgeSecrets)
 	}
@@ -2830,6 +2907,9 @@ func (m *ApplicationMutation) ClearedEdges() []string {
 	if m.clearedrollouts {
 		edges = append(edges, application.EdgeRollouts)
 	}
+	if m.cleareddeploy_freezes {
+		edges = append(edges, application.EdgeDeployFreezes)
+	}
 	return edges
 }
 
@@ -2853,6 +2933,8 @@ func (m *ApplicationMutation) EdgeCleared(name string) bool {
 		return m.clearedopen_values
 	case application.EdgeRollouts:
 		return m.clearedrollouts
+	case application.EdgeDeployFreezes:
+		return m.cleareddeploy_freezes
 	}
 	return false
 }
@@ -2898,6 +2980,9 @@ func (m *ApplicationMutation) ResetEdge(name string) error {
 		return nil
 	case application.EdgeRollouts:
 		m.ResetRollouts()
+		return nil
+	case application.EdgeDeployFreezes:
+		m.ResetDeployFreezes()
 		return nil
 	}
 	return fmt.Errorf("unknown Application edge %s", name)
@@ -10434,6 +10519,765 @@ func (m *DeployMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Deploy edge %s", name)
 }
 
+// DeployFreezeMutation represents an operation that mutates the DeployFreeze nodes in the graph.
+type DeployFreezeMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *int
+	public_id           *uuid.UUID
+	dimensions          *map[string][]string
+	reason              *string
+	created_by          *string
+	created_at          *time.Time
+	clearedFields       map[string]struct{}
+	organization        *int
+	clearedorganization bool
+	application         *int
+	clearedapplication  bool
+	done                bool
+	oldValue            func(context.Context) (*DeployFreeze, error)
+	predicates          []predicate.DeployFreeze
+}
+
+var _ ent.Mutation = (*DeployFreezeMutation)(nil)
+
+// deployfreezeOption allows management of the mutation configuration using functional options.
+type deployfreezeOption func(*DeployFreezeMutation)
+
+// newDeployFreezeMutation creates new mutation for the DeployFreeze entity.
+func newDeployFreezeMutation(c config, op Op, opts ...deployfreezeOption) *DeployFreezeMutation {
+	m := &DeployFreezeMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDeployFreeze,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDeployFreezeID sets the ID field of the mutation.
+func withDeployFreezeID(id int) deployfreezeOption {
+	return func(m *DeployFreezeMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DeployFreeze
+		)
+		m.oldValue = func(ctx context.Context) (*DeployFreeze, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DeployFreeze.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDeployFreeze sets the old DeployFreeze of the mutation.
+func withDeployFreeze(node *DeployFreeze) deployfreezeOption {
+	return func(m *DeployFreezeMutation) {
+		m.oldValue = func(context.Context) (*DeployFreeze, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DeployFreezeMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DeployFreezeMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of DeployFreeze entities.
+func (m *DeployFreezeMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DeployFreezeMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DeployFreezeMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DeployFreeze.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetPublicID sets the "public_id" field.
+func (m *DeployFreezeMutation) SetPublicID(u uuid.UUID) {
+	m.public_id = &u
+}
+
+// PublicID returns the value of the "public_id" field in the mutation.
+func (m *DeployFreezeMutation) PublicID() (r uuid.UUID, exists bool) {
+	v := m.public_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublicID returns the old "public_id" field's value of the DeployFreeze entity.
+// If the DeployFreeze object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeployFreezeMutation) OldPublicID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublicID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublicID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublicID: %w", err)
+	}
+	return oldValue.PublicID, nil
+}
+
+// ResetPublicID resets all changes to the "public_id" field.
+func (m *DeployFreezeMutation) ResetPublicID() {
+	m.public_id = nil
+}
+
+// SetOrganizationID sets the "organization_id" field.
+func (m *DeployFreezeMutation) SetOrganizationID(i int) {
+	m.organization = &i
+}
+
+// OrganizationID returns the value of the "organization_id" field in the mutation.
+func (m *DeployFreezeMutation) OrganizationID() (r int, exists bool) {
+	v := m.organization
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrganizationID returns the old "organization_id" field's value of the DeployFreeze entity.
+// If the DeployFreeze object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeployFreezeMutation) OldOrganizationID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrganizationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrganizationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrganizationID: %w", err)
+	}
+	return oldValue.OrganizationID, nil
+}
+
+// ResetOrganizationID resets all changes to the "organization_id" field.
+func (m *DeployFreezeMutation) ResetOrganizationID() {
+	m.organization = nil
+}
+
+// SetApplicationID sets the "application_id" field.
+func (m *DeployFreezeMutation) SetApplicationID(i int) {
+	m.application = &i
+}
+
+// ApplicationID returns the value of the "application_id" field in the mutation.
+func (m *DeployFreezeMutation) ApplicationID() (r int, exists bool) {
+	v := m.application
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApplicationID returns the old "application_id" field's value of the DeployFreeze entity.
+// If the DeployFreeze object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeployFreezeMutation) OldApplicationID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApplicationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApplicationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApplicationID: %w", err)
+	}
+	return oldValue.ApplicationID, nil
+}
+
+// ResetApplicationID resets all changes to the "application_id" field.
+func (m *DeployFreezeMutation) ResetApplicationID() {
+	m.application = nil
+}
+
+// SetDimensions sets the "dimensions" field.
+func (m *DeployFreezeMutation) SetDimensions(value map[string][]string) {
+	m.dimensions = &value
+}
+
+// Dimensions returns the value of the "dimensions" field in the mutation.
+func (m *DeployFreezeMutation) Dimensions() (r map[string][]string, exists bool) {
+	v := m.dimensions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDimensions returns the old "dimensions" field's value of the DeployFreeze entity.
+// If the DeployFreeze object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeployFreezeMutation) OldDimensions(ctx context.Context) (v map[string][]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDimensions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDimensions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDimensions: %w", err)
+	}
+	return oldValue.Dimensions, nil
+}
+
+// ResetDimensions resets all changes to the "dimensions" field.
+func (m *DeployFreezeMutation) ResetDimensions() {
+	m.dimensions = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *DeployFreezeMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *DeployFreezeMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the DeployFreeze entity.
+// If the DeployFreeze object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeployFreezeMutation) OldReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *DeployFreezeMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *DeployFreezeMutation) SetCreatedBy(s string) {
+	m.created_by = &s
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *DeployFreezeMutation) CreatedBy() (r string, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the DeployFreeze entity.
+// If the DeployFreeze object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeployFreezeMutation) OldCreatedBy(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *DeployFreezeMutation) ResetCreatedBy() {
+	m.created_by = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DeployFreezeMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DeployFreezeMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DeployFreeze entity.
+// If the DeployFreeze object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeployFreezeMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DeployFreezeMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearOrganization clears the "organization" edge to the Organization entity.
+func (m *DeployFreezeMutation) ClearOrganization() {
+	m.clearedorganization = true
+	m.clearedFields[deployfreeze.FieldOrganizationID] = struct{}{}
+}
+
+// OrganizationCleared reports if the "organization" edge to the Organization entity was cleared.
+func (m *DeployFreezeMutation) OrganizationCleared() bool {
+	return m.clearedorganization
+}
+
+// OrganizationIDs returns the "organization" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OrganizationID instead. It exists only for internal usage by the builders.
+func (m *DeployFreezeMutation) OrganizationIDs() (ids []int) {
+	if id := m.organization; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOrganization resets all changes to the "organization" edge.
+func (m *DeployFreezeMutation) ResetOrganization() {
+	m.organization = nil
+	m.clearedorganization = false
+}
+
+// ClearApplication clears the "application" edge to the Application entity.
+func (m *DeployFreezeMutation) ClearApplication() {
+	m.clearedapplication = true
+	m.clearedFields[deployfreeze.FieldApplicationID] = struct{}{}
+}
+
+// ApplicationCleared reports if the "application" edge to the Application entity was cleared.
+func (m *DeployFreezeMutation) ApplicationCleared() bool {
+	return m.clearedapplication
+}
+
+// ApplicationIDs returns the "application" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ApplicationID instead. It exists only for internal usage by the builders.
+func (m *DeployFreezeMutation) ApplicationIDs() (ids []int) {
+	if id := m.application; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetApplication resets all changes to the "application" edge.
+func (m *DeployFreezeMutation) ResetApplication() {
+	m.application = nil
+	m.clearedapplication = false
+}
+
+// Where appends a list predicates to the DeployFreezeMutation builder.
+func (m *DeployFreezeMutation) Where(ps ...predicate.DeployFreeze) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DeployFreezeMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DeployFreezeMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DeployFreeze, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DeployFreezeMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DeployFreezeMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DeployFreeze).
+func (m *DeployFreezeMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DeployFreezeMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.public_id != nil {
+		fields = append(fields, deployfreeze.FieldPublicID)
+	}
+	if m.organization != nil {
+		fields = append(fields, deployfreeze.FieldOrganizationID)
+	}
+	if m.application != nil {
+		fields = append(fields, deployfreeze.FieldApplicationID)
+	}
+	if m.dimensions != nil {
+		fields = append(fields, deployfreeze.FieldDimensions)
+	}
+	if m.reason != nil {
+		fields = append(fields, deployfreeze.FieldReason)
+	}
+	if m.created_by != nil {
+		fields = append(fields, deployfreeze.FieldCreatedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, deployfreeze.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DeployFreezeMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case deployfreeze.FieldPublicID:
+		return m.PublicID()
+	case deployfreeze.FieldOrganizationID:
+		return m.OrganizationID()
+	case deployfreeze.FieldApplicationID:
+		return m.ApplicationID()
+	case deployfreeze.FieldDimensions:
+		return m.Dimensions()
+	case deployfreeze.FieldReason:
+		return m.Reason()
+	case deployfreeze.FieldCreatedBy:
+		return m.CreatedBy()
+	case deployfreeze.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DeployFreezeMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case deployfreeze.FieldPublicID:
+		return m.OldPublicID(ctx)
+	case deployfreeze.FieldOrganizationID:
+		return m.OldOrganizationID(ctx)
+	case deployfreeze.FieldApplicationID:
+		return m.OldApplicationID(ctx)
+	case deployfreeze.FieldDimensions:
+		return m.OldDimensions(ctx)
+	case deployfreeze.FieldReason:
+		return m.OldReason(ctx)
+	case deployfreeze.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case deployfreeze.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown DeployFreeze field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DeployFreezeMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case deployfreeze.FieldPublicID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublicID(v)
+		return nil
+	case deployfreeze.FieldOrganizationID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrganizationID(v)
+		return nil
+	case deployfreeze.FieldApplicationID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApplicationID(v)
+		return nil
+	case deployfreeze.FieldDimensions:
+		v, ok := value.(map[string][]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDimensions(v)
+		return nil
+	case deployfreeze.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case deployfreeze.FieldCreatedBy:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case deployfreeze.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DeployFreeze field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DeployFreezeMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DeployFreezeMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DeployFreezeMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown DeployFreeze numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DeployFreezeMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DeployFreezeMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DeployFreezeMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown DeployFreeze nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DeployFreezeMutation) ResetField(name string) error {
+	switch name {
+	case deployfreeze.FieldPublicID:
+		m.ResetPublicID()
+		return nil
+	case deployfreeze.FieldOrganizationID:
+		m.ResetOrganizationID()
+		return nil
+	case deployfreeze.FieldApplicationID:
+		m.ResetApplicationID()
+		return nil
+	case deployfreeze.FieldDimensions:
+		m.ResetDimensions()
+		return nil
+	case deployfreeze.FieldReason:
+		m.ResetReason()
+		return nil
+	case deployfreeze.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case deployfreeze.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown DeployFreeze field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DeployFreezeMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.organization != nil {
+		edges = append(edges, deployfreeze.EdgeOrganization)
+	}
+	if m.application != nil {
+		edges = append(edges, deployfreeze.EdgeApplication)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DeployFreezeMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case deployfreeze.EdgeOrganization:
+		if id := m.organization; id != nil {
+			return []ent.Value{*id}
+		}
+	case deployfreeze.EdgeApplication:
+		if id := m.application; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DeployFreezeMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DeployFreezeMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DeployFreezeMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedorganization {
+		edges = append(edges, deployfreeze.EdgeOrganization)
+	}
+	if m.clearedapplication {
+		edges = append(edges, deployfreeze.EdgeApplication)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DeployFreezeMutation) EdgeCleared(name string) bool {
+	switch name {
+	case deployfreeze.EdgeOrganization:
+		return m.clearedorganization
+	case deployfreeze.EdgeApplication:
+		return m.clearedapplication
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DeployFreezeMutation) ClearEdge(name string) error {
+	switch name {
+	case deployfreeze.EdgeOrganization:
+		m.ClearOrganization()
+		return nil
+	case deployfreeze.EdgeApplication:
+		m.ClearApplication()
+		return nil
+	}
+	return fmt.Errorf("unknown DeployFreeze unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DeployFreezeMutation) ResetEdge(name string) error {
+	switch name {
+	case deployfreeze.EdgeOrganization:
+		m.ResetOrganization()
+		return nil
+	case deployfreeze.EdgeApplication:
+		m.ResetApplication()
+		return nil
+	}
+	return fmt.Errorf("unknown DeployFreeze edge %s", name)
+}
+
 // DeployLogMutation represents an operation that mutates the DeployLog nodes in the graph.
 type DeployLogMutation struct {
 	config
@@ -16401,6 +17245,9 @@ type OrganizationMutation struct {
 	rollouts                      map[int]struct{}
 	removedrollouts               map[int]struct{}
 	clearedrollouts               bool
+	deploy_freezes                map[int]struct{}
+	removeddeploy_freezes         map[int]struct{}
+	cleareddeploy_freezes         bool
 	satellite_jobs                map[int]struct{}
 	removedsatellite_jobs         map[int]struct{}
 	clearedsatellite_jobs         bool
@@ -17084,6 +17931,60 @@ func (m *OrganizationMutation) ResetRollouts() {
 	m.rollouts = nil
 	m.clearedrollouts = false
 	m.removedrollouts = nil
+}
+
+// AddDeployFreezeIDs adds the "deploy_freezes" edge to the DeployFreeze entity by ids.
+func (m *OrganizationMutation) AddDeployFreezeIDs(ids ...int) {
+	if m.deploy_freezes == nil {
+		m.deploy_freezes = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.deploy_freezes[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDeployFreezes clears the "deploy_freezes" edge to the DeployFreeze entity.
+func (m *OrganizationMutation) ClearDeployFreezes() {
+	m.cleareddeploy_freezes = true
+}
+
+// DeployFreezesCleared reports if the "deploy_freezes" edge to the DeployFreeze entity was cleared.
+func (m *OrganizationMutation) DeployFreezesCleared() bool {
+	return m.cleareddeploy_freezes
+}
+
+// RemoveDeployFreezeIDs removes the "deploy_freezes" edge to the DeployFreeze entity by IDs.
+func (m *OrganizationMutation) RemoveDeployFreezeIDs(ids ...int) {
+	if m.removeddeploy_freezes == nil {
+		m.removeddeploy_freezes = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.deploy_freezes, ids[i])
+		m.removeddeploy_freezes[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDeployFreezes returns the removed IDs of the "deploy_freezes" edge to the DeployFreeze entity.
+func (m *OrganizationMutation) RemovedDeployFreezesIDs() (ids []int) {
+	for id := range m.removeddeploy_freezes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DeployFreezesIDs returns the "deploy_freezes" edge IDs in the mutation.
+func (m *OrganizationMutation) DeployFreezesIDs() (ids []int) {
+	for id := range m.deploy_freezes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDeployFreezes resets all changes to the "deploy_freezes" edge.
+func (m *OrganizationMutation) ResetDeployFreezes() {
+	m.deploy_freezes = nil
+	m.cleareddeploy_freezes = false
+	m.removeddeploy_freezes = nil
 }
 
 // AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by ids.
@@ -17901,7 +18802,7 @@ func (m *OrganizationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *OrganizationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 20)
+	edges := make([]string, 0, 21)
 	if m.users != nil {
 		edges = append(edges, organization.EdgeUsers)
 	}
@@ -17925,6 +18826,9 @@ func (m *OrganizationMutation) AddedEdges() []string {
 	}
 	if m.rollouts != nil {
 		edges = append(edges, organization.EdgeRollouts)
+	}
+	if m.deploy_freezes != nil {
+		edges = append(edges, organization.EdgeDeployFreezes)
 	}
 	if m.satellite_jobs != nil {
 		edges = append(edges, organization.EdgeSatelliteJobs)
@@ -18017,6 +18921,12 @@ func (m *OrganizationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case organization.EdgeDeployFreezes:
+		ids := make([]ent.Value, 0, len(m.deploy_freezes))
+		for id := range m.deploy_freezes {
+			ids = append(ids, id)
+		}
+		return ids
 	case organization.EdgeSatelliteJobs:
 		ids := make([]ent.Value, 0, len(m.satellite_jobs))
 		for id := range m.satellite_jobs {
@@ -18095,7 +19005,7 @@ func (m *OrganizationMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *OrganizationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 20)
+	edges := make([]string, 0, 21)
 	if m.removedusers != nil {
 		edges = append(edges, organization.EdgeUsers)
 	}
@@ -18119,6 +19029,9 @@ func (m *OrganizationMutation) RemovedEdges() []string {
 	}
 	if m.removedrollouts != nil {
 		edges = append(edges, organization.EdgeRollouts)
+	}
+	if m.removeddeploy_freezes != nil {
+		edges = append(edges, organization.EdgeDeployFreezes)
 	}
 	if m.removedsatellite_jobs != nil {
 		edges = append(edges, organization.EdgeSatelliteJobs)
@@ -18211,6 +19124,12 @@ func (m *OrganizationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case organization.EdgeDeployFreezes:
+		ids := make([]ent.Value, 0, len(m.removeddeploy_freezes))
+		for id := range m.removeddeploy_freezes {
+			ids = append(ids, id)
+		}
+		return ids
 	case organization.EdgeSatelliteJobs:
 		ids := make([]ent.Value, 0, len(m.removedsatellite_jobs))
 		for id := range m.removedsatellite_jobs {
@@ -18289,7 +19208,7 @@ func (m *OrganizationMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *OrganizationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 20)
+	edges := make([]string, 0, 21)
 	if m.clearedusers {
 		edges = append(edges, organization.EdgeUsers)
 	}
@@ -18313,6 +19232,9 @@ func (m *OrganizationMutation) ClearedEdges() []string {
 	}
 	if m.clearedrollouts {
 		edges = append(edges, organization.EdgeRollouts)
+	}
+	if m.cleareddeploy_freezes {
+		edges = append(edges, organization.EdgeDeployFreezes)
 	}
 	if m.clearedsatellite_jobs {
 		edges = append(edges, organization.EdgeSatelliteJobs)
@@ -18373,6 +19295,8 @@ func (m *OrganizationMutation) EdgeCleared(name string) bool {
 		return m.clearedopen_values
 	case organization.EdgeRollouts:
 		return m.clearedrollouts
+	case organization.EdgeDeployFreezes:
+		return m.cleareddeploy_freezes
 	case organization.EdgeSatelliteJobs:
 		return m.clearedsatellite_jobs
 	case organization.EdgeConnections:
@@ -18436,6 +19360,9 @@ func (m *OrganizationMutation) ResetEdge(name string) error {
 		return nil
 	case organization.EdgeRollouts:
 		m.ResetRollouts()
+		return nil
+	case organization.EdgeDeployFreezes:
+		m.ResetDeployFreezes()
 		return nil
 	case organization.EdgeSatelliteJobs:
 		m.ResetSatelliteJobs()

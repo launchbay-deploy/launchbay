@@ -90,6 +90,8 @@ func (Application) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("rollouts", Rollout.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("deploy_freezes", DeployFreeze.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

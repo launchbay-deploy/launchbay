@@ -156,8 +156,12 @@ A version metadata key whose value is the same on two versions exactly when eith
 _Avoid_: migration hash (that is one use of it), schema version
 
 **Forced Deploy**:
-A deploy that went ahead although one or more deployment requirements refused its version for its deploy target. Possible only on an application that allows forced deploys, and none does by default. It sets aside every deployment requirement, including one that cannot be evaluated, and nothing else: a deploy target that is not a valid combination, a deploy already in flight or a missing target variable still refuses it. It records who forced it, why, and which deployment rules it broke, and stays marked as forced in the deploy history.
+A deploy that went ahead although one or more deployment requirements refused its version for its deploy target. Possible only on an application that allows forced deploys, and none does by default. It sets aside every deployment requirement, including one that cannot be evaluated, and nothing else: a deploy target that is not a valid combination, a deploy freeze, a deploy already in flight or a missing target variable still refuses it. It records who forced it, why, and which deployment rules it broke, and stays marked as forced in the deploy history.
 _Avoid_: override, bypass, emergency deploy
+
+**Deploy Freeze**:
+A standing refusal of every deploy to some of an application's deploy targets, whatever the version, for as long as the freeze exists. It names the deploy targets by dimension values as a deployment rule does, or covers all of them when it names none, and records who created it, when and why. Nothing gets past it: not a forced deploy, not a rollout. It judges a deploy when the deploy is created, so one already created runs to its end. It ends only by being lifted, which deletes it, and is never edited. A deploy target can be under several, and is **frozen** until every one is lifted.
+_Avoid_: lock (that is a rollout's, and comes free by itself), block, deployment window
 
 ### Rollouts
 
@@ -174,7 +178,7 @@ What a rollout does when a deploy target's deploy fails, is cancelled, or is ref
 _Avoid_: error policy, failure strategy
 
 **Locked (a deploy target, by a rollout)**:
-Claimed by a rollout that has not finished with it, so nothing but that rollout can deploy to it: not a deploy made on its own, not another rollout, not a forced deploy. A deploy target is locked from the moment its rollout is created until that rollout's deploy to it has ended, or the rollout has ended without reaching it. So a rollout's deploy targets come free one by one as it moves on, and all the ones it has not reached come free at once when it is stopped or fails. Two rollouts on one application can run together as long as they share no deploy target. Distinct from a deploy target that merely has a deploy that has not finished.
+Claimed by a rollout that has not finished with it, so nothing but that rollout can deploy to it: not a deploy made on its own, not another rollout, not a forced deploy. A deploy target is locked from the moment its rollout is created until that rollout's deploy to it has ended, or the rollout has ended without reaching it. So a rollout's deploy targets come free one by one as it moves on, and all the ones it has not reached come free at once when it is stopped or fails. Two rollouts on one application can run together as long as they share no deploy target. Distinct from a deploy target that merely has a deploy that has not finished, and from one under a deploy freeze.
 _Avoid_: reserved, busy (that is a deploy target with an unfinished deploy), queued
 
 **Stop (a rollout)**:
@@ -277,5 +281,5 @@ A user's consent for one connected app to act as them, limited by scopes and val
 _Avoid_: authorization (that word is for roles and permissions), consent, session, token
 
 **Scope**:
-One kind of action a grant permits: `read` to look at applications, deploy targets, deploys and their configuration, `deploy` to start or cancel deploys, and `configure` to change step sequences, step types, dimension groups, deployment rules and target variables. A grant never permits more than the user it belongs to could do.
+One kind of action a grant permits: `read` to look at applications, deploy targets, deploys and their configuration, `deploy` to start or cancel deploys, and `configure` to change step sequences, step types, dimension groups, deployment rules, deploy freezes and target variables. A grant never permits more than the user it belongs to could do.
 _Avoid_: permission (that is a role's), grant type

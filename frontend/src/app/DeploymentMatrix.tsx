@@ -8,7 +8,7 @@ import type {
 import { ValueChip } from '../components/UI/ValueChip';
 import { Tag } from '../components/UI/Tag';
 import { targetKey } from './deployTargets';
-import { buildMatrix, cellStateTag, isWholeRow, type Cell } from './matrixModel';
+import { buildMatrix, cellStateTag, cellTitle, isReserved, isWholeRow, type Cell } from './matrixModel';
 import type { OpenDimensionsByTarget, OpenSummary } from './openTargets';
 
 interface DeploymentMatrixProps {
@@ -169,19 +169,23 @@ function CellBody({ cell, basePath }: { cell: Cell; basePath: string }) {
   }
 
   if (cell.state === 'open' && cell.open) {
-    return <OpenCell summary={cell.open} basePath={basePath} />;
+    return (
+      <span className="flex items-center gap-2">
+        <OpenCell summary={cell.open} basePath={basePath} />
+        {cell.frozenBy && <StateTag cell={cell} />}
+      </span>
+    );
   }
 
-  // A target a rollout has locked takes that rollout's deploy and no other,
-  // so it says so where a deploy would be offered.
-  const locked = cell.lockedBy !== undefined;
-  const state = cellStateTag(cell);
+  // A frozen target takes no deploy, and one a rollout has locked takes that
+  // rollout's and no other, so it says so where a deploy would be offered.
+  const reserved = isReserved(cell);
 
   if (cell.state === 'empty') {
     return (
       <span className="group/cell flex items-center gap-2">
         <span className="font-mono text-[12px] text-faintest">—</span>
-        {locked && state ? <Tag color={state.color}>{state.label}</Tag> : <DeployHere cell={cell} basePath={basePath} />}
+        {reserved ? <StateTag cell={cell} /> : <DeployHere cell={cell} basePath={basePath} />}
       </span>
     );
   }
@@ -202,7 +206,7 @@ function CellBody({ cell, basePath }: { cell: Cell; basePath: string }) {
       {/* "current" is left unsaid: the dot and the legend already carry it,
           and a tag on every healthy cell would bury the ones that need
           reading. */}
-      {(cell.state !== 'current' || locked) && state && <Tag color={state.color}>{state.label}</Tag>}
+      {(cell.state !== 'current' || reserved) && <StateTag cell={cell} />}
     </span>
   );
 
@@ -215,7 +219,18 @@ function CellBody({ cell, basePath }: { cell: Cell; basePath: string }) {
       ) : (
         body
       )}
-      {(cell.state === 'behind' || cell.state === 'failed') && !locked && <DeployHere cell={cell} basePath={basePath} />}
+      {(cell.state === 'behind' || cell.state === 'failed') && !reserved && <DeployHere cell={cell} basePath={basePath} />}
+    </span>
+  );
+}
+
+/** The word for a cell's state, with the reason behind it on hover. */
+function StateTag({ cell }: { cell: Cell }) {
+  const state = cellStateTag(cell);
+  if (!state) return null;
+  return (
+    <span title={cellTitle(cell)}>
+      <Tag color={state.color}>{state.label}</Tag>
     </span>
   );
 }

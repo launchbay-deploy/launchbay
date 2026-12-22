@@ -9,6 +9,7 @@ src/apis/ArtifactsApi.ts
 src/apis/AuthenticationApi.ts
 src/apis/ConnectedAppsApi.ts
 src/apis/ConnectionsApi.ts
+src/apis/DeployFreezesApi.ts
 src/apis/DeploysApi.ts
 src/apis/DimensionGroupsApi.ts
 src/apis/GitHubApi.ts
@@ -50,6 +51,7 @@ src/models/CreateAPIKeyResponseModel.ts
 src/models/CreateApplicationGroupRequestModel.ts
 src/models/CreateApplicationRequestModel.ts
 src/models/CreateConnectionRequestModel.ts
+src/models/CreateDeployFreezeRequestModel.ts
 src/models/CreateDeployOutputBody.ts
 src/models/CreateDeployRequestModel.ts
 src/models/CreateDimensionGroupRequestModel.ts
@@ -69,6 +71,8 @@ src/models/DeployCreatedByModel.ts
 src/models/DeployDetailResponseModel.ts
 src/models/DeployForceRequestModel.ts
 src/models/DeployForcedModel.ts
+src/models/DeployFreezeDetailResponseModel.ts
+src/models/DeployFreezeListResponseModel.ts
 src/models/DeployListResponseModel.ts
 src/models/DeployLogDetailResponseModel.ts
 src/models/DeployLogLineResponseModel.ts
@@ -123,6 +127,7 @@ src/models/ReassignBlockingDeploy.ts
 src/models/ReassignDimensionGroupPreviewResponseModel.ts
 src/models/ReassignDimensionGroupRequestModel.ts
 src/models/ReassignLiveVersion.ts
+src/models/ReassignStrandedFreeze.ts
 src/models/ReassignStrandedReference.ts
 src/models/ReassignStrandedRule.ts
 src/models/ReassignStrandedTargetVariable.ts

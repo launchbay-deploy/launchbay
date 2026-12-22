@@ -32,6 +32,8 @@ type Tx struct {
 	Connection *ConnectionClient
 	// Deploy is the client for interacting with the Deploy builders.
 	Deploy *DeployClient
+	// DeployFreeze is the client for interacting with the DeployFreeze builders.
+	DeployFreeze *DeployFreezeClient
 	// DeployLog is the client for interacting with the DeployLog builders.
 	DeployLog *DeployLogClient
 	// DeployStep is the client for interacting with the DeployStep builders.
@@ -222,6 +224,7 @@ func (tx *Tx) init() {
 	tx.ConnectedApp = NewConnectedAppClient(tx.config)
 	tx.Connection = NewConnectionClient(tx.config)
 	tx.Deploy = NewDeployClient(tx.config)
+	tx.DeployFreeze = NewDeployFreezeClient(tx.config)
 	tx.DeployLog = NewDeployLogClient(tx.config)
 	tx.DeployStep = NewDeployStepClient(tx.config)
 	tx.DimensionGroup = NewDimensionGroupClient(tx.config)

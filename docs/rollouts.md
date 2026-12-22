@@ -52,6 +52,7 @@ An open dimension takes any value in DNS label form, as for a deploy, including 
 - a deployment requirement refuses the version there, and the rollout does not force;
 - it already has a deploy that has not finished;
 - another rollout has it [locked](#locked-deploy-targets);
+- a [deploy freeze](deployment-requirements.md#deploy-freezes) covers it;
 - a step reads a target variable, secret or other template variable that has no value for it.
 
 **When each deploy is created**, it is checked again, as any deploy is. A rollout names its targets up front, but its deploys come into being one by one, and everything that is decided when a deploy is created is decided then: the values of its target variables, the secrets it pins, whether a deployment requirement refuses it. A target whose deploy is refused at that point is marked `refused` with the reason.
@@ -76,7 +77,7 @@ There is no default: say which.
 | `stop` | The rollout ends there, as `failed`. The targets after it are left as they were, and are `not_reached`. What `one_at_a_time` gets when `on_failure` is left out. |
 | `continue` | The rollout goes on to the next target, and ends as `failed` once it has been through them all. The only choice for `all_at_once`, where nothing is waiting on anything, and what that gets when `on_failure` is left out. |
 
-A rollout never waits for a target. Its targets are [locked](#locked-deploy-targets), so nobody else's deploy can be in its way; but anything else that refuses a deploy when its turn comes, such as a deployment requirement added since the rollout started, is a refusal, and `on_failure` decides what follows.
+A rollout never waits for a target. Its targets are [locked](#locked-deploy-targets), so nobody else's deploy can be in its way; but anything else that refuses a deploy when its turn comes, such as a deployment requirement or a deploy freeze added since the rollout started, is a refusal, and `on_failure` decides what follows.
 
 Cancelling a rollout's deploy is not stopping the rollout. The deploy ends as cancelled, which is a deploy that did not succeed, and `on_failure` decides: with `stop` the rollout ends there, with `continue` it goes on.
 

@@ -7,6 +7,7 @@ export * from './ArtifactsApi';
 export * from './AuthenticationApi';
 export * from './ConnectedAppsApi';
 export * from './ConnectionsApi';
+export * from './DeployFreezesApi';
 export * from './DeploysApi';
 export * from './DimensionGroupsApi';
 export * from './GitHubApi';

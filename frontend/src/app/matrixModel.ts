@@ -4,6 +4,7 @@ import type {
   DeploymentRefusal,
 } from '../generated/src/models';
 import { isLive } from '../components/UI/StatusBadge';
+import { freezeOf, freezeTitle, type DeployFreeze } from './deployFreezes';
 import { lockedTargets, targetKey } from './deployTargets';
 import { refusedRules } from './requirementRefusals';
 import { allOpenDimensions, emptyOpenSummary, type OpenDimensionsByTarget, type OpenSummary } from './openTargets';
@@ -62,6 +63,8 @@ export interface Cell {
    * cell's state still says what is live.
    */
   lockedBy?: string;
+  /** The deploy freeze covering this target: nothing can be deployed here until it is lifted. */
+  frozenBy?: DeployFreeze;
 }
 
 export interface MatrixModel {
@@ -299,6 +302,11 @@ export function buildMatrix({
     const cell = cells.get(key);
     if (cell && cell.state !== 'invalid') cell.lockedBy = rolloutId;
   }
+  // And what is frozen. A freeze never names an open dimension, so one
+  // covering a fixed part covers every open value there.
+  for (const cell of cells.values()) {
+    if (cell.state !== 'invalid') cell.frozenBy = freezeOf(application.deploy_freezes, cell.target);
+  }
 
   return { columnDimension, rowDimensions, columns, rows, wholeRows, cells };
 }
@@ -323,6 +331,8 @@ export interface CellTag {
  * as blanks, so neither gets a word.
  */
 export function cellStateTag(cell: Cell): CellTag | undefined {
+  // A freeze outlasts everything but a deploy already under way.
+  if (cell.frozenBy !== undefined && cell.state !== 'deploying') return FROZEN;
   // That a rollout is on its way here matters more, to someone about to
   // deploy, than how far behind the target is; a deploy already under way
   // matters more still.
@@ -344,6 +354,9 @@ export function cellStateTag(cell: Cell): CellTag | undefined {
   }
 }
 
+/** The tag of a cell a deploy freeze covers and has no deploy under way on. */
+const FROZEN: CellTag = { label: 'frozen', color: 'text-info-text' };
+
 /** The tag of a cell a rollout has locked and has no deploy under way on. */
 const IN_ROLLOUT: CellTag = { label: 'in rollout', color: 'text-info-text' };
 
@@ -351,17 +364,17 @@ const IN_ROLLOUT: CellTag = { label: 'in rollout', color: 'text-info-text' };
  * Whether a deploy of `version` to this target could be created at all.
  *
  * A combination the rules forbid is not a target, one with a deploy in
- * flight would be raced by a second, one a rollout has locked takes only that
- * rollout's deploy, forced or not, and a blocked one is refused by the
- * application's deployment requirements unless forced - the server refuses
- * all four.
+ * flight would be raced by a second, a frozen one takes none until the freeze
+ * is lifted, one a rollout has locked takes only that rollout's deploy, forced
+ * or not, and a blocked one is refused by the application's deployment
+ * requirements unless forced - the server refuses all five.
  * Nothing else is impossible, including deploying the version a target
  * already runs, which is what a redeploy is.
  */
 export function canDeploy(cell: Cell, version: string | undefined): boolean {
   if (version === undefined) return false;
   if (isBlocked(cell) && !isForcible(cell)) return false;
-  if (cell.lockedBy !== undefined) return false;
+  if (isReserved(cell)) return false;
   return cell.state !== 'invalid' && cell.state !== 'deploying';
 }
 
@@ -375,6 +388,20 @@ export function canDeploy(cell: Cell, version: string | undefined): boolean {
  */
 export function isEligible(cell: Cell, version: string | undefined): boolean {
   return canDeploy(cell, version) && !isBlocked(cell) && cell.version !== version;
+}
+
+/**
+ * Whether a freeze or a rollout's lock keeps every deploy off this target,
+ * whatever its state and the version.
+ */
+export function isReserved(cell: Cell): boolean {
+  return cell.frozenBy !== undefined || cell.lockedBy !== undefined;
+}
+
+/** Why a cell's tag says what it does, for whoever hovers it, when there is more to say. */
+export function cellTitle(cell: Cell): string | undefined {
+  if (cell.frozenBy !== undefined) return freezeTitle(cell.frozenBy);
+  return cell.refusals?.map((refusal) => refusal.message).join('\n');
 }
 
 /**

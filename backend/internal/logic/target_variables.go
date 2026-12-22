@@ -53,6 +53,14 @@ func TargetVariablesProblems(variables []targetvar.TargetVariable, config Dimens
 	return problems
 }
 
+// DimensionMatchProblems says why a match on deploy targets, other than a
+// target variable entry's, could not match what it names: an open dimension,
+// a dimension or value the group does not declare, or a dimension with no
+// values. where is what the match belongs to.
+func DimensionMatchProblems(where string, named map[string][]string, config DimensionConfig) []string {
+	return entryDimensionProblems(where, named, config)
+}
+
 // entryDimensionProblems names each open dimension an entry lists, then each
 // dimension it lists that the dimension group does not declare and each value
 // it lists that the dimension does not have, in dimension name order, then
@@ -93,7 +101,7 @@ func entryDimensionProblems(where string, named map[string][]string, config Dime
 			// A deploy target's value can never be among none, so the whole
 			// entry would silently match nothing.
 			problems = append(problems, fmt.Sprintf(
-				"%s: dimension %q lists no values, so the entry can never apply; list at least one value or leave the dimension out", where, name))
+				"%s: dimension %q lists no values, so it can never apply; list at least one value or leave the dimension out", where, name))
 		}
 	}
 	return problems

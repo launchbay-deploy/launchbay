@@ -424,6 +424,29 @@ func HasRolloutsWith(preds ...predicate.Rollout) predicate.Organization {
 	})
 }
 
+// HasDeployFreezes applies the HasEdge predicate on the "deploy_freezes" edge.
+func HasDeployFreezes() predicate.Organization {
+	return predicate.Organization(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, DeployFreezesTable, DeployFreezesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDeployFreezesWith applies the HasEdge predicate on the "deploy_freezes" edge with a given conditions (other predicates).
+func HasDeployFreezesWith(preds ...predicate.DeployFreeze) predicate.Organization {
+	return predicate.Organization(func(s *sql.Selector) {
+		step := newDeployFreezesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasSatelliteJobs applies the HasEdge predicate on the "satellite_jobs" edge.
 func HasSatelliteJobs() predicate.Organization {
 	return predicate.Organization(func(s *sql.Selector) {

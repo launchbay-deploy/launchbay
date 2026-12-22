@@ -15,6 +15,7 @@ import (
 	"launchbay/ent/connectedapp"
 	"launchbay/ent/connection"
 	"launchbay/ent/deploy"
+	"launchbay/ent/deployfreeze"
 	"launchbay/ent/deploylog"
 	"launchbay/ent/deploystep"
 	"launchbay/ent/dimensiongroup"
@@ -115,6 +116,7 @@ func checkColumn(t, c string) error {
 			connectedapp.Table:              connectedapp.ValidColumn,
 			connection.Table:                connection.ValidColumn,
 			deploy.Table:                    deploy.ValidColumn,
+			deployfreeze.Table:              deployfreeze.ValidColumn,
 			deploylog.Table:                 deploylog.ValidColumn,
 			deploystep.Table:                deploystep.ValidColumn,
 			dimensiongroup.Table:            dimensiongroup.ValidColumn,

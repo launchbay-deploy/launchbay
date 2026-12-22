@@ -1,4 +1,5 @@
 import { isLive } from '../components/UI/StatusBadge';
+import { freezeOf, freezeTitle, type DeployFreeze } from './deployFreezes';
 
 /**
  * Deploy targets, and which of them are busy.
@@ -78,36 +79,72 @@ export function lockedTargets(application: {
 }
 
 /**
- * Why a deploy target cannot take a deploy right now: one is already under
- * way on it, or a rollout has it locked. Undefined when it can.
+ * What the application itself says holds its deploy targets, apart from the
+ * deploys under way: the targets rollouts have locked, and its deploy freezes.
  */
-export type TargetHold = { kind: 'deploying' } | { kind: 'rollout'; rolloutId: string };
+export interface ApplicationHolds {
+  locked: Map<string, string>;
+  freezes: DeployFreeze[];
+}
+
+export const NO_HOLDS: ApplicationHolds = { locked: new Map(), freezes: [] };
+
+export function applicationHolds(
+  application: Parameters<typeof lockedTargets>[0] & { deploy_freezes?: DeployFreeze[] | null },
+): ApplicationHolds {
+  return { locked: lockedTargets(application), freezes: application.deploy_freezes ?? [] };
+}
 
 /**
- * What holds a target, if anything. A deploy under way is said before a lock:
- * it is the thing actually happening there.
+ * Why a deploy target cannot take a deploy right now: one is already under
+ * way on it, a deploy freeze covers it, or a rollout has it locked. Undefined
+ * when it can.
+ */
+export type TargetHold =
+  | { kind: 'deploying' }
+  | { kind: 'frozen'; freeze: DeployFreeze }
+  | { kind: 'rollout'; rolloutId: string };
+
+/**
+ * What holds a target, if anything. A deploy under way is said first: it is
+ * the thing actually happening there. A freeze is said before a lock, which
+ * comes free by itself and leaves the target frozen.
  */
 export function targetHold(
   busy: Set<string>,
-  locked: Map<string, string>,
+  holds: ApplicationHolds,
   target: Record<string, string>,
 ): TargetHold | undefined {
   const key = targetKey(target);
   if (busy.has(key)) return { kind: 'deploying' };
-  const rolloutId = locked.get(key);
+  const freeze = freezeOf(holds.freezes, target);
+  if (freeze) return { kind: 'frozen', freeze };
+  const rolloutId = holds.locked.get(key);
   return rolloutId === undefined ? undefined : { kind: 'rollout', rolloutId };
 }
 
 /** What a held target says where a deploy would otherwise be offered. */
 export function holdLabel(hold: TargetHold): string {
-  return hold.kind === 'deploying' ? 'Deploying…' : 'In rollout';
+  switch (hold.kind) {
+    case 'deploying':
+      return 'Deploying…';
+    case 'frozen':
+      return 'Frozen';
+    case 'rollout':
+      return 'In rollout';
+  }
 }
 
 /** Why a held target offers no deploy, for whoever hovers it. */
 export function holdTitle(hold: TargetHold): string {
-  return hold.kind === 'deploying'
-    ? 'This target already has a deploy running'
-    : 'A rollout has yet to deploy to this target. Nothing else can until it has, or the rollout is stopped.';
+  switch (hold.kind) {
+    case 'deploying':
+      return 'This target already has a deploy running';
+    case 'frozen':
+      return freezeTitle(hold.freeze);
+    case 'rollout':
+      return 'A rollout has yet to deploy to this target. Nothing else can until it has, or the rollout is stopped.';
+  }
 }
 
 /**

@@ -27,6 +27,13 @@ import {
     ReassignLiveVersionToJSON,
     ReassignLiveVersionToJSONTyped,
 } from './ReassignLiveVersion';
+import type { ReassignStrandedFreeze } from './ReassignStrandedFreeze';
+import {
+    ReassignStrandedFreezeFromJSON,
+    ReassignStrandedFreezeFromJSONTyped,
+    ReassignStrandedFreezeToJSON,
+    ReassignStrandedFreezeToJSONTyped,
+} from './ReassignStrandedFreeze';
 import type { ReassignStrandedTargetVariable } from './ReassignStrandedTargetVariable';
 import {
     ReassignStrandedTargetVariableFromJSON,
@@ -67,6 +74,12 @@ export interface ReassignDimensionGroupPreviewResponseModel {
      * @memberof ReassignDimensionGroupPreviewResponseModel
      */
     blocking_deploys: Array<ReassignBlockingDeploy> | null;
+    /**
+     * Deploy freezes naming a dimension or value the new group does not declare, which stop freezing what they name there
+     * @type {Array<ReassignStrandedFreeze>}
+     * @memberof ReassignDimensionGroupPreviewResponseModel
+     */
+    deploy_freezes: Array<ReassignStrandedFreeze> | null;
     /**
      * Deployment requirement rules naming a dimension or value the new group does not declare
      * @type {Array<ReassignStrandedRule>}
@@ -122,6 +135,7 @@ export interface ReassignDimensionGroupPreviewResponseModel {
  */
 export function instanceOfReassignDimensionGroupPreviewResponseModel(value: object): value is ReassignDimensionGroupPreviewResponseModel {
     if (!('blocking_deploys' in value) || value['blocking_deploys'] === undefined) return false;
+    if (!('deploy_freezes' in value) || value['deploy_freezes'] === undefined) return false;
     if (!('deployment_rules' in value) || value['deployment_rules'] === undefined) return false;
     if (!('dimension_group_id' in value) || value['dimension_group_id'] === undefined) return false;
     if (!('invalid_combinations' in value) || value['invalid_combinations'] === undefined) return false;
@@ -145,6 +159,7 @@ export function ReassignDimensionGroupPreviewResponseModelFromJSONTyped(json: an
         
         '__schema': json['$schema'] == null ? undefined : json['$schema'],
         'blocking_deploys': (json['blocking_deploys'] == null ? null : (json['blocking_deploys'] as Array<any>).map(ReassignBlockingDeployFromJSON)),
+        'deploy_freezes': (json['deploy_freezes'] == null ? null : (json['deploy_freezes'] as Array<any>).map(ReassignStrandedFreezeFromJSON)),
         'deployment_rules': (json['deployment_rules'] == null ? null : (json['deployment_rules'] as Array<any>).map(ReassignStrandedRuleFromJSON)),
         'dimension_group_id': json['dimension_group_id'],
         'invalid_combinations': json['invalid_combinations'] == null ? null : json['invalid_combinations'],
@@ -168,6 +183,7 @@ export function ReassignDimensionGroupPreviewResponseModelToJSONTyped(value?: Om
     return {
         
         'blocking_deploys': (value['blocking_deploys'] == null ? null : (value['blocking_deploys'] as Array<any>).map(ReassignBlockingDeployToJSON)),
+        'deploy_freezes': (value['deploy_freezes'] == null ? null : (value['deploy_freezes'] as Array<any>).map(ReassignStrandedFreezeToJSON)),
         'deployment_rules': (value['deployment_rules'] == null ? null : (value['deployment_rules'] as Array<any>).map(ReassignStrandedRuleToJSON)),
         'dimension_group_id': value['dimension_group_id'],
         'invalid_combinations': value['invalid_combinations'],

@@ -14,7 +14,7 @@ import { DeploymentMatrix } from '../app/DeploymentMatrix';
 import { NewDeployModal } from '../app/NewDeployModal';
 import { AvailableUpgrades } from '../app/AvailableUpgrades';
 import { RecentDeploys } from '../app/RecentDeploys';
-import { lockedTargets } from '../app/deployTargets';
+import { applicationHolds } from '../app/deployTargets';
 import { LiveDeployPanel } from '../app/LiveDeployPanel';
 import { isUnfinished, shownRollouts } from '../app/rollout';
 import { rotatingDimensionOf } from '../app/rotationChoice';
@@ -312,7 +312,7 @@ export default function ApplicationOverview() {
             total={counts.deploys}
             colorOf={colorOf}
             basePath={basePath}
-            locked={lockedTargets(application)}
+            holds={applicationHolds(application)}
           />
         </div>
       </div>

@@ -70,9 +70,11 @@ type ApplicationEdges struct {
 	OpenValues []*OpenValue `json:"open_values,omitempty"`
 	// Rollouts holds the value of the rollouts edge.
 	Rollouts []*Rollout `json:"rollouts,omitempty"`
+	// DeployFreezes holds the value of the deploy_freezes edge.
+	DeployFreezes []*DeployFreeze `json:"deploy_freezes,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [9]bool
 }
 
 // SecretsOrErr returns the Secrets value or an error if the edge
@@ -149,6 +151,15 @@ func (e ApplicationEdges) RolloutsOrErr() ([]*Rollout, error) {
 		return e.Rollouts, nil
 	}
 	return nil, &NotLoadedError{edge: "rollouts"}
+}
+
+// DeployFreezesOrErr returns the DeployFreezes value or an error if the edge
+// was not loaded in eager-loading.
+func (e ApplicationEdges) DeployFreezesOrErr() ([]*DeployFreeze, error) {
+	if e.loadedTypes[8] {
+		return e.DeployFreezes, nil
+	}
+	return nil, &NotLoadedError{edge: "deploy_freezes"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -330,6 +341,11 @@ func (_m *Application) QueryOpenValues() *OpenValueQuery {
 // QueryRollouts queries the "rollouts" edge of the Application entity.
 func (_m *Application) QueryRollouts() *RolloutQuery {
 	return NewApplicationClient(_m.config).QueryRollouts(_m)
+}
+
+// QueryDeployFreezes queries the "deploy_freezes" edge of the Application entity.
+func (_m *Application) QueryDeployFreezes() *DeployFreezeQuery {
+	return NewApplicationClient(_m.config).QueryDeployFreezes(_m)
 }
 
 // Update returns a builder for updating this Application.

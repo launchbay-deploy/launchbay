@@ -20,6 +20,7 @@ import (
 	"launchbay/ent/connectedapp"
 	"launchbay/ent/connection"
 	"launchbay/ent/deploy"
+	"launchbay/ent/deployfreeze"
 	"launchbay/ent/deploylog"
 	"launchbay/ent/deploystep"
 	"launchbay/ent/dimensiongroup"
@@ -77,6 +78,8 @@ type Client struct {
 	Connection *ConnectionClient
 	// Deploy is the client for interacting with the Deploy builders.
 	Deploy *DeployClient
+	// DeployFreeze is the client for interacting with the DeployFreeze builders.
+	DeployFreeze *DeployFreezeClient
 	// DeployLog is the client for interacting with the DeployLog builders.
 	DeployLog *DeployLogClient
 	// DeployStep is the client for interacting with the DeployStep builders.
@@ -147,6 +150,7 @@ func (c *Client) init() {
 	c.ConnectedApp = NewConnectedAppClient(c.config)
 	c.Connection = NewConnectionClient(c.config)
 	c.Deploy = NewDeployClient(c.config)
+	c.DeployFreeze = NewDeployFreezeClient(c.config)
 	c.DeployLog = NewDeployLogClient(c.config)
 	c.DeployStep = NewDeployStepClient(c.config)
 	c.DimensionGroup = NewDimensionGroupClient(c.config)
@@ -273,6 +277,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ConnectedApp:              NewConnectedAppClient(cfg),
 		Connection:                NewConnectionClient(cfg),
 		Deploy:                    NewDeployClient(cfg),
+		DeployFreeze:              NewDeployFreezeClient(cfg),
 		DeployLog:                 NewDeployLogClient(cfg),
 		DeployStep:                NewDeployStepClient(cfg),
 		DimensionGroup:            NewDimensionGroupClient(cfg),
@@ -326,6 +331,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ConnectedApp:              NewConnectedAppClient(cfg),
 		Connection:                NewConnectionClient(cfg),
 		Deploy:                    NewDeployClient(cfg),
+		DeployFreeze:              NewDeployFreezeClient(cfg),
 		DeployLog:                 NewDeployLogClient(cfg),
 		DeployStep:                NewDeployStepClient(cfg),
 		DimensionGroup:            NewDimensionGroupClient(cfg),
@@ -382,11 +388,12 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.APIKey, c.Application, c.ApplicationCurrentVersion, c.ApplicationGroup,
 		c.Artifact, c.AuthorizationRequest, c.ConnectedApp, c.Connection, c.Deploy,
-		c.DeployLog, c.DeployStep, c.DimensionGroup, c.Grant, c.Instance, c.LogLine,
-		c.OpenValue, c.Organization, c.OrganizationBackend, c.Permission,
-		c.RetiredRefreshToken, c.Role, c.RoleAssignment, c.Rollout, c.RolloutTarget,
-		c.Satellite, c.SatelliteJob, c.SatelliteToken, c.Secret, c.SecretValue,
-		c.StepTypeRegistry, c.User, c.UserIdentity, c.UserSettings, c.Version,
+		c.DeployFreeze, c.DeployLog, c.DeployStep, c.DimensionGroup, c.Grant,
+		c.Instance, c.LogLine, c.OpenValue, c.Organization, c.OrganizationBackend,
+		c.Permission, c.RetiredRefreshToken, c.Role, c.RoleAssignment, c.Rollout,
+		c.RolloutTarget, c.Satellite, c.SatelliteJob, c.SatelliteToken, c.Secret,
+		c.SecretValue, c.StepTypeRegistry, c.User, c.UserIdentity, c.UserSettings,
+		c.Version,
 	} {
 		n.Use(hooks...)
 	}
@@ -398,11 +405,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.APIKey, c.Application, c.ApplicationCurrentVersion, c.ApplicationGroup,
 		c.Artifact, c.AuthorizationRequest, c.ConnectedApp, c.Connection, c.Deploy,
-		c.DeployLog, c.DeployStep, c.DimensionGroup, c.Grant, c.Instance, c.LogLine,
-		c.OpenValue, c.Organization, c.OrganizationBackend, c.Permission,
-		c.RetiredRefreshToken, c.Role, c.RoleAssignment, c.Rollout, c.RolloutTarget,
-		c.Satellite, c.SatelliteJob, c.SatelliteToken, c.Secret, c.SecretValue,
-		c.StepTypeRegistry, c.User, c.UserIdentity, c.UserSettings, c.Version,
+		c.DeployFreeze, c.DeployLog, c.DeployStep, c.DimensionGroup, c.Grant,
+		c.Instance, c.LogLine, c.OpenValue, c.Organization, c.OrganizationBackend,
+		c.Permission, c.RetiredRefreshToken, c.Role, c.RoleAssignment, c.Rollout,
+		c.RolloutTarget, c.Satellite, c.SatelliteJob, c.SatelliteToken, c.Secret,
+		c.SecretValue, c.StepTypeRegistry, c.User, c.UserIdentity, c.UserSettings,
+		c.Version,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -429,6 +437,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Connection.mutate(ctx, m)
 	case *DeployMutation:
 		return c.Deploy.mutate(ctx, m)
+	case *DeployFreezeMutation:
+		return c.DeployFreeze.mutate(ctx, m)
 	case *DeployLogMutation:
 		return c.DeployLog.mutate(ctx, m)
 	case *DeployStepMutation:
@@ -894,6 +904,22 @@ func (c *ApplicationClient) QueryRollouts(_m *Application) *RolloutQuery {
 			sqlgraph.From(application.Table, application.FieldID, id),
 			sqlgraph.To(rollout.Table, rollout.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, application.RolloutsTable, application.RolloutsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDeployFreezes queries the deploy_freezes edge of a Application.
+func (c *ApplicationClient) QueryDeployFreezes(_m *Application) *DeployFreezeQuery {
+	query := (&DeployFreezeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, id),
+			sqlgraph.To(deployfreeze.Table, deployfreeze.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.DeployFreezesTable, application.DeployFreezesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2271,6 +2297,171 @@ func (c *DeployClient) mutate(ctx context.Context, m *DeployMutation) (Value, er
 		return (&DeployDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Deploy mutation op: %q", m.Op())
+	}
+}
+
+// DeployFreezeClient is a client for the DeployFreeze schema.
+type DeployFreezeClient struct {
+	config
+}
+
+// NewDeployFreezeClient returns a client for the DeployFreeze from the given config.
+func NewDeployFreezeClient(c config) *DeployFreezeClient {
+	return &DeployFreezeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `deployfreeze.Hooks(f(g(h())))`.
+func (c *DeployFreezeClient) Use(hooks ...Hook) {
+	c.hooks.DeployFreeze = append(c.hooks.DeployFreeze, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `deployfreeze.Intercept(f(g(h())))`.
+func (c *DeployFreezeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DeployFreeze = append(c.inters.DeployFreeze, interceptors...)
+}
+
+// Create returns a builder for creating a DeployFreeze entity.
+func (c *DeployFreezeClient) Create() *DeployFreezeCreate {
+	mutation := newDeployFreezeMutation(c.config, OpCreate)
+	return &DeployFreezeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DeployFreeze entities.
+func (c *DeployFreezeClient) CreateBulk(builders ...*DeployFreezeCreate) *DeployFreezeCreateBulk {
+	return &DeployFreezeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DeployFreezeClient) MapCreateBulk(slice any, setFunc func(*DeployFreezeCreate, int)) *DeployFreezeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DeployFreezeCreateBulk{err: fmt.Errorf("calling to DeployFreezeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DeployFreezeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DeployFreezeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DeployFreeze.
+func (c *DeployFreezeClient) Update() *DeployFreezeUpdate {
+	mutation := newDeployFreezeMutation(c.config, OpUpdate)
+	return &DeployFreezeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DeployFreezeClient) UpdateOne(_m *DeployFreeze) *DeployFreezeUpdateOne {
+	mutation := newDeployFreezeMutation(c.config, OpUpdateOne, withDeployFreeze(_m))
+	return &DeployFreezeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DeployFreezeClient) UpdateOneID(id int) *DeployFreezeUpdateOne {
+	mutation := newDeployFreezeMutation(c.config, OpUpdateOne, withDeployFreezeID(id))
+	return &DeployFreezeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DeployFreeze.
+func (c *DeployFreezeClient) Delete() *DeployFreezeDelete {
+	mutation := newDeployFreezeMutation(c.config, OpDelete)
+	return &DeployFreezeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DeployFreezeClient) DeleteOne(_m *DeployFreeze) *DeployFreezeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DeployFreezeClient) DeleteOneID(id int) *DeployFreezeDeleteOne {
+	builder := c.Delete().Where(deployfreeze.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DeployFreezeDeleteOne{builder}
+}
+
+// Query returns a query builder for DeployFreeze.
+func (c *DeployFreezeClient) Query() *DeployFreezeQuery {
+	return &DeployFreezeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDeployFreeze},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DeployFreeze entity by its id.
+func (c *DeployFreezeClient) Get(ctx context.Context, id int) (*DeployFreeze, error) {
+	return c.Query().Where(deployfreeze.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DeployFreezeClient) GetX(ctx context.Context, id int) *DeployFreeze {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryOrganization queries the organization edge of a DeployFreeze.
+func (c *DeployFreezeClient) QueryOrganization(_m *DeployFreeze) *OrganizationQuery {
+	query := (&OrganizationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deployfreeze.Table, deployfreeze.FieldID, id),
+			sqlgraph.To(organization.Table, organization.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, deployfreeze.OrganizationTable, deployfreeze.OrganizationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApplication queries the application edge of a DeployFreeze.
+func (c *DeployFreezeClient) QueryApplication(_m *DeployFreeze) *ApplicationQuery {
+	query := (&ApplicationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deployfreeze.Table, deployfreeze.FieldID, id),
+			sqlgraph.To(application.Table, application.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, deployfreeze.ApplicationTable, deployfreeze.ApplicationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DeployFreezeClient) Hooks() []Hook {
+	return c.hooks.DeployFreeze
+}
+
+// Interceptors returns the client interceptors.
+func (c *DeployFreezeClient) Interceptors() []Interceptor {
+	return c.inters.DeployFreeze
+}
+
+func (c *DeployFreezeClient) mutate(ctx context.Context, m *DeployFreezeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DeployFreezeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DeployFreezeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DeployFreezeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DeployFreezeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DeployFreeze mutation op: %q", m.Op())
 	}
 }
 
@@ -3690,6 +3881,22 @@ func (c *OrganizationClient) QueryRollouts(_m *Organization) *RolloutQuery {
 			sqlgraph.From(organization.Table, organization.FieldID, id),
 			sqlgraph.To(rollout.Table, rollout.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, organization.RolloutsTable, organization.RolloutsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDeployFreezes queries the deploy_freezes edge of a Organization.
+func (c *OrganizationClient) QueryDeployFreezes(_m *Organization) *DeployFreezeQuery {
+	query := (&DeployFreezeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organization.Table, organization.FieldID, id),
+			sqlgraph.To(deployfreeze.Table, deployfreeze.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.DeployFreezesTable, organization.DeployFreezesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -6963,21 +7170,21 @@ func (c *VersionClient) mutate(ctx context.Context, m *VersionMutation) (Value, 
 type (
 	hooks struct {
 		APIKey, Application, ApplicationCurrentVersion, ApplicationGroup, Artifact,
-		AuthorizationRequest, ConnectedApp, Connection, Deploy, DeployLog, DeployStep,
-		DimensionGroup, Grant, Instance, LogLine, OpenValue, Organization,
-		OrganizationBackend, Permission, RetiredRefreshToken, Role, RoleAssignment,
-		Rollout, RolloutTarget, Satellite, SatelliteJob, SatelliteToken, Secret,
-		SecretValue, StepTypeRegistry, User, UserIdentity, UserSettings,
-		Version []ent.Hook
+		AuthorizationRequest, ConnectedApp, Connection, Deploy, DeployFreeze,
+		DeployLog, DeployStep, DimensionGroup, Grant, Instance, LogLine, OpenValue,
+		Organization, OrganizationBackend, Permission, RetiredRefreshToken, Role,
+		RoleAssignment, Rollout, RolloutTarget, Satellite, SatelliteJob,
+		SatelliteToken, Secret, SecretValue, StepTypeRegistry, User, UserIdentity,
+		UserSettings, Version []ent.Hook
 	}
 	inters struct {
 		APIKey, Application, ApplicationCurrentVersion, ApplicationGroup, Artifact,
-		AuthorizationRequest, ConnectedApp, Connection, Deploy, DeployLog, DeployStep,
-		DimensionGroup, Grant, Instance, LogLine, OpenValue, Organization,
-		OrganizationBackend, Permission, RetiredRefreshToken, Role, RoleAssignment,
-		Rollout, RolloutTarget, Satellite, SatelliteJob, SatelliteToken, Secret,
-		SecretValue, StepTypeRegistry, User, UserIdentity, UserSettings,
-		Version []ent.Interceptor
+		AuthorizationRequest, ConnectedApp, Connection, Deploy, DeployFreeze,
+		DeployLog, DeployStep, DimensionGroup, Grant, Instance, LogLine, OpenValue,
+		Organization, OrganizationBackend, Permission, RetiredRefreshToken, Role,
+		RoleAssignment, Rollout, RolloutTarget, Satellite, SatelliteJob,
+		SatelliteToken, Secret, SecretValue, StepTypeRegistry, User, UserIdentity,
+		UserSettings, Version []ent.Interceptor
 	}
 )
 

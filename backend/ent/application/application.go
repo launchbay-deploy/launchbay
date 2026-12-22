@@ -54,6 +54,8 @@ const (
 	EdgeOpenValues = "open_values"
 	// EdgeRollouts holds the string denoting the rollouts edge name in mutations.
 	EdgeRollouts = "rollouts"
+	// EdgeDeployFreezes holds the string denoting the deploy_freezes edge name in mutations.
+	EdgeDeployFreezes = "deploy_freezes"
 	// Table holds the table name of the application in the database.
 	Table = "applications"
 	// SecretsTable is the table that holds the secrets relation/edge.
@@ -112,6 +114,13 @@ const (
 	RolloutsInverseTable = "rollouts"
 	// RolloutsColumn is the table column denoting the rollouts relation/edge.
 	RolloutsColumn = "application_id"
+	// DeployFreezesTable is the table that holds the deploy_freezes relation/edge.
+	DeployFreezesTable = "deploy_freezes"
+	// DeployFreezesInverseTable is the table name for the DeployFreeze entity.
+	// It exists in this package in order to avoid circular dependency with the "deployfreeze" package.
+	DeployFreezesInverseTable = "deploy_freezes"
+	// DeployFreezesColumn is the table column denoting the deploy_freezes relation/edge.
+	DeployFreezesColumn = "application_id"
 )
 
 // Columns holds all SQL columns for application fields.
@@ -310,6 +319,20 @@ func ByRollouts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newRolloutsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByDeployFreezesCount orders the results by deploy_freezes count.
+func ByDeployFreezesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDeployFreezesStep(), opts...)
+	}
+}
+
+// ByDeployFreezes orders the results by deploy_freezes terms.
+func ByDeployFreezes(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDeployFreezesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newSecretsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -364,5 +387,12 @@ func newRolloutsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(RolloutsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, RolloutsTable, RolloutsColumn),
+	)
+}
+func newDeployFreezesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DeployFreezesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeployFreezesTable, DeployFreezesColumn),
 	)
 }

@@ -15,7 +15,8 @@ import { Tag } from '../components/UI/Tag';
 import { valueColorTextClass } from '../components/UI/ValueChip';
 import { readApiError } from '../utils/apiError';
 import { responseDetail } from '../api/responseStatus';
-import { busyTargets, liveDeploysKey, lockedTargets, targetHold, targetKey } from './deployTargets';
+import { freezeTitle } from './deployFreezes';
+import { applicationHolds, busyTargets, liveDeploysKey, targetHold, targetKey } from './deployTargets';
 import { rememberRolloutMode, rememberedRolloutMode, type RolloutMode } from './rollout';
 import { RolloutModeChoice } from './RolloutModeChoice';
 import { buildMatrix, canDeploy } from './matrixModel';
@@ -390,8 +391,9 @@ export function NewDeployModal({
   // so a branch already being deployed is caught here rather than refused by
   // the server on submit.
   const busy = useMemo(() => busyTargets(deploys), [deploys]);
-  // Nor can it say that a rollout has one of them locked.
-  const locked = useMemo(() => lockedTargets(application), [application]);
+  // Nor can it say that a rollout has one of them locked, or that a freeze
+  // names a slot.
+  const holds = useMemo(() => applicationHolds(application), [application]);
   // A target the dialog built, from an open value or a slot, can already
   // have a deploy in flight, which the grid cannot show. Caught here rather
   // than refused by the server on submit.
@@ -400,7 +402,7 @@ export function NewDeployModal({
     ? targets
         .filter((target) => !fixedKeys.has(targetKey(target)))
         .flatMap((target) => {
-          const hold = targetHold(busy, locked, target);
+          const hold = targetHold(busy, holds, target);
           return hold ? [{ target, hold }] : [];
         })
     : [];
@@ -712,7 +714,7 @@ export function NewDeployModal({
       />
 
       {/* Said apart, since what to do about each differs: a deploy finishes
-          by itself, and a rollout can be stopped. */}
+          by itself, a rollout can be stopped, and a freeze is lifted. */}
       {heldBuiltTargets.some(({ hold }) => hold.kind === 'deploying') && (
         <p role="alert" className="mx-5 mb-4 rounded-panel border border-err-border bg-err-bg px-3 py-2 text-ui text-err-text">
           A deploy is already in progress to{' '}
@@ -722,6 +724,17 @@ export function NewDeployModal({
             .join('; ')}
           . Wait for it to finish, or pick another value.
         </p>
+      )}
+      {heldBuiltTargets.map(({ target, hold }) =>
+        hold.kind === 'frozen' ? (
+          <p
+            key={targetKey(target)}
+            role="alert"
+            className="mx-5 mb-4 rounded-panel border border-err-border bg-err-bg px-3 py-2 text-ui text-err-text"
+          >
+            {targetKey(target)}: {freezeTitle(hold.freeze)}
+          </p>
+        ) : null,
       )}
       {heldBuiltTargets.some(({ hold }) => hold.kind === 'rollout') && (
         <p role="alert" className="mx-5 mb-4 rounded-panel border border-err-border bg-err-bg px-3 py-2 text-ui text-err-text">

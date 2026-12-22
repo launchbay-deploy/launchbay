@@ -13,18 +13,13 @@ import {
   compatibilityKeyHint,
   compatibilityKeyOf,
   describePatternTry,
-  matchableDimensions,
   type Match,
   newRequirement,
   patternOf,
   requirementTypes,
-  withMatchDimension,
   withCompatibilityKey,
-  withMatchValue,
-  withoutMatchDimension,
-  withoutMatchValue,
 } from '../app/deploymentRules';
-import { AutocompleteInput, DimensionKeySelect, ValueTags } from './DimensionValueInputs';
+import DimensionMatchPicker from './DimensionMatchPicker';
 import { useOrganization } from '../org/OrganizationContext';
 import { Button } from './UI/Button';
 import { FormSection } from './UI/FormSection';
@@ -146,7 +141,6 @@ export default function DeploymentRequirementsEditor({
         <div className="space-y-4">
           {requirements.rules && requirements.rules.length > 0 ? (
             requirements.rules.map((rule, ruleIndex) => {
-              const matchable = dimensionGroupConfig ? matchableDimensions(dimensionGroupConfig, rule.match.dimensions) : [];
               return (
                 <ItemCard key={ruleIndex}>
                   <div className="space-y-4">
@@ -193,60 +187,12 @@ export default function DeploymentRequirementsEditor({
                       <p className="text-ui-sm text-faint mb-2">
                         Specify which dimension values this rule applies to. Values within a dimension are OR'd, dimensions are AND'd.
                       </p>
-                      <div className="space-y-3">
-                        {Object.entries(rule.match.dimensions).map(([dimension, values]) => {
-                          const picked = values ?? [];
-                          return (
-                            <div
-                              key={dimension}
-                              className={`p-3 bg-panel-2 rounded-lg border ${
-                                picked.length === 0 ? 'border-err-border' : 'border-line'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between mb-2">
-                                <span className="text-ui font-medium text-dim">{dimension}</span>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-err-text hover:bg-err-bg px-2 py-0"
-                                  aria-label={`Remove ${dimension} from rule ${ruleIndex + 1}`}
-                                  onClick={() => updateMatch(ruleIndex, (m) => withoutMatchDimension(m, dimension))}
-                                >
-                                  Remove
-                                </Button>
-                              </div>
-                              <ValueTags
-                                values={picked}
-                                colorOf={(v) => dimensionGroupConfig?.value_colors?.[dimension]?.[v]}
-                                onRemove={(v) => updateMatch(ruleIndex, (m) => withoutMatchValue(m, dimension, v))}
-                              />
-                              <AutocompleteInput
-                                placeholder="Type to add value..."
-                                ariaLabel={`Add a value for ${dimension} to rule ${ruleIndex + 1}`}
-                                onlySuggestions
-                                suggestions={(dimensionGroupConfig?.dimensions[dimension] ?? []).filter((v) => !picked.includes(v))}
-                                onAdd={(v) => updateMatch(ruleIndex, (m) => withMatchValue(m, dimension, v))}
-                              />
-                              {picked.length === 0 && (
-                                <p className="mt-1 text-ui-sm text-err-text">
-                                  Pick at least one value, or remove {dimension}: with none, the rule matches no deploy target.
-                                </p>
-                              )}
-                            </div>
-                          );
-                        })}
-                        {matchable.length > 0 && (
-                          <DimensionKeySelect
-                            value=""
-                            dimensions={matchable}
-                            onChange={(dimension) =>
-                              dimension && updateMatch(ruleIndex, (m) => withMatchDimension(m, dimension))
-                            }
-                            placeholder="+ Add dimension"
-                            ariaLabel={`Add a dimension to match in rule ${ruleIndex + 1}`}
-                          />
-                        )}
-                      </div>
+                      <DimensionMatchPicker
+                        match={rule.match.dimensions}
+                        onEdit={(edit) => updateMatch(ruleIndex, edit)}
+                        dimensionGroupConfig={dimensionGroupConfig}
+                        owner={`rule ${ruleIndex + 1}`}
+                      />
                     </div>
 
                     {/* Requirements */}

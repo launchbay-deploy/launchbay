@@ -29,7 +29,7 @@ func registerTools(server *mcp.Server, deps Dependencies) {
 		Title: "Get an application: what is live where",
 		Description: "Show one application: its latest version, its recent published versions, and for every deploy target " +
 			"(a valid combination of dimension values, such as environment=prod, region=eu) the version live there, " +
-			"any available upgrade (a newer published version not yet deployed there) and any deploy in progress. " +
+			"any available upgrade (a newer published version not yet deployed there), any deploy in progress and any deploy freeze refusing deploys there. " +
 			"Use it to answer \"what version of X is on prod?\" or \"what is waiting to go out?\". " +
 			"Deploy targets the application's dimension group no longer permits (invalid combinations) are not part of what is live; they are only listed by name.",
 		Annotations: readOnly,
@@ -161,6 +161,24 @@ func registerTools(server *mcp.Server, deps Dependencies) {
 	}, deleteApplication(deps))
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name:  "create_deploy_freeze",
+		Title: "Freeze deploys to some deploy targets",
+		Description: "Refuse every deploy of an application to some of its deploy targets until the freeze is lifted, as the user, exactly as its Settings page in launchbay does. Needs the configure scope. " +
+			"Use it when the user wants no deploys somewhere for a while, such as prod over a holiday. dimensions says which deploy targets, and reason is shown to whoever is refused. " +
+			"A forced deploy is refused too. Deploys already created are left alone; a rollout under way has its deploy to a frozen deploy target refused when its turn comes. " +
+			"A freeze is not edited: lift it and create another. get_application lists an application's deploy freezes.",
+		Annotations: destructive,
+	}, createDeployFreeze(deps))
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:  "lift_deploy_freeze",
+		Title: "Lift a deploy freeze",
+		Description: "Delete one of an application's deploy freezes, as the user, exactly as its Settings page in launchbay does, so the deploy targets it covered can be deployed to again. Needs the configure scope. " +
+			"Someone froze them on purpose, for the reason the freeze gives: lift it only when the user asks for that, never to get a refused deploy through.",
+		Annotations: destructive,
+	}, liftDeployFreeze(deps))
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name:  "list_dimension_groups",
 		Title: "List dimension groups",
 		Description: "List the dimension groups in the user's organization: each one's ID, name, description and etag. " +
@@ -209,7 +227,7 @@ func registerTools(server *mcp.Server, deps Dependencies) {
 		Name:  "preview_reassign_dimension_group",
 		Title: "Preview reassigning an application's dimension group",
 		Description: "Report what putting an application on another dimension group would strand, as its Settings page in launchbay shows before reassigning: " +
-			"deploy targets that would become invalid combinations and the live versions on them, deployment rules, target variable entries and step sequence reads " +
+			"deploy targets that would become invalid combinations and the live versions on them, deployment rules, deploy freezes, target variable entries and step sequence reads " +
 			"that name something the new group does not declare, and deploys that have not finished, which block it. Changes nothing.",
 		Annotations: readOnly,
 	}, previewReassignDimensionGroup(deps))
@@ -218,7 +236,7 @@ func registerTools(server *mcp.Server, deps Dependencies) {
 		Name:  "reassign_dimension_group",
 		Title: "Reassign an application's dimension group",
 		Description: "Put an application on another dimension group, as the user, exactly as its Settings page in launchbay does. Needs the configure scope. " +
-			"Only the pointer changes: deploy targets the new group does not permit become invalid combinations, and deployment rules, target variables and step sequence reads " +
+			"Only the pointer changes: deploy targets the new group does not permit become invalid combinations, and deployment rules, deploy freezes, target variables and step sequence reads " +
 			"naming what it does not declare stop matching; preview_reassign_dimension_group lists all of it. Refused while a deploy of the application has not finished, or a rollout has one of its deploy targets locked. " +
 			"It changes the application, so etag must be the one get_application returned; it is refused when the application has changed since. " +
 			"Set dry_run to check it without changing anything.",
