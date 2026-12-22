@@ -10,11 +10,11 @@ import type {
   VersionListResponseModel,
 } from '../generated/src/models';
 import {
+  applicationHolds,
   busyTargets,
   holdLabel,
   holdTitle,
   inDeclaredOrder,
-  lockedTargets,
   targetHold,
   targetKey,
   type TargetHold,
@@ -38,7 +38,7 @@ interface UpgradeTarget {
   from?: string;
   /** What the last deploy to this target did, and when. */
   health?: { state: 'ok' | 'failed'; at: Date };
-  /** What keeps this target from taking a deploy now, if anything: one under way, or a rollout's lock. */
+  /** What keeps this target from taking a deploy now, if anything: one under way, a deploy freeze or a rollout's lock. */
   hold?: TargetHold;
 }
 
@@ -399,10 +399,10 @@ function buildGroups(
     if (!held || deploy.started > held.started) newestDeploy.set(key, deploy);
   }
 
-  // A target already deploying, or that a rollout has locked, cannot take
-  // another deploy, so nothing here offers one.
+  // A target already deploying, frozen, or that a rollout has locked, cannot
+  // take another deploy, so nothing here offers one.
   const busy = busyTargets(deploys);
-  const locked = lockedTargets(application);
+  const holds = applicationHolds(application);
 
   const publishedAt = new Map<string, Date>();
   for (const version of versions) publishedAt.set(version.id, version.created_at);
@@ -433,7 +433,7 @@ function buildGroups(
           .join(' · '),
         from: liveVersion.get(key),
         health,
-        hold: targetHold(busy, locked, target),
+        hold: targetHold(busy, holds, target),
       };
     });
 

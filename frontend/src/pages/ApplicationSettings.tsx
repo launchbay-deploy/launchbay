@@ -17,6 +17,7 @@ import { problemsByRule, unfinishedMatches } from '../app/deploymentRules';
 import VersionRequirementsEditor from '../components/VersionRequirementsEditor';
 import DeploymentRequirementsEditor from '../components/DeploymentRequirementsEditor';
 import DimensionGroupReassign from '../components/DimensionGroupReassign';
+import DeployFreezes from '../components/DeployFreezes';
 import InvalidDeploysCleanup from '../components/InvalidDeploysCleanup';
 import { useOrganization } from '../org/OrganizationContext';
 import { useApplicationGroups } from '../contexts/ApplicationGroupsContext';
@@ -318,6 +319,14 @@ export default function ApplicationSettings() {
           void refreshHeader();
           void refreshApplications(appGroupId);
         }}
+      />
+
+      <DeployFreezes
+        orgId={orgId}
+        appGroupId={appGroupId}
+        applicationId={applicationId}
+        dimensionGroupConfig={dimensionGroupConfig}
+        onChanged={() => void refreshHeader()}
       />
 
       {/* Version Requirements - Form UI */}

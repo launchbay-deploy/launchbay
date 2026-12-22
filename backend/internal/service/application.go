@@ -432,6 +432,7 @@ func (s *applicationService) toDetailDTO(ctx context.Context, app *ent.Applicati
 	// Get currently executing deploys
 	response.CurrentlyExecuting = s.getExecutingDeploys(ctx, app.ID)
 	response.LockedTargets = s.lockedTargets(ctx, app.ID)
+	response.DeployFreezes = s.deployFreezes(ctx, app.ID)
 
 	return response
 }
@@ -525,6 +526,18 @@ func (s *applicationService) lockedTargets(ctx context.Context, applicationID in
 		result = append(result, dto.LockedTarget{Targets: target.Targets, RolloutID: target.Edges.Rollout.PublicID})
 	}
 	return result
+}
+
+// deployFreezes lists the application's deploy freezes. As for lockedTargets,
+// a failure to read them leaves the list empty; creating a deploy checks them
+// itself.
+func (s *applicationService) deployFreezes(ctx context.Context, applicationID int) []dto.DeployFreezeListResponseModel {
+	freezes, err := s.deployRepo.DeployFreezes(ctx, applicationID)
+	if err != nil {
+		logger.Error("Failed to load deploy freezes for application detail", "error", err)
+		return nil
+	}
+	return deployFreezeList(freezes)
 }
 
 // getExecutingDeploys fetches currently executing (pending or running) deploys for an application

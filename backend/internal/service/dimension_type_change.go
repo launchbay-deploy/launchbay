@@ -41,9 +41,9 @@ func (e *TypeChangeRefusal) Error() string {
 }
 
 // openingBlockers returns what names a value of each dimension being made
-// open: the new config's rules, and the target variable entries and
-// deployment requirement rules of the applications on the group. Each would
-// be refused on its next save once the dimension is open.
+// open: the new config's rules, and the target variable entries, deploy
+// freezes and deployment requirement rules of the applications on the group.
+// Each would be refused on its next save once the dimension is open.
 func openingBlockers(config *logic.DimensionConfig, apps []*ent.Application, opened []string) []TypeChangeBlocker {
 	var blockers []TypeChangeBlocker
 	names := func(named map[string][]string) []string {
@@ -75,6 +75,14 @@ func openingBlockers(config *logic.DimensionConfig, apps []*ent.Application, ope
 							app.Name, variable.Name, i+1, strings.Join(hits, ", ")),
 					})
 				}
+			}
+		}
+		for _, freeze := range app.Edges.DeployFreezes {
+			if hits := names(freeze.Dimensions); len(hits) > 0 {
+				blockers = append(blockers, TypeChangeBlocker{
+					Location: fmt.Sprintf("applications.%s.deploy_freezes.%s", app.Name, freeze.PublicID),
+					Message:  fmt.Sprintf("%s: deploy freeze %q names values of %s", app.Name, freeze.Reason, strings.Join(hits, ", ")),
+				})
 			}
 		}
 		requirements := util.ConvertMapToDeploymentRequirements(app.DeploymentRequirements)

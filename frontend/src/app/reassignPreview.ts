@@ -21,6 +21,7 @@ export function strandsNothing(preview: ReassignDimensionGroupPreviewResponseMod
     preview.invalid_deploy_count === 0 &&
     (preview.invalid_live_versions?.length ?? 0) === 0 &&
     (preview.deployment_rules?.length ?? 0) === 0 &&
+    (preview.deploy_freezes?.length ?? 0) === 0 &&
     (preview.target_variables?.length ?? 0) === 0 &&
     (preview.step_sequence_references?.length ?? 0) === 0
   );

@@ -7,6 +7,7 @@ import {
   buildMatrix,
   canDeploy,
   cellStateTag,
+  cellTitle,
   isEligible,
   rowTargets,
   type BuildMatrixInput,
@@ -576,5 +577,53 @@ describe('a target a rollout has locked', () => {
       deploys: [deploy(prodUs, 'running', '2.1.0')],
     });
     expect(cellStateTag(cellAt(deploying, prodUs))?.label).toBe('deploying');
+  });
+});
+
+/**
+ * A deploy freeze keeps every deploy off the targets it covers, and both grids
+ * have to say so and why, whatever is live there.
+ */
+describe('a frozen target', () => {
+  const prodUs = { environment: 'prod', region: 'us-east' };
+  const freeze = {
+    id: 'f-1',
+    dimensions: { environment: ['prod'], region: ['us-east'] },
+    reason: 'Christmas',
+    created_by: 'alice',
+    created_at: new Date(),
+  };
+  const frozen = application({ current_deployed_versions: [deployed(prodUs, '2.0.0')], deploy_freezes: [freeze] });
+  const model = buildMatrix({ ...twoDimensions, application: frozen, deploys: [] });
+
+  it('keeps what is live, is tagged frozen, and says why', () => {
+    const cell = cellAt(model, prodUs);
+    expect(cell.version).toBe('2.0.0');
+    expect(cellStateTag(cell)?.label).toBe('frozen');
+    expect(cellTitle(cell)).toContain('Christmas');
+  });
+
+  it('cannot be deployed to, and other targets can', () => {
+    expect(canDeploy(cellAt(model, prodUs), '2.1.0')).toBe(false);
+    expect(canDeploy(cellAt(model, { environment: 'dev', region: 'us-east' }), '2.1.0')).toBe(true);
+  });
+
+  it('says deploying while a deploy from before the freeze is under way', () => {
+    const deploying = buildMatrix({ ...twoDimensions, application: frozen, deploys: [deploy(prodUs, 'running', '2.1.0')] });
+    expect(cellStateTag(cellAt(deploying, prodUs))?.label).toBe('deploying');
+  });
+
+  it('freezes a combination an open dimension applies to, for every open value', () => {
+    const dev = { environment: 'dev' };
+    const open = buildMatrix({
+      combinations: [dev, { environment: 'prod' }],
+      dimensions: ['environment', 'branch'],
+      openDimensions: new Map([[targetKey(dev), ['branch']]]),
+      application: application({ deploy_freezes: [{ ...freeze, dimensions: { environment: ['dev'] } }] }),
+      deploys: [],
+    });
+    expect(cellAt(open, dev).state).toBe('open');
+    expect(cellStateTag(cellAt(open, dev))?.label).toBe('frozen');
+    expect(canDeploy(cellAt(open, dev), '2.1.0')).toBe(false);
   });
 });

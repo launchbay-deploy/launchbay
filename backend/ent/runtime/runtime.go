@@ -12,6 +12,7 @@ import (
 	"launchbay/ent/connectedapp"
 	"launchbay/ent/connection"
 	"launchbay/ent/deploy"
+	"launchbay/ent/deployfreeze"
 	"launchbay/ent/deploylog"
 	"launchbay/ent/deploystep"
 	"launchbay/ent/dimensiongroup"
@@ -198,6 +199,20 @@ func init() {
 	deployDescCurrentStepIndex := deployFields[11].Descriptor()
 	// deploy.DefaultCurrentStepIndex holds the default value on creation for the current_step_index field.
 	deploy.DefaultCurrentStepIndex = deployDescCurrentStepIndex.Default.(int)
+	deployfreezeFields := schema.DeployFreeze{}.Fields()
+	_ = deployfreezeFields
+	// deployfreezeDescPublicID is the schema descriptor for public_id field.
+	deployfreezeDescPublicID := deployfreezeFields[1].Descriptor()
+	// deployfreeze.DefaultPublicID holds the default value on creation for the public_id field.
+	deployfreeze.DefaultPublicID = deployfreezeDescPublicID.Default.(func() uuid.UUID)
+	// deployfreezeDescReason is the schema descriptor for reason field.
+	deployfreezeDescReason := deployfreezeFields[5].Descriptor()
+	// deployfreeze.ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
+	deployfreeze.ReasonValidator = deployfreezeDescReason.Validators[0].(func(string) error)
+	// deployfreezeDescCreatedAt is the schema descriptor for created_at field.
+	deployfreezeDescCreatedAt := deployfreezeFields[7].Descriptor()
+	// deployfreeze.DefaultCreatedAt holds the default value on creation for the created_at field.
+	deployfreeze.DefaultCreatedAt = deployfreezeDescCreatedAt.Default.(func() time.Time)
 	deploylogFields := schema.DeployLog{}.Fields()
 	_ = deploylogFields
 	// deploylogDescPublicID is the schema descriptor for public_id field.

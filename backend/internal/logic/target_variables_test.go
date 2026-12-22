@@ -74,7 +74,7 @@ func TestTargetVariablesProblems_NamesEachProblem(t *testing.T) {
 				{Value: "a", Priority: 50},
 				{Dimensions: map[string][]string{"env": {}}, Value: "b", Priority: 50},
 			}}},
-			want: `target variable "server", entry 2: dimension "env" lists no values, so the entry can never apply; list at least one value or leave the dimension out`,
+			want: `target variable "server", entry 2: dimension "env" lists no values, so it can never apply; list at least one value or leave the dimension out`,
 		},
 		{
 			name: "undeclared value",

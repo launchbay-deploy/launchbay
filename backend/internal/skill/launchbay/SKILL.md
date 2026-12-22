@@ -1,6 +1,6 @@
 ---
 name: launchbay
-description: Drafts and saves launchbay configuration - applications with their deployment rules and target variables, dimension groups (which deploy targets an application has), step sequences (the StepSequence/v1 document that says what a deploy runs) and step types (the containers and pods its steps run). Also rolls one version out to several deploy targets. Use when the user creates or changes an application, its deployment rules, version requirements or target variables, a dimension group, a step sequence or a step type, reassigns an application to another dimension group, or wants a version deployed to more than one deploy target.
+description: Drafts and saves launchbay configuration - applications with their deployment rules and target variables, dimension groups (which deploy targets an application has), step sequences (the StepSequence/v1 document that says what a deploy runs) and step types (the containers and pods its steps run). Also rolls one version out to several deploy targets. Use when the user creates or changes an application, its deployment rules, version requirements or target variables, a dimension group, a step sequence or a step type, reassigns an application to another dimension group, freezes deploys or lifts a freeze, or wants a version deployed to more than one deploy target.
 metadata:
   launchbay-version: "{{LAUNCHBAY_VERSION}}"
 ---
@@ -45,6 +45,8 @@ An application's settings are its name, its version requirements (what a version
 
 To test a version pattern before saving it, ask the user for a version they expect it to accept and one it should refuse, and check both against what the guide says about version patterns. Creating, changing and deleting applications need the `configure` scope; without it, describe the change for the user to make on the application's **Settings** page. Deleting an application cannot be undone: only do it when the user asks, naming the application.
 
+To stop deploys somewhere for a while, such as prod over a holiday, call `create_deploy_freeze` with the dimension values to freeze and the user's reason; it needs the `configure` scope and has no dry run, so first tell the user which deploy targets it covers. `get_application` lists the application's `deploy_freezes`, and `frozen_by` on each deploy target they cover. When a deploy or rollout is refused because of a freeze, tell the user who froze it and why; call `lift_deploy_freeze` only when they ask for the freeze to be lifted. Forcing does not get past it.
+
 ## Setting up or changing a dimension group
 
 A dimension group declares dimensions (such as environment and region), their types and values, and the rules that decide which combinations are valid. Every application on it has those valid combinations as its deploy targets.
@@ -74,7 +76,7 @@ To have a step read a variable, change the step sequence as above: `{{ vars.NAME
 A rollout takes one version of an application to several deploy targets, in an order you give. Use `create_rollout` when the user wants a version on more than one deploy target, and `create_deploy` when they want it on one; never call `create_deploy` once per target instead.
 
 1. **Read the guide.** Call `get_guide` with topic `rollouts` before starting one, and check its `version` as above.
-2. **Read the application.** Call `get_application` for its versions and deploy targets. A deploy target with `locked_by_rollout` is in another rollout, and one with a deploy in progress is busy: either makes the whole rollout refused, so leave it out or tell the user. Every deploy target names every value, a rotating dimension's included.
+2. **Read the application.** Call `get_application` for its versions and deploy targets. A deploy target with `locked_by_rollout` is in another rollout, one with `frozen_by` is under a deploy freeze, and one with a deploy in progress is busy: any of these makes the whole rollout refused, so leave it out or tell the user. Every deploy target names every value, a rotating dimension's included.
 3. **Settle the order.** Launchbay follows the order you give and checks it against nothing, so a wrong order puts a version on prod before dev. Unless the user gives one, use the order `list_deploy_targets` returns the deploy targets in, which is the order the dimension group declares its values in (such as dev, staging, prod), and say which order you will use.
 4. **Settle the mode.** `one_at_a_time` unless the user asks for everything at once. Leave `on_failure` out unless the user wants the rollout to carry on past a deploy that does not succeed. Only set `force` when the user asks to force and gives the reason.
 5. **Start it when the user agrees.** There is no dry run: tell the user the version, the deploy targets in order and the mode, then call `create_rollout`. A rollout that is refused deploys nothing and names every deploy target that refused it and why.

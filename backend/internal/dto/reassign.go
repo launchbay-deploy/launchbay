@@ -26,6 +26,7 @@ type ReassignDimensionGroupPreviewResponseModel struct {
 	InvalidLiveVersions []ReassignLiveVersion `json:"invalid_live_versions" doc:"Deploy targets with a live version that would become invalid combinations"`
 
 	DeploymentRules []ReassignStrandedRule           `json:"deployment_rules" doc:"Deployment requirement rules naming a dimension or value the new group does not declare"`
+	DeployFreezes   []ReassignStrandedFreeze         `json:"deploy_freezes" doc:"Deploy freezes naming a dimension or value the new group does not declare, which stop freezing what they name there"`
 	TargetVariables []ReassignStrandedTargetVariable `json:"target_variables" doc:"Target variable entries naming a dimension or value the new group does not declare"`
 
 	StepSequenceReferences []ReassignStrandedReference `json:"step_sequence_references" doc:"Reads in the step sequence of a dimension the new group does not declare; a deploy is refused until they are changed"`
@@ -46,6 +47,14 @@ type ReassignStrandedRule struct {
 	Index  int    `json:"index" doc:"Position of the rule in the application's deployment requirements"`
 	Name   string `json:"name,omitempty"`
 	Reason string `json:"reason"`
+}
+
+// ReassignStrandedFreeze is a deploy freeze that names something the new
+// group does not declare.
+type ReassignStrandedFreeze struct {
+	ID           uuid.UUID `json:"id"`
+	FreezeReason string    `json:"freeze_reason" doc:"The reason the freeze was created with"`
+	Reason       string    `json:"reason"`
 }
 
 // ReassignStrandedTargetVariable is a target variable entry that names

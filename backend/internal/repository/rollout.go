@@ -38,8 +38,9 @@ type RolloutRepository interface {
 	// Create records a rollout and its deploy targets, none of them started
 	// and each of them locked. It holds the application's row lock, which
 	// creating a deploy also takes, and is refused with ErrTargetBusy when
-	// one of the targets has a deploy that has not finished, or with a
-	// *TargetLockedError when another rollout has one locked.
+	// one of the targets has a deploy that has not finished, with a
+	// *TargetLockedError when another rollout has one locked, or with a
+	// *TargetFrozenError when a deploy freeze covers one.
 	Create(ctx context.Context, rollout NewRollout) (*ent.Rollout, error)
 	// GetByPublicID returns one of an application's rollouts, with its deploy
 	// targets in order and the deploy each has.
@@ -169,6 +170,13 @@ func (r *rolloutRepository) Create(ctx context.Context, n NewRollout) (*ent.Roll
 			}
 			if locked != nil {
 				return nil, locked
+			}
+			frozen, err := targetFreeze(ctx, tx.DeployFreeze, n.ApplicationID, target)
+			if err != nil {
+				return nil, err
+			}
+			if frozen != nil {
+				return nil, frozen
 			}
 		}
 

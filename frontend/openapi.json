@@ -138,6 +138,16 @@
               "null"
             ]
           },
+          "deploy_freezes": {
+            "description": "The application's deploy freezes, oldest first. Nothing can be deployed to a deploy target one of them covers, forced or not, until it is lifted",
+            "items": {
+              "$ref": "#/components/schemas/DeployFreezeListResponseModel"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "deployment_requirements": {
             "$ref": "#/components/schemas/DeploymentRequirements",
             "description": "Requirements for deploying versions to dimension combinations"
@@ -950,6 +960,56 @@
         ],
         "type": "object"
       },
+      "CreateDeployFreezeRequestModel": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CreateDeployFreezeRequestModel.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "dimensions": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "The deploy targets to freeze, named as a deployment rule's match names them: values within a dimension are OR'd, dimensions are AND'd, and a dimension left out matches every value. Empty or left out freezes every deploy target of the application. An open dimension cannot be named.",
+            "examples": [
+              {
+                "environment": [
+                  "prod"
+                ],
+                "region": [
+                  "us-east"
+                ]
+              }
+            ],
+            "type": "object"
+          },
+          "reason": {
+            "description": "Why, shown to whoever is refused a deploy",
+            "examples": [
+              "No prod deploys over Christmas"
+            ],
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "CreateDeployOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1730,6 +1790,95 @@
           "reason",
           "deployment_rules",
           "forced_by"
+        ],
+        "type": "object"
+      },
+      "DeployFreezeDetailResponseModel": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DeployFreezeDetailResponseModel.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "Who created it: the user's username, or the API key's prefix",
+            "type": "string"
+          },
+          "dimensions": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "The deploy targets it covers: values within a dimension are OR'd, dimensions are AND'd, and a dimension left out matches every value. Empty when it covers every deploy target.",
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dimensions",
+          "reason",
+          "created_by",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "DeployFreezeListResponseModel": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "Who created it: the user's username, or the API key's prefix",
+            "type": "string"
+          },
+          "dimensions": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "The deploy targets it covers: values within a dimension are OR'd, dimensions are AND'd, and a dimension left out matches every value. Empty when it covers every deploy target.",
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dimensions",
+          "reason",
+          "created_by",
+          "created_at"
         ],
         "type": "object"
       },
@@ -3659,6 +3808,16 @@
               "null"
             ]
           },
+          "deploy_freezes": {
+            "description": "Deploy freezes naming a dimension or value the new group does not declare, which stop freezing what they name there",
+            "items": {
+              "$ref": "#/components/schemas/ReassignStrandedFreeze"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "deployment_rules": {
             "description": "Deployment requirement rules naming a dimension or value the new group does not declare",
             "items": {
@@ -3733,6 +3892,7 @@
           "invalid_combinations",
           "invalid_live_versions",
           "deployment_rules",
+          "deploy_freezes",
           "target_variables",
           "step_sequence_references",
           "blocking_deploys"
@@ -3777,6 +3937,27 @@
         "required": [
           "dimensions",
           "version"
+        ],
+        "type": "object"
+      },
+      "ReassignStrandedFreeze": {
+        "additionalProperties": false,
+        "properties": {
+          "freeze_reason": {
+            "description": "The reason the freeze was created with",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "freeze_reason",
+          "reason"
         ],
         "type": "object"
       },
@@ -8241,6 +8422,238 @@
         "summary": "Update an application",
         "tags": [
           "Applications"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/deploy-freezes": {
+      "get": {
+        "operationId": "list-deploy-freezes",
+        "parameters": [
+          {
+            "description": "Organization ID",
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "description": "Organization ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Application Group ID",
+            "in": "path",
+            "name": "app_group_id",
+            "required": true,
+            "schema": {
+              "description": "Application Group ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Application ID",
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "description": "Application ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeployFreezeListResponseModel"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "List an application's deploy freezes, oldest first",
+        "tags": [
+          "Deploy Freezes"
+        ]
+      },
+      "post": {
+        "description": "While the freeze exists, every deploy to a deploy target it covers is refused, forced or not, and so is every rollout naming one. Deploys already created are left alone. A rollout under way has its deploy to a frozen target refused when that target's turn comes, and its on-failure setting decides what follows. A freeze is not edited: lift it and create another.",
+        "operationId": "create-deploy-freeze",
+        "parameters": [
+          {
+            "description": "Organization ID",
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "description": "Organization ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Application Group ID",
+            "in": "path",
+            "name": "app_group_id",
+            "required": true,
+            "schema": {
+              "description": "Application Group ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Application ID",
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "description": "Application ID",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeployFreezeRequestModel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeployFreezeDetailResponseModel"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Freeze some of an application's deploy targets",
+        "tags": [
+          "Deploy Freezes"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/application-groups/{app_group_id}/applications/{application_id}/deploy-freezes/{deploy_freeze_id}": {
+      "delete": {
+        "description": "Deletes the freeze. Its deploy targets can be deployed to again, unless another freeze also covers them.",
+        "operationId": "lift-deploy-freeze",
+        "parameters": [
+          {
+            "description": "Organization ID",
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "description": "Organization ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Application Group ID",
+            "in": "path",
+            "name": "app_group_id",
+            "required": true,
+            "schema": {
+              "description": "Application Group ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Application ID",
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "description": "Application ID",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Deploy freeze ID",
+            "in": "path",
+            "name": "deploy_freeze_id",
+            "required": true,
+            "schema": {
+              "description": "Deploy freeze ID",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Lift a deploy freeze",
+        "tags": [
+          "Deploy Freezes"
         ]
       }
     },

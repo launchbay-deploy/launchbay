@@ -4,7 +4,19 @@ import { Checkbox } from '../components/UI/Checkbox';
 import { ValueChip } from '../components/UI/ValueChip';
 import { Tag } from '../components/UI/Tag';
 import { targetKey } from './deployTargets';
-import { canDeploy, cellStateTag, isBlocked, isEligible, isForcible, isWholeRow, rowTargets, type Cell, type MatrixModel } from './matrixModel';
+import {
+  canDeploy,
+  cellStateTag,
+  cellTitle,
+  isBlocked,
+  isEligible,
+  isForcible,
+  isReserved,
+  isWholeRow,
+  rowTargets,
+  type Cell,
+  type MatrixModel,
+} from './matrixModel';
 import {
   columnKeys,
   groupState,
@@ -281,7 +293,7 @@ function PickerCell({
 
   return (
     <span className="flex items-center gap-[7px]">
-      {selectable || cell.state === 'deploying' || cell.lockedBy !== undefined ? (
+      {selectable || cell.state === 'deploying' || isReserved(cell) ? (
         <Checkbox
           label={`Deploy to ${where}`}
           checked={selected}
@@ -301,7 +313,14 @@ function PickerCell({
           <span className="font-mono text-ui-sm font-medium text-ink">{version}</span>
         </>
       ) : openLabel ? (
-        openLabel
+        <>
+          {openLabel}
+          {state && (
+            <span title={cellTitle(cell)}>
+              <Tag color={state.color}>{state.label}</Tag>
+            </span>
+          )}
+        </>
       ) : (
         <>
           <span
@@ -314,11 +333,11 @@ function PickerCell({
           {/* A behind target gets an arrow rather than a count: the count is
               only useful next to the version it is counting from, which the
               cell shows once it is ticked. */}
-          {cell.state === 'behind' && !isBlocked(cell) && cell.lockedBy === undefined ? (
+          {cell.state === 'behind' && !isBlocked(cell) && !isReserved(cell) ? (
             <ArrowUp size={10} className="shrink-0 text-accent" />
           ) : (
             state && (
-              <span title={cell.refusals?.map((r) => r.message).join('\n')}>
+              <span title={cellTitle(cell)}>
                 <Tag color={state.color}>{state.label}</Tag>
               </span>
             )

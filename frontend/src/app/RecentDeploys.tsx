@@ -3,6 +3,7 @@ import type { ColorOf } from './useValueColors';
 import { Link } from 'react-router-dom';
 import type { DeployListResponseModel } from '../generated/src/models';
 import { DeploysTable } from './DeploysTable';
+import type { ApplicationHolds } from './deployTargets';
 
 /** How many rows the overview shows before sending you to the Deploys tab. */
 const ROWS = 10;
@@ -14,8 +15,8 @@ interface RecentDeploysProps {
   total?: number;
   colorOf: ColorOf;
   basePath: string;
-  /** The deploy targets a rollout has locked (see `lockedTargets`). */
-  locked?: Map<string, string>;
+  /** What the application says holds its targets (see `applicationHolds`). */
+  holds?: ApplicationHolds;
 }
 
 /**
@@ -27,7 +28,7 @@ interface RecentDeploysProps {
  * recent past and a filter that reached further back would quietly become a
  * different, slower thing.
  */
-export function RecentDeploys({ deploys, total, colorOf, basePath, locked }: RecentDeploysProps) {
+export function RecentDeploys({ deploys, total, colorOf, basePath, holds }: RecentDeploysProps) {
   const [status, setStatus] = useState<string>('all');
   const [versionQuery, setVersionQuery] = useState('');
 
@@ -77,7 +78,7 @@ export function RecentDeploys({ deploys, total, colorOf, basePath, locked }: Rec
         deploys={rows}
         colorOf={colorOf}
         basePath={basePath}
-        locked={locked}
+        holds={holds}
         // Judged against every deploy read, not the filtered ten, so a row
         // whose target is busy says so even when the running deploy is
         // filtered out.

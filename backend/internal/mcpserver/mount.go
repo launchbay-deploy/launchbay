@@ -45,6 +45,7 @@ type Dependencies struct {
 	DeployLogs       service.DeployLogService
 	DeployTargets    service.DeployTargetService
 	OpenValues       service.OpenValueService
+	DeployFreezes    service.DeployFreezeService
 	// Version is the installation's version, as GET /api/v1/installation
 	// reports it (buildinfo.Version).
 	Version string

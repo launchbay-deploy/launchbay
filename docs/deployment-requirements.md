@@ -166,11 +166,34 @@ When an application has `allow_forced_deploys` on, a deploy may carry a force wi
 Over MCP it is `create_deploy`'s `force` input, `{ "reason": "..." }`. A force:
 
 - **sets aside every deployment requirement that refuses** the version for the deploy target, including one that [cannot be evaluated](#fail-closed);
-- **sets aside nothing else.** A target that is not a valid combination, a deploy already in progress to the same target, a target variable the steps read with no value, a secret reference that matches no secret (see [step sequences](step-sequences.md#when-things-are-checked)), or anything else that refuses a deploy still refuses it;
+- **sets aside nothing else.** A target that is not a valid combination, a [deploy freeze](#deploy-freezes), a deploy already in progress to the same target, a target variable the steps read with no value, a secret reference that matches no secret (see [step sequences](step-sequences.md#when-things-are-checked)), or anything else that refuses a deploy still refuses it;
 - **is recorded** on the deploy as `forced`: the `reason`, the `deployment_rules` it broke (by name, or `Deployment rule 2` for an unnamed one) and `forced_by` (the username, or `API key <prefix>`). The deploy history and the deploy's page show it as forced;
 - **leaves no mark when nothing refused.** A force sent with a deploy the requirements allow is accepted and the deploy is not marked forced.
 
 A force is refused on an application that does not allow forced deploys, even when nothing would refuse the deploy, and so is one with an empty or blank reason. Force only when a person asked for it.
+
+## Deploy freezes
+
+A **deploy freeze** refuses every deploy to some of an application's deploy targets, whatever the version, until someone lifts it. Use it for "no deploys to prod in us-east over Christmas". It is not a deployment requirement, and not part of the application's settings or their ETag: it is created and lifted on its own, on the **Settings** page or over the API, and takes effect straight away.
+
+`POST .../applications/{application_id}/deploy-freezes`:
+
+```json
+{ "dimensions": { "environment": ["prod"], "region": ["us-east"] }, "reason": "No prod deploys over Christmas" }
+```
+
+- `dimensions` names deploy targets as a deployment rule's match does: values within a dimension are alternatives, every dimension named must match, and one left out matches every value. Left out or empty, it freezes **every** deploy target of the application. Naming a dimension or value the dimension group does not have, an open dimension, or a dimension with no values is refused with `400`.
+- `reason` is required, and is shown to whoever is refused.
+
+`GET .../deploy-freezes` lists them, oldest first, each with `created_by` and `created_at`; the application's detail has the same list as `deploy_freezes`. `DELETE .../deploy-freezes/{deploy_freeze_id}` lifts one. A freeze is not edited: lift it and create another. A deploy target under several freezes is frozen until all of them are lifted.
+
+While a deploy target is frozen:
+
+- every deploy to it is refused with `400`, naming the freeze, who created it and why, and preflight says the same. **A forced deploy is refused too.** To ship a fix, lift the freeze, deploy, and freeze again;
+- a [rollout](rollouts.md) naming it is refused whole. One already under way has its deploy there refused when its turn comes, and `on_failure` decides what follows;
+- a deploy already created runs to its end.
+
+Anyone who can use the application can lift its freezes: launchbay has no permissions for this yet.
 
 ## Fail closed
 
@@ -244,7 +267,7 @@ The ETag covers the name, the dimension group, the ordering rule, both requireme
 
 `DELETE` deletes the application and everything it owns: its versions and their artifacts (and the stored artifact files), its deploys with their steps and logs, what is live where, its open values, step sequence and target variables, and its secrets with the values launchbay stored for them. It is refused with `409`, naming them, while a deploy of it has not finished. It cannot be undone.
 
-Over MCP, `get_application` returns `version_requirements`, `deployment_requirements`, `allow_forced_deploys`, `shading_key`, `linkage_key`, `info_url_key` and the `etag`. `create_application` and `update_application` take the same fields, with the same omitted-means-kept convention; `update_application` and `delete_application` require the `etag`, and all three take `dry_run`. They need the `configure` scope. See [MCP](mcp.md).
+Over MCP, `get_application` returns `version_requirements`, `deployment_requirements`, `allow_forced_deploys`, `shading_key`, `linkage_key`, `info_url_key` and the `etag`. `create_application` and `update_application` take the same fields, with the same omitted-means-kept convention; `update_application` and `delete_application` require the `etag`, and all three take `dry_run`. They need the `configure` scope, as do `create_deploy_freeze` and `lift_deploy_freeze`; `get_application` lists `deploy_freezes`. See [MCP](mcp.md).
 
 ## What is refused, and when
 

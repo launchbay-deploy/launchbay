@@ -35,6 +35,8 @@ const (
 	EdgeOpenValues = "open_values"
 	// EdgeRollouts holds the string denoting the rollouts edge name in mutations.
 	EdgeRollouts = "rollouts"
+	// EdgeDeployFreezes holds the string denoting the deploy_freezes edge name in mutations.
+	EdgeDeployFreezes = "deploy_freezes"
 	// EdgeSatelliteJobs holds the string denoting the satellite_jobs edge name in mutations.
 	EdgeSatelliteJobs = "satellite_jobs"
 	// EdgeConnections holds the string denoting the connections edge name in mutations.
@@ -117,6 +119,13 @@ const (
 	RolloutsInverseTable = "rollouts"
 	// RolloutsColumn is the table column denoting the rollouts relation/edge.
 	RolloutsColumn = "organization_id"
+	// DeployFreezesTable is the table that holds the deploy_freezes relation/edge.
+	DeployFreezesTable = "deploy_freezes"
+	// DeployFreezesInverseTable is the table name for the DeployFreeze entity.
+	// It exists in this package in order to avoid circular dependency with the "deployfreeze" package.
+	DeployFreezesInverseTable = "deploy_freezes"
+	// DeployFreezesColumn is the table column denoting the deploy_freezes relation/edge.
+	DeployFreezesColumn = "organization_id"
 	// SatelliteJobsTable is the table that holds the satellite_jobs relation/edge.
 	SatelliteJobsTable = "satellite_jobs"
 	// SatelliteJobsInverseTable is the table name for the SatelliteJob entity.
@@ -365,6 +374,20 @@ func ByRollouts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByDeployFreezesCount orders the results by deploy_freezes count.
+func ByDeployFreezesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDeployFreezesStep(), opts...)
+	}
+}
+
+// ByDeployFreezes orders the results by deploy_freezes terms.
+func ByDeployFreezes(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDeployFreezesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // BySatelliteJobsCount orders the results by satellite_jobs count.
 func BySatelliteJobsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -586,6 +609,13 @@ func newRolloutsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(RolloutsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, RolloutsTable, RolloutsColumn),
+	)
+}
+func newDeployFreezesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DeployFreezesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeployFreezesTable, DeployFreezesColumn),
 	)
 }
 func newSatelliteJobsStep() *sqlgraph.Step {

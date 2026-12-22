@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { applicationsApi, versionsApi, deploysApi } from '../api/config';
 import type { ApplicationDetailResponseModel, VersionListResponseModel, DeployListResponseModel } from '../generated/src/models';
 import { useApplication } from '../app/ApplicationContext';
-import { lockedTargets } from '../app/deployTargets';
+import { applicationHolds } from '../app/deployTargets';
 import { useUserSettings } from '../contexts/UserSettingsContext';
 import { formatDateTime } from '../utils/datetime';
 import { useOrganization } from '../org/OrganizationContext';
@@ -285,7 +285,7 @@ export default function Deploys() {
               ? `No deploys of version ${selectedVersion.version}.`
               : 'This application has never been deployed.'
           }
-          locked={application ? lockedTargets(application) : undefined}
+          holds={application ? applicationHolds(application) : undefined}
           onDelete={(deploy) => handleDelete(deploy.id!)}
         />
       </section>

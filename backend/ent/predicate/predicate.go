@@ -33,6 +33,9 @@ type Connection func(*sql.Selector)
 // Deploy is the predicate function for deploy builders.
 type Deploy func(*sql.Selector)
 
+// DeployFreeze is the predicate function for deployfreeze builders.
+type DeployFreeze func(*sql.Selector)
+
 // DeployLog is the predicate function for deploylog builders.
 type DeployLog func(*sql.Selector)
 

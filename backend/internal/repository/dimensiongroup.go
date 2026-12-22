@@ -281,7 +281,7 @@ func adoptDeployedValues(ctx context.Context, tx *ent.Tx, app *ent.Application, 
 }
 
 func (r *dimensionGroupRepository) ApplicationsOn(ctx context.Context, dimensionGroupID int) ([]*ent.Application, error) {
-	return applicationsOn(r.client.Application, dimensionGroupID).All(ctx)
+	return applicationsOn(r.client.Application, dimensionGroupID).WithDeployFreezes().All(ctx)
 }
 
 // applicationsOn queries the applications on a dimension group, by name.

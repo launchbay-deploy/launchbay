@@ -132,6 +132,8 @@ func setupMCP(t *testing.T, enabled bool) *mcpFixture {
 	handlers.InvalidDeploys = handler.NewInvalidDeploysHandler(service.NewInvalidDeploysService(orgRepo, appGroupRepo, appRepo, deployRepo))
 	openValueSvc := service.NewOpenValueService(orgRepo, appGroupRepo, appRepo, currentVersionRepo, repository.NewOpenValueRepository(client))
 	handlers.OpenValues = handler.NewOpenValueHandler(openValueSvc)
+	deployFreezeSvc := service.NewDeployFreezeService(orgRepo, appGroupRepo, appRepo, repository.NewDeployFreezeRepository(client))
+	handlers.DeployFreezes = handler.NewDeployFreezeHandler(deployFreezeSvc)
 	// A database backend with a throwaway key, so tests can store a secret
 	// and check that its value never reaches a connected app.
 	ring, err := secrets.NewKeyRing("v1:"+base64.StdEncoding.EncodeToString(make([]byte, 32)), "")
@@ -167,6 +169,7 @@ func setupMCP(t *testing.T, enabled bool) *mcpFixture {
 		DeployLogs:       service.NewDeployLogService(orgRepo, appGroupRepo, appRepo, deployRepo, repository.NewDeployLogRepository(client)),
 		DeployTargets:    service.NewDeployTargetService(orgRepo, appRepo),
 		OpenValues:       openValueSvc,
+		DeployFreezes:    deployFreezeSvc,
 		Version:          mcpFixtureVersion,
 	})
 

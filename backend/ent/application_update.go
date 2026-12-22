@@ -10,6 +10,7 @@ import (
 	"launchbay/ent/applicationcurrentversion"
 	"launchbay/ent/applicationgroup"
 	"launchbay/ent/deploy"
+	"launchbay/ent/deployfreeze"
 	"launchbay/ent/dimensiongroup"
 	"launchbay/ent/openvalue"
 	"launchbay/ent/predicate"
@@ -333,6 +334,21 @@ func (_u *ApplicationUpdate) AddRollouts(v ...*Rollout) *ApplicationUpdate {
 	return _u.AddRolloutIDs(ids...)
 }
 
+// AddDeployFreezeIDs adds the "deploy_freezes" edge to the DeployFreeze entity by IDs.
+func (_u *ApplicationUpdate) AddDeployFreezeIDs(ids ...int) *ApplicationUpdate {
+	_u.mutation.AddDeployFreezeIDs(ids...)
+	return _u
+}
+
+// AddDeployFreezes adds the "deploy_freezes" edges to the DeployFreeze entity.
+func (_u *ApplicationUpdate) AddDeployFreezes(v ...*DeployFreeze) *ApplicationUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeployFreezeIDs(ids...)
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdate) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -474,6 +490,27 @@ func (_u *ApplicationUpdate) RemoveRollouts(v ...*Rollout) *ApplicationUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveRolloutIDs(ids...)
+}
+
+// ClearDeployFreezes clears all "deploy_freezes" edges to the DeployFreeze entity.
+func (_u *ApplicationUpdate) ClearDeployFreezes() *ApplicationUpdate {
+	_u.mutation.ClearDeployFreezes()
+	return _u
+}
+
+// RemoveDeployFreezeIDs removes the "deploy_freezes" edge to DeployFreeze entities by IDs.
+func (_u *ApplicationUpdate) RemoveDeployFreezeIDs(ids ...int) *ApplicationUpdate {
+	_u.mutation.RemoveDeployFreezeIDs(ids...)
+	return _u
+}
+
+// RemoveDeployFreezes removes "deploy_freezes" edges to DeployFreeze entities.
+func (_u *ApplicationUpdate) RemoveDeployFreezes(v ...*DeployFreeze) *ApplicationUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeployFreezeIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -910,6 +947,51 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.DeployFreezesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.DeployFreezesTable,
+			Columns: []string{application.DeployFreezesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deployfreeze.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeployFreezesIDs(); len(nodes) > 0 && !_u.mutation.DeployFreezesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.DeployFreezesTable,
+			Columns: []string{application.DeployFreezesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deployfreeze.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeployFreezesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.DeployFreezesTable,
+			Columns: []string{application.DeployFreezesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deployfreeze.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{application.Label}
@@ -1226,6 +1308,21 @@ func (_u *ApplicationUpdateOne) AddRollouts(v ...*Rollout) *ApplicationUpdateOne
 	return _u.AddRolloutIDs(ids...)
 }
 
+// AddDeployFreezeIDs adds the "deploy_freezes" edge to the DeployFreeze entity by IDs.
+func (_u *ApplicationUpdateOne) AddDeployFreezeIDs(ids ...int) *ApplicationUpdateOne {
+	_u.mutation.AddDeployFreezeIDs(ids...)
+	return _u
+}
+
+// AddDeployFreezes adds the "deploy_freezes" edges to the DeployFreeze entity.
+func (_u *ApplicationUpdateOne) AddDeployFreezes(v ...*DeployFreeze) *ApplicationUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeployFreezeIDs(ids...)
+}
+
 // Mutation returns the ApplicationMutation object of the builder.
 func (_u *ApplicationUpdateOne) Mutation() *ApplicationMutation {
 	return _u.mutation
@@ -1367,6 +1464,27 @@ func (_u *ApplicationUpdateOne) RemoveRollouts(v ...*Rollout) *ApplicationUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveRolloutIDs(ids...)
+}
+
+// ClearDeployFreezes clears all "deploy_freezes" edges to the DeployFreeze entity.
+func (_u *ApplicationUpdateOne) ClearDeployFreezes() *ApplicationUpdateOne {
+	_u.mutation.ClearDeployFreezes()
+	return _u
+}
+
+// RemoveDeployFreezeIDs removes the "deploy_freezes" edge to DeployFreeze entities by IDs.
+func (_u *ApplicationUpdateOne) RemoveDeployFreezeIDs(ids ...int) *ApplicationUpdateOne {
+	_u.mutation.RemoveDeployFreezeIDs(ids...)
+	return _u
+}
+
+// RemoveDeployFreezes removes "deploy_freezes" edges to DeployFreeze entities.
+func (_u *ApplicationUpdateOne) RemoveDeployFreezes(v ...*DeployFreeze) *ApplicationUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeployFreezeIDs(ids...)
 }
 
 // Where appends a list predicates to the ApplicationUpdate builder.
@@ -1826,6 +1944,51 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(rollout.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeployFreezesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.DeployFreezesTable,
+			Columns: []string{application.DeployFreezesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deployfreeze.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeployFreezesIDs(); len(nodes) > 0 && !_u.mutation.DeployFreezesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.DeployFreezesTable,
+			Columns: []string{application.DeployFreezesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deployfreeze.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeployFreezesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.DeployFreezesTable,
+			Columns: []string{application.DeployFreezesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deployfreeze.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

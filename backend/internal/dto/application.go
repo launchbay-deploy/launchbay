@@ -64,21 +64,22 @@ type CurrentlyExecutingDeploy struct {
 
 // ApplicationDetailResponseModel represents the public-facing application data in detail views
 type ApplicationDetailResponseModel struct {
-	ID                      uuid.UUID                  `json:"id"`
-	Name                    string                     `json:"name"`
-	DimensionGroupID        uuid.UUID                  `json:"dimension_group_id"`
-	VersionRequirements     *VersionRequirements       `json:"version_requirements,omitempty" doc:"Requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation."`
-	DeploymentRequirements  *DeploymentRequirements    `json:"deployment_requirements,omitempty" doc:"Requirements for deploying versions to dimension combinations"`
-	AllowForcedDeploys      bool                       `json:"allow_forced_deploys" doc:"Whether a deploy may be forced past the deployment requirements, with a reason"`
-	ShadingKey              string                     `json:"shading_key,omitempty" doc:"The version metadata key the release tree shades versions by, one of the keys the version requirements declare; absent for no shading"`
-	LinkageKey              string                     `json:"linkage_key,omitempty" doc:"The version metadata key whose equal values mark two versions as the same build, which the release tree links: one of the keys the version requirements declare; absent for no linkage"`
-	InfoURLKey              string                     `json:"info_url_key,omitempty" doc:"The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build; absent for none"`
-	StepSequenceDefinition  map[string]interface{}     `json:"step_sequence_definition,omitempty"`
-	CurrentDeployedVersions []CurrentDeployedVersion   `json:"current_deployed_versions,omitempty" doc:"Currently deployed versions for each dimension combination"`
-	AvailableUpgrades       []AvailableUpgrade         `json:"available_upgrades,omitempty" doc:"Newer versions available for deployment to specific dimension combinations"`
-	LatestVersion           *LatestVersion             `json:"latest_version,omitempty" doc:"The application's newest version, by its own ordering rule"`
-	CurrentlyExecuting      []CurrentlyExecutingDeploy `json:"currently_executing,omitempty" doc:"Deployments currently in progress (pending or running)"`
-	LockedTargets           []LockedTarget             `json:"locked_targets,omitempty" doc:"Deploy targets a rollout has locked: it has yet to deploy to them, or is deploying to them now, and until it has finished with them, or has been stopped or ended, nothing else can"`
+	ID                      uuid.UUID                       `json:"id"`
+	Name                    string                          `json:"name"`
+	DimensionGroupID        uuid.UUID                       `json:"dimension_group_id"`
+	VersionRequirements     *VersionRequirements            `json:"version_requirements,omitempty" doc:"Requirements for version creation (version type and metadata requirements). A semver version type also makes the application order its versions by semver; without one they are ordered by creation."`
+	DeploymentRequirements  *DeploymentRequirements         `json:"deployment_requirements,omitempty" doc:"Requirements for deploying versions to dimension combinations"`
+	AllowForcedDeploys      bool                            `json:"allow_forced_deploys" doc:"Whether a deploy may be forced past the deployment requirements, with a reason"`
+	ShadingKey              string                          `json:"shading_key,omitempty" doc:"The version metadata key the release tree shades versions by, one of the keys the version requirements declare; absent for no shading"`
+	LinkageKey              string                          `json:"linkage_key,omitempty" doc:"The version metadata key whose equal values mark two versions as the same build, which the release tree links: one of the keys the version requirements declare; absent for no linkage"`
+	InfoURLKey              string                          `json:"info_url_key,omitempty" doc:"The version metadata key whose value, an http or https address, has more about a version, such as its pull request or build; absent for none"`
+	StepSequenceDefinition  map[string]interface{}          `json:"step_sequence_definition,omitempty"`
+	CurrentDeployedVersions []CurrentDeployedVersion        `json:"current_deployed_versions,omitempty" doc:"Currently deployed versions for each dimension combination"`
+	AvailableUpgrades       []AvailableUpgrade              `json:"available_upgrades,omitempty" doc:"Newer versions available for deployment to specific dimension combinations"`
+	LatestVersion           *LatestVersion                  `json:"latest_version,omitempty" doc:"The application's newest version, by its own ordering rule"`
+	CurrentlyExecuting      []CurrentlyExecutingDeploy      `json:"currently_executing,omitempty" doc:"Deployments currently in progress (pending or running)"`
+	LockedTargets           []LockedTarget                  `json:"locked_targets,omitempty" doc:"Deploy targets a rollout has locked: it has yet to deploy to them, or is deploying to them now, and until it has finished with them, or has been stopped or ended, nothing else can"`
+	DeployFreezes           []DeployFreezeListResponseModel `json:"deploy_freezes,omitempty" doc:"The application's deploy freezes, oldest first. Nothing can be deployed to a deploy target one of them covers, forced or not, until it is lifted"`
 }
 
 // CreateApplicationRequestModel represents the request to create a new application

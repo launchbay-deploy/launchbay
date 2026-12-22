@@ -10,6 +10,7 @@ import (
 	"launchbay/ent/applicationcurrentversion"
 	"launchbay/ent/applicationgroup"
 	"launchbay/ent/deploy"
+	"launchbay/ent/deployfreeze"
 	"launchbay/ent/dimensiongroup"
 	"launchbay/ent/openvalue"
 	"launchbay/ent/predicate"
@@ -40,6 +41,7 @@ type ApplicationQuery struct {
 	withCurrentVersions  *ApplicationCurrentVersionQuery
 	withOpenValues       *OpenValueQuery
 	withRollouts         *RolloutQuery
+	withDeployFreezes    *DeployFreezeQuery
 	withFKs              bool
 	modifiers            []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
@@ -254,6 +256,28 @@ func (_q *ApplicationQuery) QueryRollouts() *RolloutQuery {
 	return query
 }
 
+// QueryDeployFreezes chains the current query on the "deploy_freezes" edge.
+func (_q *ApplicationQuery) QueryDeployFreezes() *DeployFreezeQuery {
+	query := (&DeployFreezeClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, selector),
+			sqlgraph.To(deployfreeze.Table, deployfreeze.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.DeployFreezesTable, application.DeployFreezesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first Application entity from the query.
 // Returns a *NotFoundError when no Application was found.
 func (_q *ApplicationQuery) First(ctx context.Context) (*Application, error) {
@@ -454,6 +478,7 @@ func (_q *ApplicationQuery) Clone() *ApplicationQuery {
 		withCurrentVersions:  _q.withCurrentVersions.Clone(),
 		withOpenValues:       _q.withOpenValues.Clone(),
 		withRollouts:         _q.withRollouts.Clone(),
+		withDeployFreezes:    _q.withDeployFreezes.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -548,6 +573,17 @@ func (_q *ApplicationQuery) WithRollouts(opts ...func(*RolloutQuery)) *Applicati
 	return _q
 }
 
+// WithDeployFreezes tells the query-builder to eager-load the nodes that are connected to
+// the "deploy_freezes" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithDeployFreezes(opts ...func(*DeployFreezeQuery)) *ApplicationQuery {
+	query := (&DeployFreezeClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withDeployFreezes = query
+	return _q
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -627,7 +663,7 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 		nodes       = []*Application{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [8]bool{
+		loadedTypes = [9]bool{
 			_q.withSecrets != nil,
 			_q.withApplicationgroup != nil,
 			_q.withDimensiongroup != nil,
@@ -636,6 +672,7 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 			_q.withCurrentVersions != nil,
 			_q.withOpenValues != nil,
 			_q.withRollouts != nil,
+			_q.withDeployFreezes != nil,
 		}
 	)
 	if _q.withApplicationgroup != nil {
@@ -718,6 +755,13 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 		if err := _q.loadRollouts(ctx, query, nodes,
 			func(n *Application) { n.Edges.Rollouts = []*Rollout{} },
 			func(n *Application, e *Rollout) { n.Edges.Rollouts = append(n.Edges.Rollouts, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withDeployFreezes; query != nil {
+		if err := _q.loadDeployFreezes(ctx, query, nodes,
+			func(n *Application) { n.Edges.DeployFreezes = []*DeployFreeze{} },
+			func(n *Application, e *DeployFreeze) { n.Edges.DeployFreezes = append(n.Edges.DeployFreezes, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -955,6 +999,36 @@ func (_q *ApplicationQuery) loadRollouts(ctx context.Context, query *RolloutQuer
 	}
 	query.Where(predicate.Rollout(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(application.RolloutsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ApplicationID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "application_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ApplicationQuery) loadDeployFreezes(ctx context.Context, query *DeployFreezeQuery, nodes []*Application, init func(*Application), assign func(*Application, *DeployFreeze)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Application)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(deployfreeze.FieldApplicationID)
+	}
+	query.Where(predicate.DeployFreeze(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(application.DeployFreezesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

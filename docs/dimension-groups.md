@@ -245,7 +245,7 @@ The edit applies to every application on the group at once. Nothing an applicati
 | Change | |
 |---|---|
 | Fixed ↔ rotating | Free: both declare their values. |
-| Fixed → open | Send the dimension with `[]` and type `open`. Refused with `409` while anything names one of its values: a rule in the new config, or a target variable entry or deployment rule of any application on the group. Satellites do not block it. Every value an application has deployed to becomes an active open value of that application, as it is: a value that is not a DNS label can still be deployed to again by that application, and no other. |
+| Fixed → open | Send the dimension with `[]` and type `open`. Refused with `409` while anything names one of its values: a rule in the new config, or a target variable entry, deploy freeze or deployment rule of any application on the group. Satellites do not block it. Every value an application has deployed to becomes an active open value of that application, as it is: a value that is not a DNS label can still be deployed to again by that application, and no other. |
 | Open → fixed or rotating | Needs the values listed (`dimension "branch" is being made fixed, so it needs its values listed`). Refused with `409` while any application on the group has an active open value on it: retire them first. Deploys to retired values the list leaves out become invalid combinations. |
 | A new dimension | Any type. |
 
@@ -285,6 +285,7 @@ It changes nothing, and lists only what the reassign would cause, not what is al
 | `invalid_deploy_count`, `invalid_combinations` | Deploys that would become invalid combinations, and their distinct targets. |
 | `invalid_live_versions` | Targets with a live version that would become invalid combinations: `dimensions` and `version`. |
 | `deployment_rules` | Deployment rules naming a dimension or value the new group does not declare: `index` (from 0), `name`, `reason`. |
+| `deploy_freezes` | [Deploy freezes](deployment-requirements.md#deploy-freezes) naming one, which stop freezing what they name there: `id`, `freeze_reason`, `reason`. |
 | `target_variables` | Target variable entries naming one: `name`, `entry` (from 1), `secret` for a secret entry, `reason`. |
 | `step_sequence_references` | Reads of `target.<dimension>` the new group leaves undefined: `reference`, `location`, `reason`. Deploys are refused until they are changed. |
 | `blocking_deploys` | Deploys that have not finished. Reassigning is refused while there are any. |

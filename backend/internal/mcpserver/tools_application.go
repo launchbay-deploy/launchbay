@@ -57,6 +57,8 @@ type deployTargetState struct {
 	InProgress        []deployInProgress `json:"in_progress,omitempty"`
 	// LockedByRollout is absent unless a rollout has the deploy target locked.
 	LockedByRollout string `json:"locked_by_rollout,omitempty" jsonschema:"The ID of the rollout that has this deploy target locked: it has yet to deploy to it, or is deploying to it now, and until it has finished with it, or has been stopped or ended, create_deploy and create_rollout refuse it. Read the rollout with get_rollout"`
+	// FrozenBy is absent unless a deploy freeze covers the deploy target.
+	FrozenBy []string `json:"frozen_by,omitempty" jsonschema:"The IDs of the deploy freezes covering this deploy target, listed in deploy_freezes: while there is one, create_deploy and create_rollout refuse it, forced or not"`
 }
 
 // appliesRule says where a dimension applies.
@@ -75,6 +77,7 @@ type getApplicationOutput struct {
 	// The requirements are absent when the application has none.
 	VersionRequirements    *dto.VersionRequirements    `json:"version_requirements,omitempty" jsonschema:"What a version must be to be created: its version type and required metadata; see get_guide topic deployment-requirements"`
 	DeploymentRequirements *dto.DeploymentRequirements `json:"deployment_requirements,omitempty" jsonschema:"The deployment rules: which versions may be deployed to which deploy targets; see get_guide topic deployment-requirements"`
+	DeployFreezes          []deployFreeze              `json:"deploy_freezes,omitempty" jsonschema:"The application's deploy freezes, oldest first: which deploy targets take no deploys for now, and why. They are not part of the settings the etag covers"`
 	ETag                   string                      `json:"etag" jsonschema:"The application's settings as now stored (its name, dimension group, requirements, allow_forced_deploys, shading_key, linkage_key and info_url_key), to send as etag with update_application or delete_application"`
 	LatestVersion          *versionRef                 `json:"latest_version,omitempty" jsonschema:"The newest published version by the ordering rule"`
 	Versions               []listedVersion             `json:"versions" jsonschema:"Published versions, most recently created first, at most 20"`
@@ -229,6 +232,14 @@ func getApplication(deps Dependencies) mcp.ToolHandlerFor[getApplicationInput, g
 		for _, locked := range app.LockedTargets {
 			if state, valid := states[logic.CombinationKey(locked.Targets)]; valid {
 				state.LockedByRollout = locked.RolloutID.String()
+			}
+		}
+		for _, freeze := range app.DeployFreezes {
+			out.DeployFreezes = append(out.DeployFreezes, deployFreezeOf(freeze))
+			for i := range out.DeployTargets {
+				if state := &out.DeployTargets[i]; logic.MatchesDeployTarget(freeze.Dimensions, state.DeployTarget) {
+					state.FrozenBy = append(state.FrozenBy, freeze.ID.String())
+				}
 			}
 		}
 		return nil, out, nil

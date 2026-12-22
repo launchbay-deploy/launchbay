@@ -36,7 +36,7 @@ Of a [[Blocked]] deploy target, that its application allows forced deploys, so i
 _Avoid_: overridable, unblocked
 
 **Eligible**:
-Of a deploy target, that a chosen version could actually be deployed there: the combination is one the dimension group allows, no deploy is in flight on it, no rollout has it locked, it is not [[Blocked]], and it is not already running that version. What the deploy dialog counts when it says how many targets are eligible.
+Of a deploy target, that a chosen version could actually be deployed there: the combination is one the dimension group allows, no deploy is in flight on it, no deploy freeze covers it, no rollout has it locked, it is not [[Blocked]], and it is not already running that version. What the deploy dialog counts when it says how many targets are eligible.
 _Avoid_: available, valid, deployable
 
 **Live Deploy**:
@@ -44,7 +44,7 @@ A deploy that has not finished: pending, accepted, running or cancelling. What t
 _Avoid_: run, live run, active run
 
 **Held**:
-Of a deploy target, that it cannot take a deploy right now for one of two reasons the page tells apart: a deploy is in flight on it ("Deploying…"), or a rollout has it locked ("In rollout"), as the backend's Locked defines. Wherever a deploy would be offered, a held target says which instead. The deploy in flight is said first when both are true.
+Of a deploy target, that it cannot take a deploy right now for one of three reasons the page tells apart: a deploy is in flight on it ("Deploying…"), a deploy freeze covers it ("Frozen"), or a rollout has it locked ("In rollout"), as the backend's Deploy Freeze and Locked define. Wherever a deploy would be offered, a held target says which instead. When several are true, the first of those is said.
 _Avoid_: busy (that is only the first reason), blocked (that is deployment requirements), disabled
 
 ### Dimensions

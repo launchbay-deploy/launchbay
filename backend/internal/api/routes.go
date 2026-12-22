@@ -31,6 +31,7 @@ type Handlers struct {
 	Reassign         *handler.DimensionGroupReassignHandler
 	InvalidDeploys   *handler.InvalidDeploysHandler
 	OpenValues       *handler.OpenValueHandler
+	DeployFreezes    *handler.DeployFreezeHandler
 	TargetVariables  *handler.TargetVariablesHandler
 	Version          *handler.VersionHandler
 	Artifact         *handler.ArtifactHandler
@@ -62,6 +63,7 @@ func Register(root huma.API, v1 huma.API, h Handlers) {
 	h.Reassign.RegisterRoutes(v1)
 	h.InvalidDeploys.RegisterRoutes(v1)
 	h.OpenValues.RegisterRoutes(v1)
+	h.DeployFreezes.RegisterRoutes(v1)
 	h.TargetVariables.RegisterRoutes(v1)
 	h.Version.RegisterRoutes(v1)
 	h.Artifact.RegisterRoutes(v1)
@@ -99,6 +101,7 @@ func NilHandlers() Handlers {
 		Reassign:         handler.NewDimensionGroupReassignHandler(nil),
 		InvalidDeploys:   handler.NewInvalidDeploysHandler(nil),
 		OpenValues:       handler.NewOpenValueHandler(nil),
+		DeployFreezes:    handler.NewDeployFreezeHandler(nil),
 		TargetVariables:  handler.NewTargetVariablesHandler(nil),
 		Version:          handler.NewVersionHandler(nil),
 		Artifact:         handler.NewArtifactHandler(nil),

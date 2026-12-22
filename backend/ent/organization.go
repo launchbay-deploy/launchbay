@@ -47,6 +47,8 @@ type OrganizationEdges struct {
 	OpenValues []*OpenValue `json:"open_values,omitempty"`
 	// Rollouts holds the value of the rollouts edge.
 	Rollouts []*Rollout `json:"rollouts,omitempty"`
+	// DeployFreezes holds the value of the deploy_freezes edge.
+	DeployFreezes []*DeployFreeze `json:"deploy_freezes,omitempty"`
 	// SatelliteJobs holds the value of the satellite_jobs edge.
 	SatelliteJobs []*SatelliteJob `json:"satellite_jobs,omitempty"`
 	// Connections holds the value of the connections edge.
@@ -73,7 +75,7 @@ type OrganizationEdges struct {
 	RetiredRefreshTokens []*RetiredRefreshToken `json:"retired_refresh_tokens,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [20]bool
+	loadedTypes [21]bool
 }
 
 // UsersOrErr returns the Users value or an error if the edge
@@ -148,10 +150,19 @@ func (e OrganizationEdges) RolloutsOrErr() ([]*Rollout, error) {
 	return nil, &NotLoadedError{edge: "rollouts"}
 }
 
+// DeployFreezesOrErr returns the DeployFreezes value or an error if the edge
+// was not loaded in eager-loading.
+func (e OrganizationEdges) DeployFreezesOrErr() ([]*DeployFreeze, error) {
+	if e.loadedTypes[8] {
+		return e.DeployFreezes, nil
+	}
+	return nil, &NotLoadedError{edge: "deploy_freezes"}
+}
+
 // SatelliteJobsOrErr returns the SatelliteJobs value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) SatelliteJobsOrErr() ([]*SatelliteJob, error) {
-	if e.loadedTypes[8] {
+	if e.loadedTypes[9] {
 		return e.SatelliteJobs, nil
 	}
 	return nil, &NotLoadedError{edge: "satellite_jobs"}
@@ -160,7 +171,7 @@ func (e OrganizationEdges) SatelliteJobsOrErr() ([]*SatelliteJob, error) {
 // ConnectionsOrErr returns the Connections value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) ConnectionsOrErr() ([]*Connection, error) {
-	if e.loadedTypes[9] {
+	if e.loadedTypes[10] {
 		return e.Connections, nil
 	}
 	return nil, &NotLoadedError{edge: "connections"}
@@ -169,7 +180,7 @@ func (e OrganizationEdges) ConnectionsOrErr() ([]*Connection, error) {
 // StepTypeRegistriesOrErr returns the StepTypeRegistries value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) StepTypeRegistriesOrErr() ([]*StepTypeRegistry, error) {
-	if e.loadedTypes[10] {
+	if e.loadedTypes[11] {
 		return e.StepTypeRegistries, nil
 	}
 	return nil, &NotLoadedError{edge: "step_type_registries"}
@@ -178,7 +189,7 @@ func (e OrganizationEdges) StepTypeRegistriesOrErr() ([]*StepTypeRegistry, error
 // APIKeysOrErr returns the APIKeys value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) APIKeysOrErr() ([]*APIKey, error) {
-	if e.loadedTypes[11] {
+	if e.loadedTypes[12] {
 		return e.APIKeys, nil
 	}
 	return nil, &NotLoadedError{edge: "api_keys"}
@@ -187,7 +198,7 @@ func (e OrganizationEdges) APIKeysOrErr() ([]*APIKey, error) {
 // OrganizationBackendsOrErr returns the OrganizationBackends value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) OrganizationBackendsOrErr() ([]*OrganizationBackend, error) {
-	if e.loadedTypes[12] {
+	if e.loadedTypes[13] {
 		return e.OrganizationBackends, nil
 	}
 	return nil, &NotLoadedError{edge: "organization_backends"}
@@ -196,7 +207,7 @@ func (e OrganizationEdges) OrganizationBackendsOrErr() ([]*OrganizationBackend, 
 // RolesOrErr returns the Roles value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) RolesOrErr() ([]*Role, error) {
-	if e.loadedTypes[13] {
+	if e.loadedTypes[14] {
 		return e.Roles, nil
 	}
 	return nil, &NotLoadedError{edge: "roles"}
@@ -205,7 +216,7 @@ func (e OrganizationEdges) RolesOrErr() ([]*Role, error) {
 // RoleAssignmentsOrErr returns the RoleAssignments value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) RoleAssignmentsOrErr() ([]*RoleAssignment, error) {
-	if e.loadedTypes[14] {
+	if e.loadedTypes[15] {
 		return e.RoleAssignments, nil
 	}
 	return nil, &NotLoadedError{edge: "role_assignments"}
@@ -214,7 +225,7 @@ func (e OrganizationEdges) RoleAssignmentsOrErr() ([]*RoleAssignment, error) {
 // SatelliteTokensOrErr returns the SatelliteTokens value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) SatelliteTokensOrErr() ([]*SatelliteToken, error) {
-	if e.loadedTypes[15] {
+	if e.loadedTypes[16] {
 		return e.SatelliteTokens, nil
 	}
 	return nil, &NotLoadedError{edge: "satellite_tokens"}
@@ -223,7 +234,7 @@ func (e OrganizationEdges) SatelliteTokensOrErr() ([]*SatelliteToken, error) {
 // UserSettingsOrErr returns the UserSettings value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) UserSettingsOrErr() ([]*UserSettings, error) {
-	if e.loadedTypes[16] {
+	if e.loadedTypes[17] {
 		return e.UserSettings, nil
 	}
 	return nil, &NotLoadedError{edge: "user_settings"}
@@ -232,7 +243,7 @@ func (e OrganizationEdges) UserSettingsOrErr() ([]*UserSettings, error) {
 // GrantsOrErr returns the Grants value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) GrantsOrErr() ([]*Grant, error) {
-	if e.loadedTypes[17] {
+	if e.loadedTypes[18] {
 		return e.Grants, nil
 	}
 	return nil, &NotLoadedError{edge: "grants"}
@@ -241,7 +252,7 @@ func (e OrganizationEdges) GrantsOrErr() ([]*Grant, error) {
 // AuthorizationRequestsOrErr returns the AuthorizationRequests value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) AuthorizationRequestsOrErr() ([]*AuthorizationRequest, error) {
-	if e.loadedTypes[18] {
+	if e.loadedTypes[19] {
 		return e.AuthorizationRequests, nil
 	}
 	return nil, &NotLoadedError{edge: "authorization_requests"}
@@ -250,7 +261,7 @@ func (e OrganizationEdges) AuthorizationRequestsOrErr() ([]*AuthorizationRequest
 // RetiredRefreshTokensOrErr returns the RetiredRefreshTokens value or an error if the edge
 // was not loaded in eager-loading.
 func (e OrganizationEdges) RetiredRefreshTokensOrErr() ([]*RetiredRefreshToken, error) {
-	if e.loadedTypes[19] {
+	if e.loadedTypes[20] {
 		return e.RetiredRefreshTokens, nil
 	}
 	return nil, &NotLoadedError{edge: "retired_refresh_tokens"}
@@ -357,6 +368,11 @@ func (_m *Organization) QueryOpenValues() *OpenValueQuery {
 // QueryRollouts queries the "rollouts" edge of the Organization entity.
 func (_m *Organization) QueryRollouts() *RolloutQuery {
 	return NewOrganizationClient(_m.config).QueryRollouts(_m)
+}
+
+// QueryDeployFreezes queries the "deploy_freezes" edge of the Organization entity.
+func (_m *Organization) QueryDeployFreezes() *DeployFreezeQuery {
+	return NewOrganizationClient(_m.config).QueryDeployFreezes(_m)
 }
 
 // QuerySatelliteJobs queries the "satellite_jobs" edge of the Organization entity.

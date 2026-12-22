@@ -152,11 +152,15 @@ func (s *rolloutService) Create(ctx context.Context, orgPublicID, appGroupPublic
 	}
 
 	// The checks above were made without the application's lock. Recording
-	// the rollout makes the two that matter again under it: a deploy or a
-	// rollout that got to one of the deploy targets in between.
+	// the rollout makes the ones that matter again under it: a deploy, a
+	// rollout or a deploy freeze that got to one of the deploy targets in
+	// between.
 	created, err := s.repo.Create(ctx, record)
 	if locked, ok := repository.IsTargetLockedError(err); ok {
 		return nil, apperrors.NewValidationError("cannot start the rollout, and nothing was deployed: " + targetLockedMessage(locked))
+	}
+	if frozen, ok := repository.IsTargetFrozenError(err); ok {
+		return nil, apperrors.NewValidationError("cannot start the rollout, and nothing was deployed: " + targetFrozenMessage(frozen))
 	}
 	var busy *repository.TargetBusyError
 	if errors.As(err, &busy) {

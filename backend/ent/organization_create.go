@@ -10,6 +10,7 @@ import (
 	"launchbay/ent/applicationgroup"
 	"launchbay/ent/authorizationrequest"
 	"launchbay/ent/connection"
+	"launchbay/ent/deployfreeze"
 	"launchbay/ent/dimensiongroup"
 	"launchbay/ent/grant"
 	"launchbay/ent/openvalue"
@@ -190,6 +191,21 @@ func (_c *OrganizationCreate) AddRollouts(v ...*Rollout) *OrganizationCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddRolloutIDs(ids...)
+}
+
+// AddDeployFreezeIDs adds the "deploy_freezes" edge to the DeployFreeze entity by IDs.
+func (_c *OrganizationCreate) AddDeployFreezeIDs(ids ...int) *OrganizationCreate {
+	_c.mutation.AddDeployFreezeIDs(ids...)
+	return _c
+}
+
+// AddDeployFreezes adds the "deploy_freezes" edges to the DeployFreeze entity.
+func (_c *OrganizationCreate) AddDeployFreezes(v ...*DeployFreeze) *OrganizationCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddDeployFreezeIDs(ids...)
 }
 
 // AddSatelliteJobIDs adds the "satellite_jobs" edge to the SatelliteJob entity by IDs.
@@ -599,6 +615,22 @@ func (_c *OrganizationCreate) createSpec() (*Organization, *sqlgraph.CreateSpec)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(rollout.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DeployFreezesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   organization.DeployFreezesTable,
+			Columns: []string{organization.DeployFreezesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deployfreeze.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

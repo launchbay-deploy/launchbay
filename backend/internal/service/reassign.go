@@ -102,6 +102,7 @@ func (s *dimensionGroupReassignService) Preview(ctx context.Context, orgPublicID
 		InvalidCombinations: []map[string]string{},
 		InvalidLiveVersions: []dto.ReassignLiveVersion{},
 		DeploymentRules:     []dto.ReassignStrandedRule{},
+		DeployFreezes:       []dto.ReassignStrandedFreeze{},
 		TargetVariables:     []dto.ReassignStrandedTargetVariable{},
 
 		StepSequenceReferences: []dto.ReassignStrandedReference{},
@@ -173,6 +174,17 @@ func (s *dimensionGroupReassignService) Preview(ctx context.Context, orgPublicID
 	}
 	requirements := util.ConvertMapToDeploymentRequirements(subject.app.DeploymentRequirements)
 	preview.DeploymentRules = strandedRules(requirements, currentConfig.Dimensions, targetConfig.Dimensions)
+	freezes, err := s.deployRepo.DeployFreezes(ctx, subject.app.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, freeze := range freezes {
+		if reason := logic.UndeclaredReason(logic.NewlyUndeclared(freeze.Dimensions, currentConfig.Dimensions, targetConfig.Dimensions)); reason != "" {
+			preview.DeployFreezes = append(preview.DeployFreezes, dto.ReassignStrandedFreeze{
+				ID: freeze.PublicID, FreezeReason: freeze.Reason, Reason: reason,
+			})
+		}
+	}
 	for _, entry := range logic.StrandedTargetVariableEntries(subject.app.TargetVariables, currentConfig.Dimensions, targetConfig.Dimensions) {
 		stranded := dto.ReassignStrandedTargetVariable{Name: entry.Name, Entry: entry.Entry, Reason: entry.Reason}
 		if entry.Secret != "" {

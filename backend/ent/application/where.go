@@ -754,6 +754,29 @@ func HasRolloutsWith(preds ...predicate.Rollout) predicate.Application {
 	})
 }
 
+// HasDeployFreezes applies the HasEdge predicate on the "deploy_freezes" edge.
+func HasDeployFreezes() predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, DeployFreezesTable, DeployFreezesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDeployFreezesWith applies the HasEdge predicate on the "deploy_freezes" edge with a given conditions (other predicates).
+func HasDeployFreezesWith(preds ...predicate.DeployFreeze) predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := newDeployFreezesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Application) predicate.Application {
 	return predicate.Application(sql.AndPredicates(predicates...))

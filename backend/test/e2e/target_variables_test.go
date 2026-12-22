@@ -140,7 +140,7 @@ func TestTargetVariables_RefusalsNameTheVariableTheEntryAndTheProblem(t *testing
 		{
 			name: "dimension listing no values",
 			body: targetServer(map[string]any{"value": "a"}, map[string]any{"dimensions": map[string]any{"env": []string{}}, "value": "b"}),
-			want: `target variable \"target_server\", entry 2: dimension \"env\" lists no values, so the entry can never apply; list at least one value or leave the dimension out`,
+			want: `target variable \"target_server\", entry 2: dimension \"env\" lists no values, so it can never apply; list at least one value or leave the dimension out`,
 		},
 		{
 			name: "value the dimension does not have",
